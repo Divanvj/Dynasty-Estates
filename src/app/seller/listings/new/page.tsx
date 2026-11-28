@@ -49,7 +49,7 @@ function PackageRequired() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             href={practitioner ? "/pricing?for=agents" : "/pricing"}
-            className="pill-lg bg-slate-900 font-semibold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+            className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
           >
             See the {practitioner ? "plans" : "packages"}
           </Link>

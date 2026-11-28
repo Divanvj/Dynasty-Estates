@@ -3,6 +3,8 @@ import RememberIntent from "@/components/remember-intent";
 import PropertyGridCard from "@/components/property-grid-card";
 import Link from "next/link";
 
+import { PageHeading } from "@/components/dashboard-ui";
+
 import { getPropertyList, southAfricanProvinces } from "@/lib/property-data";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 
@@ -65,26 +67,15 @@ export default async function ToRentNationalPage() {
             Home
           </Link>
           <span>/</span>
-          <span className="text-slate-950 font-bold dark:text-white">To Rent</span>
+          <span className="text-slate-950 font-bold dark:text-white">To rent</span>
         </nav>
 
-        {/* Hero Header */}
-        <div className="rounded-3xl border border-white/80 bg-white/60 p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_45px_rgba(36,48,50,0.06)] mb-8 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <span className="rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-widest px-3 py-1 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
-            National Rental Hub
-          </span>
-          <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Executive Properties & Apartments To Rent in South Africa
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed dark:text-slate-300">
-            Browse verified luxury rentals across all 9 provinces. Transparent upfront fee schedules, 1-click digital tenancy applications with TPN vetting, and solar energy backup.
-          </p>
-        </div>
+        <PageHeading title="Homes to rent in South Africa" description="Homes to rent in all nine provinces, with solar and backup power details." />
 
         {/* Recent Rentals */}
         <div>
           <h2 className="text-lg font-bold text-slate-950 dark:text-white mb-6">
-            Featured South African Rentals ({rentalProperties.length})
+            {rentalProperties.length} {rentalProperties.length === 1 ? "home" : "homes"} to rent
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {rentalProperties.map((prop) => (
@@ -99,7 +90,7 @@ export default async function ToRentNationalPage() {
           {/* Provincial Grid */}
           <section>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
-              Browse Rentals by Province
+              Browse by province
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {provincesWithCounts.map((prov) => (
@@ -118,7 +109,7 @@ export default async function ToRentNationalPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                    Explore {prov.name} rentals →
+                    Homes to rent in {prov.name}
                   </p>
                 </Link>
               ))}
@@ -131,13 +122,13 @@ export default async function ToRentNationalPage() {
                 href="/for-sale"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Browse Homes For Sale →
+                Homes for sale
               </Link>
               <Link
                 href="/calculators/bond-repayment"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Bond Repayment Calculator →
+                Bond repayment calculator
               </Link>
             </div>
           </nav>

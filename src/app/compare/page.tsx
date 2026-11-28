@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ArrowLeftIcon, PrinterIcon, XMarkIcon } from "@/components/icons";
+import { linkClass, PageHeading, secondaryButtonClass } from "@/components/dashboard-ui";
 
 import { getPropertyList, type PropertyRecord } from "@/lib/property-data";
 
@@ -82,52 +83,37 @@ function CompareContent() {
   );
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-6xl">
         {/* Navigation Header */}
         {/* relative z-50: `backdrop-blur-xl` already makes this bar a stacking
             context, so without an explicit z-index it sits at `auto` and the
             blurred comparison table below — also `auto`, but later in the DOM —
             painted over the Profile dropdown. See src/app/page.tsx. */}
-        <div className="no-print relative z-50 mb-6 flex items-center justify-between rounded-card border border-white/75 bg-white/45 px-3.5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] backdrop-blur-xl sm:px-5 dark:bg-surface-panel/70 dark:border-white/10 dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)]">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            {/* Back to wherever Compare was opened from — a listing, search or a
-                collection — rather than always to /collections. Opened
-                directly (no page of ours behind it), it goes to search. */}
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label="Back"
-              className="pill cursor-pointer gap-1 border border-slate-300/80 bg-white/60 font-semibold text-slate-700 transition-all hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              <ArrowLeftIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Back</span>
-            </button>
-            <div>
-              <p className="hidden text-xs uppercase tracking-[0.2em] text-slate-600 sm:block sm:text-xs dark:text-slate-400">Buyer Decision Support</p>
-              <h1 className="text-xs font-semibold tracking-wide text-slate-900 sm:text-sm dark:text-white">
-                Compare
-              </h1>
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-2 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="pill cursor-pointer gap-1.5 border border-slate-300/80 bg-white/60 font-semibold text-slate-700 transition-all hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10"
-              title="Print / Export PDF"
-            >
-              <PrinterIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
-              <span className="hidden sm:inline">Print / Export PDF</span>
-            </button>
-          </div>
+        <div className="no-print">
+          {/* Back to wherever Compare was opened from — a listing, search or a
+              collection — rather than always to /collections. Opened
+              directly (no page of ours behind it), it goes to search. */}
+          <button type="button" onClick={goBack} className={`mb-4 inline-flex cursor-pointer items-center gap-1.5 text-sm ${linkClass}`}>
+            <ArrowLeftIcon className="h-4 w-4" /> Back
+          </button>
+          <PageHeading
+            title="Compare homes"
+            description="Up to four homes side by side."
+            action={
+              <button type="button" onClick={() => window.print()} className={`${secondaryButtonClass} cursor-pointer gap-1.5`}>
+                <PrinterIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
+                Print or save as PDF
+              </button>
+            }
+          />
         </div>
 
         {/* Replaces the navigation bar on paper, where there is nothing to say
             what the sheet is or when it was run. Screen-hidden by .print-only. */}
         <div className="print-only mb-5 border-b border-slate-300 pb-3">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-600">Dynasty Estates</p>
-          <h2 className="text-lg font-bold">Side-by-Side Property Comparison</h2>
+          <h2 className="text-lg font-bold">Homes compared</h2>
           {/* suppressHydrationWarning because the server and the browser format
               "today" at two different moments. Setting it from an effect would
               trip the project's react-hooks/set-state-in-effect rule, and this
@@ -175,9 +161,9 @@ function CompareContent() {
                 </p>
                 <Link
                   href="/search"
-                  className="no-print pill-lg mt-5 inline-flex bg-slate-950 px-6 font-bold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                  className="no-print pill-lg mt-5 inline-flex bg-[var(--brand-teal-deep)] px-6 font-bold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
                 >
-                  Browse listings
+                  Browse homes
                 </Link>
               </>
             )}
@@ -189,7 +175,7 @@ function CompareContent() {
             <thead>
               <tr className="border-b border-slate-200/80 dark:border-white/10">
                 <th className="w-1/5 pb-4 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Feature Matrix
+                  Features
                 </th>
                 {comparedProperties.map((prop) => (
                   <th key={prop.id} className="pb-4 px-3 text-center align-top">
@@ -202,7 +188,7 @@ function CompareContent() {
                           opening the property, so it stays above the overlay. */}
                       <button
                         onClick={() => removeProperty(prop.id)}
-                        className="no-print absolute -top-2 -right-2 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white shadow-md hover:bg-rose-600 transition-colors cursor-pointer"
+                        className="no-print absolute -top-2 -right-2 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-teal-deep)] text-white shadow-md hover:bg-rose-600 transition-colors cursor-pointer"
                         title="Remove from comparison"
                       >
                         <XMarkIcon className="h-3 w-3" />
@@ -226,13 +212,13 @@ function CompareContent() {
             </thead>
             <tbody className="divide-y divide-slate-200/60 dark:divide-white/10 text-xs text-slate-700 dark:text-slate-300">
               <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Property Type</td>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Property type</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">{p.type}</td>
                 ))}
               </tr>
               <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Bedrooms / Bathrooms</td>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Bedrooms / bathrooms</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">
                     {p.beds} Beds · {p.baths} Baths
@@ -240,7 +226,7 @@ function CompareContent() {
                 ))}
               </tr>
               <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Parking / Garages</td>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Parking / garages</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">
                     {p.parking} Garages
@@ -248,23 +234,23 @@ function CompareContent() {
                 ))}
               </tr>
               <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Floor Area</td>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Floor area</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">{p.area}</td>
                 ))}
               </tr>
               <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Energy & Resilience</td>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Energy and resilience</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center">
                     <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
-                      Solar + Inverter Ready
+                      Solar + inverter ready
                     </span>
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Security Rating</td>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Security rating</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">
                     ★★★★★ (24h Manned)
@@ -278,9 +264,9 @@ function CompareContent() {
                   <td key={p.id} className="py-3.5 px-3 text-center">
                     <Link
                       href={`/property/${p.slug}`}
-                      className="pill bg-slate-900 font-semibold text-white shadow-sm hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                      className="pill bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
                     >
-                      View Details
+                      View home
                     </Link>
                   </td>
                 ))}

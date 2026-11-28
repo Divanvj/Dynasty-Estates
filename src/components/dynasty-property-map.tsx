@@ -203,7 +203,7 @@ function popupHtml(p: PropertyRecord, stats: PriceStats) {
         <p class="mt-1.5 text-xs text-slate-600">${p.beds} bed · ${p.baths} bath · ${p.area}</p>
         ${insight}
         ${badges ? `<div class="mt-1.5 flex gap-1">${badges}</div>` : ""}
-        <span class="mt-2 block rounded-full bg-slate-950 py-1.5 text-center text-xs font-bold text-white">View Home →</span>
+        <span class="mt-2 block rounded-full bg-[var(--brand-teal-deep)] py-1.5 text-center text-xs font-bold text-white">View home</span>
       </div>
     </a>`;
 }

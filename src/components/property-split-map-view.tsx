@@ -361,7 +361,7 @@ export default function PropertySplitMapView({ properties }: PropertySplitMapVie
                 <button
                   type="button"
                   onClick={() => setDisplayMode("map")}
-                  className="pill-sm gap-1.5 bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] font-bold shadow-md hover:opacity-90 transition-all cursor-pointer"
+                  className="pill-sm gap-1.5 bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] font-bold shadow-md hover:opacity-90 transition-all cursor-pointer"
                 >
                   <span>←</span>
                   <span>Back to Map Overview</span>
@@ -464,7 +464,7 @@ export default function PropertySplitMapView({ properties }: PropertySplitMapVie
                     <button
                       type="button"
                       onClick={() => setDisplayMode("street")}
-                      className="pill flex-1 sm:flex-none bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] font-bold shadow-xs hover:opacity-90 transition-all cursor-pointer"
+                      className="pill flex-1 sm:flex-none bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] font-bold shadow-xs hover:opacity-90 transition-all cursor-pointer"
                       title="Inspect Street View"
                     >
                       👁️ Street View

@@ -85,12 +85,12 @@ export function SectionNav({ label, links }: { label: string; links: SectionLink
   );
 }
 
-export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-3xl font-semibold tracking-[-0.04em] text-slate-900 md:text-4xl dark:text-white">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{description}</p>
+        {description ? <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{description}</p> : null}
       </div>
       {action}
     </div>

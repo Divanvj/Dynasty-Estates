@@ -229,7 +229,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
               className="card-link"
               aria-label={`${active.title}, ${active.location}, ${active.price}`}
             >
-              <span className="sr-only">View this residence</span>
+              <span className="sr-only">View home</span>
             </Link>
 
             {/* Frosted showcase bar */}
@@ -277,7 +277,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
                     aria-hidden="true"
                     className="whitespace-nowrap rounded-2xl border border-emerald-400/30 bg-gradient-to-r from-[#0b4d4e] to-[#07393a] px-6 py-3 text-center text-xs font-bold text-white shadow-lg transition-all group-hover:scale-102 group-hover:from-[#0d595b] group-hover:to-[#094344] sm:text-sm dark:bg-gradient-to-r dark:from-emerald-700 dark:to-emerald-800 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_20px_rgba(16,185,129,0.4)] dark:group-hover:from-emerald-800 dark:group-hover:to-emerald-900"
                   >
-                    View this residence →
+                    View home
                   </span>
                 </div>
               </div>

@@ -217,7 +217,7 @@ export default async function AgentProfilePage({
                 </a>
                 <a
                   href={`tel:${digits}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 px-4 py-2.5 text-xs font-bold text-white shadow-md transition-all dark:bg-surface-ink dark:border dark:border-white/10"
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-teal-deep)] hover:bg-[var(--brand-teal-hover)] px-4 py-2.5 text-xs font-bold text-white shadow-md transition-all dark:bg-surface-ink dark:border dark:border-white/10"
                 >
                   <PhoneIcon className="h-4 w-4" />
                   <span>Call {agent.phone}</span>
@@ -234,7 +234,7 @@ export default async function AgentProfilePage({
               Current Mandates by {agent.name.split(" ")[0]} ({agentProperties.length})
             </h2>
             <Link href="/search" className="text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400">
-              Browse All Listings →
+              Browse homes
             </Link>
           </div>
 
@@ -256,9 +256,9 @@ export default async function AgentProfilePage({
               </p>
               <Link
                 href="/search"
-                className="pill mt-3 bg-slate-950 font-bold text-white dark:bg-emerald-700"
+                className="pill mt-3 bg-[var(--brand-teal-deep)] font-bold text-white dark:bg-emerald-700"
               >
-                Browse All Properties →
+                Browse homes
               </Link>
             </div>
           )}

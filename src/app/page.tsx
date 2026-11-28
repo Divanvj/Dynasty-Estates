@@ -134,7 +134,7 @@ export default async function Home() {
                 href="/collections"
                 className="pill border border-emerald-400/40 bg-emerald-500/20 font-semibold text-emerald-200 hover:bg-emerald-500/30 transition-all"
               >
-                Start a collection →
+                Start a collection
               </Link>
             </div>
           </div>

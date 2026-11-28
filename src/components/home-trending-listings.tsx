@@ -99,6 +99,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
           <div className="inline-flex rounded-full border border-slate-200/90 bg-white/80 dark:border-white/10 dark:bg-surface-ink/60 p-0.5 shadow-sm">
             <button
               type="button"
+              aria-pressed={intent === "buy"}
               onClick={() => handleIntentChange("buy")}
               className={`pill-sm font-bold transition-all cursor-pointer ${ intent === "buy" ? "bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 text-white shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white" }`}
             >
@@ -106,6 +107,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
             </button>
             <button
               type="button"
+              aria-pressed={intent === "rent"}
               onClick={() => handleIntentChange("rent")}
               className={`pill-sm font-bold transition-all cursor-pointer ${ intent === "rent" ? "bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 text-white shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white" }`}
             >
@@ -240,7 +242,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
                         href={`/property/${card.slug || card.id}`}
                         className="pill bg-gradient-to-r from-[#0b4d4e] to-[#07393a] hover:from-[#0d595b] hover:to-[#094344] dark:from-emerald-700 dark:to-emerald-800 dark:hover:from-emerald-800 dark:hover:to-emerald-900 font-bold text-white shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] border border-emerald-400/30 dark:border-emerald-400/50 transition-all"
                       >
-                        {card.listingType === "rent" ? "View Rental →" : "View Home →"}
+                        View home
                       </Link>
                     </div>
                   </div>

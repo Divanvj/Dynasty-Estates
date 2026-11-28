@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 
 import { CheckIcon, XMarkIcon } from "@/components/icons";
 import CustomSelect from "@/components/custom-select";
+import { formatDate } from "@/lib/formatters";
 import { auth } from "@/lib/firebase";
 import { createPropertyInquiry, type InquiryKind } from "@/lib/inquiries";
 import { useAuthHref } from "@/lib/use-return-path";
@@ -73,8 +74,8 @@ export default function PropertyInquiryButton({
     try {
       const summaryText =
         kind === "message"
-          ? `Status: ${buyerStatus}. Notes: ${notes || "Requesting property prospectus."}`
-          : `Viewing on ${date} (${timeSlot}). Status: ${buyerStatus}. Notes: ${notes || "None"}`;
+          ? `Status: ${buyerStatus}.${notes ? ` Notes: ${notes}` : ""}`
+          : `Viewing on ${formatDate(date)} (${timeSlot}). Status: ${buyerStatus}.${notes ? ` Notes: ${notes}` : ""}`;
 
       await createPropertyInquiry({
         userId: user.uid,
@@ -132,7 +133,7 @@ export default function PropertyInquiryButton({
             <div className="flex items-start justify-between border-b border-slate-200/80 pb-4 dark:border-white/10">
               <div>
                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border dark:border-emerald-500/30 dark:shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-                  {kind === "message" ? "Direct Enquiry" : "Private Viewing Appointment"}
+                  {kind === "message" ? "Enquiry" : "Viewing request"}
                 </span>
                 <h3 className="mt-1 text-lg font-bold text-slate-950 dark:text-white">{propertyTitle}</h3>
               </div>
@@ -148,11 +149,11 @@ export default function PropertyInquiryButton({
             {successNotice ? (
               <div className="py-8 text-center">
                 <CheckIcon className="h-10 w-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
-                <h4 className="mt-2 text-base font-bold text-emerald-800 dark:text-emerald-400">Request Sent</h4>
+                <h4 className="mt-2 text-base font-bold text-emerald-800 dark:text-emerald-400">Request sent</h4>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                   {ownerId
                     ? "The person who listed this home can now see your request and will contact you."
-                    : "Your request has been recorded against this listing. The practitioner will be in touch."}
+                    : "Your request has been recorded against this listing. The agent will be in touch."}
                 </p>
               </div>
             ) : (
@@ -170,7 +171,7 @@ export default function PropertyInquiryButton({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label htmlFor="inquiry-name" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                      Full Name
+                      Full name
                     </label>
                     <input
                       id="inquiry-name"
@@ -184,7 +185,7 @@ export default function PropertyInquiryButton({
                   </div>
                   <div>
                     <label htmlFor="inquiry-phone" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                      Phone Number
+                      Phone number
                     </label>
                     <input
                       id="inquiry-phone"
@@ -200,7 +201,7 @@ export default function PropertyInquiryButton({
 
                 <div>
                   <label htmlFor="inquiry-email" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                    Email Address
+                    E-mail address
                   </label>
                   <input
                     id="inquiry-email"
@@ -218,7 +219,7 @@ export default function PropertyInquiryButton({
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <label htmlFor="inquiry-date" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                        Preferred Date
+                        Preferred date
                       </label>
                       <input
                         id="inquiry-date"
@@ -231,7 +232,7 @@ export default function PropertyInquiryButton({
                     </div>
                     <div>
                       <label htmlFor="inquiry-time" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                        Preferred Time Slot
+                        Preferred time slot
                       </label>
                       <CustomSelect
                         id="inquiry-time"
@@ -253,7 +254,7 @@ export default function PropertyInquiryButton({
                 {/* Buyer Qualification Status */}
                 <div>
                   <label htmlFor="inquiry-status" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                    Purchasing Position
+                    Purchasing position
                   </label>
                   <CustomSelect
                     id="inquiry-status"
@@ -289,7 +290,7 @@ export default function PropertyInquiryButton({
                 <div className="pt-2">
                   {ownerId ? (
                     <p className="mb-2.5 text-xs text-slate-600 dark:text-slate-400">
-                      Your name, phone number and email go to the person who listed this home.
+                      Your name, phone number and e-mail go to the person who listed this home.
                     </p>
                   ) : null}
                   {!user ? (
@@ -298,7 +299,7 @@ export default function PropertyInquiryButton({
                       <p className="mt-1">You need a free Dynasty Estates account so the seller can reply. We&apos;ll bring you back to this listing.</p>
                       <a
                         href={signInHref}
-                        className="mt-2.5 inline-flex w-full items-center justify-center rounded-full bg-slate-950 py-3 font-bold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                        className="mt-2.5 inline-flex w-full items-center justify-center rounded-full bg-[var(--brand-teal-deep)] py-3 font-bold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
                       >
                         Sign in or create an account
                       </a>
@@ -307,7 +308,7 @@ export default function PropertyInquiryButton({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-full bg-slate-950 py-3 text-xs font-bold text-white shadow-lg hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+                    className="w-full rounded-full bg-[var(--brand-teal-deep)] py-3 text-xs font-bold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
                   >
                     {loading ? "Submitting..." : kind === "message" ? "Send message" : "Confirm Viewing Request"}
                   </button>

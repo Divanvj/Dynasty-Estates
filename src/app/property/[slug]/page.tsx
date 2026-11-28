@@ -59,7 +59,7 @@ export async function generateMetadata({
   } catch (error) {
     console.error(`Could not load metadata for property "${slug}":`, error);
     return {
-      title: "Property Details",
+      title: "Property details",
       description: "Property details are temporarily unavailable.",
       robots: { index: false, follow: true },
     };
@@ -67,7 +67,7 @@ export async function generateMetadata({
 
   if (!property) {
     return {
-      title: "Property Not Found",
+      title: "Property not found",
       description: "The requested property listing could not be found.",
     };
   }
@@ -181,11 +181,11 @@ export default async function PropertyPage({
                 filters), not a bare /search that opened on To Rent. */}
             <CatalogueLink
               fallback={rent ? "rent" : "buy"}
-              aria-label="Back to search catalogue"
+              aria-label="Back to search"
               className="pill mr-auto border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10"
             >
               <ArrowLeftIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">Search Catalogue</span>
+              <span className="hidden sm:inline">Back to search</span>
             </CatalogueLink>
 
             <PrintButton label="Print" title="Print this listing or save it as a PDF" />
@@ -253,7 +253,7 @@ export default async function PropertyPage({
                       )}
                       {property.status === "Rented" && (
                         <span className="rounded-full border border-purple-400 bg-purple-950/90 px-3 py-1 text-xs uppercase tracking-widest font-extrabold text-purple-200 backdrop-blur-md">
-                          Let Agreed / Rented
+                          Rented
                         </span>
                       )}
                       {/* S1-8: an offer is in, but the home is still listed and
@@ -274,7 +274,7 @@ export default async function PropertyPage({
                           is in the specs and the example notice is in the sidebar. */}
                       {property.developmentInfo?.noTransferDuty && (
                         <span className="hidden rounded-full border border-sky-300/80 bg-sky-950/85 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-200 backdrop-blur-md sm:inline">
-                          0% Transfer Duty
+                          No transfer duty
                         </span>
                       )}
                     </div>
@@ -300,7 +300,7 @@ export default async function PropertyPage({
                   */}
                   <div className="hidden text-left lg:block xl:text-right">
                     <span className="text-xs uppercase tracking-widest text-slate-300 block">
-                      {concluded ? priceLabel : rent ? "Monthly Rental" : "Asking Price"}
+                      {concluded ? priceLabel : rent ? "Monthly rent" : "Asking price"}
                     </span>
                     {/* nowrap: at 1280px "R 2,950,000" broke after the "R". */}
                     <span className={`whitespace-nowrap tabular-nums font-extrabold text-white ${priceIsWords ? "text-xl md:text-2xl" : "text-2xl sm:text-3xl md:text-4xl"}`}>{priceText}</span>
@@ -313,9 +313,6 @@ export default async function PropertyPage({
             <div className="mt-6 rounded-card border border-amber-300/80 bg-gradient-to-r from-amber-50/90 to-orange-50/80 p-5 shadow-sm backdrop-blur-xl dark:border-amber-500/20 dark:from-amber-950/30 dark:to-orange-950/20">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="rounded-full bg-amber-800 px-3 py-0.5 text-xs font-extrabold uppercase tracking-widest text-white">
-                    Listing Concluded · Historical Record Retained
-                  </span>
                   <h2 className="text-sm sm:text-base font-bold text-slate-950 mt-1.5 dark:text-white">
                     {/* Recorded by the listing's agent or seller (lib/sales.ts); the
                         price shows only when the seller agreed. */}
@@ -328,23 +325,23 @@ export default async function PropertyPage({
                       : `This home has been ${property.status.toLowerCase()}`}
                   </h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    Explore other active mandates and property market trends in {property.suburb || property.city || "this region"}.
+                    Have a look at other homes in {property.suburb || property.city || "this area"}.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {property.province && property.city && (
                     <Link
                       href={`/${property.listingType === "rent" ? "to-rent" : "for-sale"}/${property.province.toLowerCase().replace(/\s+/g, "-")}/${property.city.toLowerCase().replace(/\s+/g, "-")}`}
-                      className="pill bg-slate-950 font-bold text-white shadow-xs hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800 transition-colors"
+                      className="pill bg-[var(--brand-teal-deep)] font-bold text-white shadow-xs hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800 transition-colors"
                     >
-                      View Active {property.city} Listings →
+                      Homes {property.listingType === "rent" ? "to rent" : "for sale"} in {property.city}
                     </Link>
                   )}
                   <CatalogueLink
                     fallback={rent ? "rent" : "buy"}
                     className="pill border border-slate-300/80 bg-white/80 font-bold text-slate-800 shadow-xs hover:bg-white dark:bg-surface-panel dark:border-white/10 dark:text-slate-200 transition-colors"
                   >
-                    Catalogue Search →
+                    Browse homes
                   </CatalogueLink>
                 </div>
               </div>
@@ -370,7 +367,7 @@ export default async function PropertyPage({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <span className="rounded-full bg-sky-800 px-3 py-0.5 text-xs font-extrabold uppercase tracking-widest text-white shadow-xs">
-                    Official Off-Plan Development Release
+                    Official off-plan development release
                   </span>
                   <h2 className="text-sm sm:text-base font-bold text-slate-950 mt-1.5 dark:text-white">
                     {property.developmentInfo.developerName} · {property.developmentInfo.phase}
@@ -390,7 +387,7 @@ export default async function PropertyPage({
 
             {/* Overview & Key Specs */}
             <div className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-[0_20px_45px_rgba(36,48,50,0.06)] backdrop-blur-xl md:p-8 dark:bg-surface-panel/75 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-              <h2 className="text-lg font-bold text-slate-950 dark:text-white">Property Overview</h2>
+              <h2 className="text-lg font-bold text-slate-950 dark:text-white">About this home</h2>
               <ExpandableText
                 text={property.description}
                 className="leading-7 text-sm text-slate-700 dark:text-slate-300"
@@ -398,34 +395,32 @@ export default async function PropertyPage({
 
               <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4 sm:gap-3">
                 {[
-                  { label: "Bedrooms", value: `${property.beds} Beds`, icon: BedIcon },
-                  { label: "Bathrooms", value: `${property.baths} Baths`, icon: BathIcon },
-                  { label: "Floor Area", value: property.area, icon: AreaIcon },
-                  { label: "Garages", value: `${property.parking} Spaces`, icon: CarIcon },
+                  { label: "Bedrooms", value: `${property.beds}`, icon: BedIcon },
+                  { label: "Bathrooms", value: `${property.baths}`, icon: BathIcon },
+                  { label: "Floor area", value: property.area, icon: AreaIcon },
+                  { label: "Garages", value: `${property.parking}`, icon: CarIcon },
                   ...(property.erfSize
-                    ? [{ label: "Erf / Land Size", value: property.erfSize, icon: LandPlotIcon }]
+                    ? [{ label: "Erf size", value: property.erfSize, icon: LandPlotIcon }]
                     : []),
                   ...(property.listingType === "rent"
                     ? [
-                        { label: "Lease Term", value: property.leaseTerm ?? "12 Months", icon: CalendarIcon },
-                        { label: "Furnished", value: property.furnishedStatus ?? "Unfurnished", icon: SofaIcon },
-                        {
-                          label: "Security Deposit",
-                          value: property.depositRequired
-                            ? `R ${formatNumber(property.depositRequired)}`
-                            : "1.5 Months",
-                          icon: ShieldCheckIcon,
-                        },
-                        { label: "Category", value: "Rental Residence", icon: ResidentialIcon },
+                        ...(property.leaseTerm ? [{ label: "Lease term", value: property.leaseTerm, icon: CalendarIcon }] : []),
+                        ...(property.furnishedStatus ? [{ label: "Furnished", value: property.furnishedStatus, icon: SofaIcon }] : []),
+                        // Only what the listing states: these three used to be filled
+                        // in ("12 Months", "Unfurnished", "1.5 Months") when it did not.
+                        ...(property.depositRequired
+                          ? [{ label: "Deposit", value: `R ${formatNumber(property.depositRequired)}`, icon: ShieldCheckIcon }]
+                          : []),
+                        { label: "Type", value: property.category || property.type, icon: ResidentialIcon },
                       ]
                     : [
                         ...(property.ratesAndTaxes
-                          ? [{ label: "Rates & Taxes", value: `R ${formatNumber(property.ratesAndTaxes)}/m`, icon: ReceiptIcon }]
+                          ? [{ label: "Rates and taxes", value: `R ${formatNumber(property.ratesAndTaxes)}/m`, icon: ReceiptIcon }]
                           : []),
                         ...(property.levies
-                          ? [{ label: "Monthly Levies", value: `R ${formatNumber(property.levies)}/m`, icon: BuildingLibraryIcon }]
+                          ? [{ label: "Levies", value: `R ${formatNumber(property.levies)}/m`, icon: BuildingLibraryIcon }]
                           : []),
-                        { label: "Category", value: property.category || property.type || "Luxury Residence", icon: ResidentialIcon },
+                        { label: "Type", value: property.category || property.type, icon: ResidentialIcon },
                       ]),
                 ].map((item) => {
                   const Icon = item.icon;
@@ -523,9 +518,9 @@ export default async function PropertyPage({
                 </p>
                 <CatalogueLink
                   fallback={rent ? "rent" : "buy"}
-                  className="no-print pill-lg mt-4 w-full bg-slate-950 font-bold text-white hover:bg-slate-800 transition-all dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                  className="no-print pill-lg mt-4 w-full bg-[var(--brand-teal-deep)] font-bold text-white hover:bg-[var(--brand-teal-hover)] transition-all dark:bg-emerald-700 dark:hover:bg-emerald-800"
                 >
-                  Browse listings
+                  Browse homes
                 </CatalogueLink>
               </div>
             ) : (
@@ -534,7 +529,7 @@ export default async function PropertyPage({
               {/* Was hardcoded to one practitioner ("SG / Sherry Gallagher") on
                   every listing in the catalogue. Now resolved per listing. */}
               <div className="mt-4 flex items-center gap-3 rounded-control border border-white/80 bg-white/70 p-3.5 shadow-sm dark:bg-surface-ink/60 dark:border-white/10">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white dark:bg-emerald-600/30 dark:border dark:border-emerald-500/40 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-teal-deep)] text-sm font-bold text-white dark:bg-emerald-600/30 dark:border dark:border-emerald-500/40 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]">
                   {(contact?.name ?? "Dynasty Estates")
                     .split(" ")
                     .map((part) => part[0])
@@ -580,7 +575,7 @@ export default async function PropertyPage({
                   propertyTitle={property.title}
                   ownerId={property.ownerId}
                   kind="viewing"
-                  className="pill-lg w-full bg-slate-950 font-bold text-white shadow-md hover:bg-slate-800 transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+                  className="pill-lg w-full bg-[var(--brand-teal-deep)] font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
                 >
                   Book a viewing
                 </PropertyInquiryButton>
@@ -648,14 +643,14 @@ export default async function PropertyPage({
             {/* Move-In Cost Schedule for Rentals */}
             {property.listingType === "rent" && (
               <div className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-[0_20px_45px_rgba(36,48,50,0.06)] backdrop-blur-xl dark:bg-surface-panel/75 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-                <h3 className="text-sm font-bold text-slate-950 dark:text-white">Estimated Move-In Schedule</h3>
+                <h3 className="text-sm font-bold text-slate-950 dark:text-white">Estimated move-in schedule</h3>
                 <div className="mt-4 space-y-2 text-xs text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
-                    <span>First Month Rental:</span>
+                    <span>First month rental:</span>
                     <span className="font-semibold text-slate-900 dark:text-white">R {formatNumber(property.numericPrice)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Refundable Damage Deposit:</span>
+                    <span>Refundable damage deposit:</span>
                     <span className="font-semibold text-slate-900 dark:text-white">
                       R {formatNumber(property.depositRequired || Math.round(property.numericPrice * 1.5))}
                     </span>
@@ -665,11 +660,11 @@ export default async function PropertyPage({
                     <span className="font-semibold text-slate-900 dark:text-white">R 1,500</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Key & Access Remote Deposit:</span>
+                    <span>Key and access remote deposit:</span>
                     <span className="font-semibold text-slate-900 dark:text-white">R 750</span>
                   </div>
                   <div className="flex justify-between border-t border-slate-200/80 dark:border-white/10 pt-2 font-bold text-slate-950 text-sm dark:text-white">
-                    <span>Total Move-In Due:</span>
+                    <span>Total move-in due:</span>
                     <span className="text-emerald-800 dark:text-emerald-400">
                       R {formatNumber(
                         property.numericPrice +
@@ -760,7 +755,7 @@ export default async function PropertyPage({
             propertyTitle={property.title}
             ownerId={property.ownerId}
             kind="viewing"
-            className="pill-lg bg-slate-950 font-bold text-white shadow-lg cursor-pointer hover:bg-slate-800 transition-all dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+            className="pill-lg bg-[var(--brand-teal-deep)] font-bold text-white shadow-lg cursor-pointer hover:bg-[var(--brand-teal-hover)] transition-all dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
           >
             <CalendarIcon className="h-4 w-4 text-emerald-400" />
             <span>Viewing</span>

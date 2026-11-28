@@ -106,7 +106,7 @@ export default function SellerPortal() {
               ) : null}
             </div>
 
-            <Link href="/seller/listings/new" className="pill-lg bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] hover:opacity-95 text-sm font-semibold shadow-lg transition-all self-start sm:self-auto">
+            <Link href="/seller/listings/new" className="pill-lg bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] hover:opacity-95 text-sm font-semibold shadow-lg transition-all self-start sm:self-auto">
               List a home
             </Link>
           </div>
@@ -146,7 +146,7 @@ export default function SellerPortal() {
               </p>
               <Link
                 href="/seller/listings/new"
-                className="pill mt-4 inline-flex bg-slate-900 font-semibold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill mt-4 inline-flex bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 List a home
               </Link>
@@ -220,7 +220,7 @@ export default function SellerPortal() {
           </div>
           {/* Honest about the gap: nothing emails or texts the seller yet. */}
           <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
-            Messages and viewing requests from buyers. We don&rsquo;t send email or SMS alerts yet, so check back here.
+            Messages and viewing requests from buyers. We don&rsquo;t send e-mail or SMS alerts yet, so check back here.
           </p>
 
           <EnquiryList {...inbox} emptyMessage="No enquiries yet. When a buyer messages you or asks to view one of your homes, it shows here." />
