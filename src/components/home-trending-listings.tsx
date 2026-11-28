@@ -280,7 +280,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
                 href={seeAllHref}
                 className="pill-lg border border-emerald-400/30 bg-[var(--brand)] px-6 font-bold text-white shadow-sm transition-colors hover:bg-[var(--brand-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
-                {intent === "rent" ? "See all homes to rent" : "See all homes for sale"} →
+                {intent === "rent" ? "See all homes to rent" : "See all homes for sale"}
               </Link>
             </div>
           )}
