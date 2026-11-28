@@ -328,7 +328,7 @@ export default function CalculatorsView({
               {/* Property Asking Price */}
               <div>
                 <div className="flex justify-between font-semibold mb-1">
-                  <label htmlFor={priceId}>Property Asking Price (ZAR)</label>
+                  <label htmlFor={priceId}>Asking price</label>
                   <span className="font-bold text-slate-900 text-sm dark:text-white">R {formatNumber(purchasePrice)}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -428,7 +428,7 @@ export default function CalculatorsView({
               {/* Interest Rate */}
               <div>
                 <div className="flex justify-between font-semibold mb-1">
-                  <label htmlFor={rateId}>Interest Rate ({interestRate.toFixed(2)}%)</label>
+                  <label htmlFor={rateId}>Interest rate ({interestRate.toFixed(2)}%)</label>
                   <span className="text-slate-600 font-medium text-xs dark:text-slate-400">Prime rate: 11.75%</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -556,7 +556,7 @@ export default function CalculatorsView({
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(levy)}</span>
                   </div>
                   <div className="flex justify-between py-2 border-t border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white">
-                    <span>Upfront SARS Transfer Duty:</span>
+                    <span>Transfer duty, paid once:</span>
                     <span className="text-emerald-800 dark:text-emerald-400">
                       {transferDuty === 0 ? "EXEMPT (Under R1.1M)" : `R ${formatNumber(transferDuty)}`}
                     </span>
@@ -1130,7 +1130,7 @@ export default function CalculatorsView({
                 {/* Interest Rate & Term */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor={amortRateId} className="block font-semibold mb-1">Interest Rate (% Prime)</label>
+                    <label htmlFor={amortRateId} className="block font-semibold mb-1">Interest rate (%)</label>
                     <input
                       id={amortRateId}
                       type="number"

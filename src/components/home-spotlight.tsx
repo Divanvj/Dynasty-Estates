@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { ArrowLeftIcon, ArrowRightIcon, LocationPinIcon } from "@/components/icons";
+import { countOf } from "@/lib/formatters";
 import type { PropertyRecord } from "@/lib/property-data";
 import { RECENTLY_VIEWED_EVENT } from "@/lib/recently-viewed";
 
@@ -55,6 +56,10 @@ function useRecentlyViewedIds() {
  * about how it was chosen.
  */
 /** City without a trailing alias: "Gqeberha (Port Elizabeth)" -> "Gqeberha". */
+function specLine(home: PropertyRecord): string {
+  return [countOf(home.beds, "bedroom"), countOf(home.baths, "bathroom"), countOf(home.parking, "garage"), home.area].join(" • ");
+}
+
 function phoneLocation(property: PropertyRecord): string {
   return property.city?.replace(/\s*\(.*\)$/, "") || property.location;
 }
@@ -93,6 +98,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
   // Derived here, before `go`: React Compiler treats a call that receives
   // `active` after the useCallback as a possible mutation of `slides`.
   const activePhoneLocation = active ? phoneLocation(active) : "";
+  const activeSpecs = active ? specLine(active) : "";
 
   const go = useCallback(
     (next: number, manual = false) => {
@@ -265,8 +271,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
                     {active.title}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-300">
-                    {active.beds} Bedrooms • {active.baths} Bathrooms • {active.parking} Garages •{" "}
-                    {active.area}
+                    {activeSpecs}
                   </p>
                 </div>
 

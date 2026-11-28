@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { featureLabel } from "@/lib/feature-labels";
+import { countOf } from "@/lib/formatters";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ArrowLeftIcon, PrinterIcon, XMarkIcon } from "@/components/icons";
@@ -221,7 +223,7 @@ function CompareContent() {
                 <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Bedrooms / bathrooms</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">
-                    {p.beds} Beds · {p.baths} Baths
+                    {countOf(p.beds, "bed")} · {countOf(p.baths, "bath")}
                   </td>
                 ))}
               </tr>
@@ -229,7 +231,7 @@ function CompareContent() {
                 <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Parking / garages</td>
                 {comparedProperties.map((p) => (
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">
-                    {p.parking} Garages
+                    {countOf(p.parking, "garage")}
                   </td>
                 ))}
               </tr>
@@ -239,24 +241,24 @@ function CompareContent() {
                   <td key={p.id} className="py-3.5 px-3 text-center font-medium">{p.area}</td>
                 ))}
               </tr>
-              <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Energy and resilience</td>
-                {comparedProperties.map((p) => (
-                  <td key={p.id} className="py-3.5 px-3 text-center">
-                    <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
-                      Solar + inverter ready
-                    </span>
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Security rating</td>
-                {comparedProperties.map((p) => (
-                  <td key={p.id} className="py-3.5 px-3 text-center font-medium">
-                    ★★★★★ (24h Manned)
-                  </td>
-                ))}
-              </tr>
+              {/* Each home's own features. These rows used to print "Solar + Inverter
+                  Ready" and five security stars for every home. */}
+              {[
+                { label: "Backup power and water", ids: ["solar_system", "inverter_battery", "borehole", "water_tanks"] },
+                { label: "Security estate", ids: ["security_estate"] },
+              ].map((row) => (
+                <tr key={row.label}>
+                  <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">{row.label}</td>
+                  {comparedProperties.map((p) => {
+                    const has = row.ids.filter((id) => p.features.includes(id));
+                    return (
+                      <td key={p.id} className="py-3.5 px-3 text-center font-medium">
+                        {has.length === 0 ? "Not listed" : row.ids.length === 1 ? "Yes" : has.map(featureLabel).join(", ")}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
               {/* A row of buttons is the one thing paper cannot use. */}
               <tr className="no-print">
                 <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Action</td>

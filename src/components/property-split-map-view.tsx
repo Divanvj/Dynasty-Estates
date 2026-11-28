@@ -145,7 +145,7 @@ export default function PropertySplitMapView({ properties }: PropertySplitMapVie
                   : "text-slate-600 hover:bg-slate-100/80 hover:text-emerald-950 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white"
               }`}
             >
-              {pane === "map" ? "🗺️ Map" : `☰ List (${visibleProperties.length})`}
+              {pane === "map" ? "Map" : "List"}
             </button>
           ))}
         </div>
@@ -163,8 +163,8 @@ export default function PropertySplitMapView({ properties }: PropertySplitMapVie
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
           <span>
             {areaIds
-              ? `Showing ${visibleProperties.length} of ${properties.length} in your area`
-              : `Showing ${properties.length} mapped residences`}
+              ? "Homes in your area"
+              : "Homes on the map"}
           </span>
           <span className="text-emerald-800 dark:text-emerald-400">
             💡 Click any property or &ldquo;Street View&rdquo; to inspect
@@ -311,7 +311,7 @@ export default function PropertySplitMapView({ properties }: PropertySplitMapVie
               No listings in this area
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Draw a wider area, or clear it on the map to see all {properties.length} again.
+              Draw a wider area, or clear it on the map to see every home again.
             </p>
           </div>
         )}

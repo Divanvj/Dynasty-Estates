@@ -25,9 +25,9 @@ export const linkClass =
 export const secondaryButtonClass =
   "pill max-lg:min-h-11 border border-[var(--dash-line-2)] bg-[var(--dash-card)] font-semibold text-slate-800 hover:bg-[var(--dash-card-2)] disabled:opacity-60 dark:text-slate-200";
 
-// Petrol in light (the statement card's own deep teal-obsidian), muted sea-glass in dark.
+// The brand teal, as every other primary button on the site (28 Nov).
 export const primaryButtonClass =
-  "pill max-lg:min-h-11 bg-[var(--dash-hero-solid)] font-semibold text-white shadow-sm hover:bg-[var(--dash-d1)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
+  "pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
 
 export const errorBoxClass =
   "rounded-control border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200";

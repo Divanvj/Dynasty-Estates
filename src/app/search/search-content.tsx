@@ -562,11 +562,10 @@ export default function SearchContent({ initialProperties }: { initialProperties
       <div className="mt-4 sm:mt-6 flex items-center gap-2.5">
         <ViewSwitch value={viewMode} onChange={handleViewChange} />
 
-        {/* The count is for screen readers on a phone: squeezed between the
-            switch and sort it showed as "7 hom…", and the owner crossed it out
-            (review, 20 Nov). From `sm` up there is room, so it shows. The
-            spacer keeps sort on the right either way. */}
-        <p aria-live="polite" className="sr-only text-sm font-semibold text-slate-800 tabular-nums sm:not-sr-only sm:min-w-0 sm:truncate dark:text-slate-200">
+        {/* Home counts are hidden while the catalogue is new (owner, 29 Nov 2026); bring them back once there are enough listings.
+            It stays for screen readers, which would otherwise hear nothing when
+            a filter changes the list. */}
+        <p aria-live="polite" className="sr-only">
           {loading || loadError
             ? null
             : `${filteredProperties.length} ${filteredProperties.length === 1 ? "home" : "homes"} ${resultNoun}`}

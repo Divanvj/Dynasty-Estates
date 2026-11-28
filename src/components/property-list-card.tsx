@@ -12,7 +12,7 @@ import {
   SparklesIcon,
 } from "@/components/icons";
 import { featureLabel } from "@/lib/feature-labels";
-import { formatNumber } from "@/lib/formatters";
+import { countOf, formatNumber } from "@/lib/formatters";
 import { getDisplayTag, type PropertyRecord } from "@/lib/property-data";
 
 export interface PropertyListCardProps {
@@ -175,17 +175,17 @@ export default function PropertyListCard({
           <div className="mt-2.5 md:mt-3.5 flex flex-wrap items-center gap-3 md:gap-6 rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white/50 dark:bg-surface-ink/60 px-4 py-2 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:py-0 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <span className="flex items-center gap-1.5">
               <BedIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              <span>{property.beds} {property.beds === 1 ? "Bed" : "Beds"}</span>
+              <span>{countOf(property.beds, "bed")}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <BathIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              <span>{property.baths} {property.baths === 1 ? "Bath" : "Baths"}</span>
+              <span>{countOf(property.baths, "bath")}</span>
             </span>
             {/* Beds, baths and size are what people scan a feed for; parking is
                 a detail-page fact. Dropping it keeps the specs on one row. */}
             <span className="hidden md:flex items-center gap-1.5">
               <CarIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              <span>{property.parking} {property.parking === 1 ? "Garage" : "Garages"}</span>
+              <span>{countOf(property.parking, "garage")}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <AreaIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />

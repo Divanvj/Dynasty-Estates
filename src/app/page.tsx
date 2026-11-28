@@ -103,7 +103,7 @@ export default async function Home() {
           </div>
         </section>
 
-      <div className="mx-auto max-w-[1500px]">
+      <div className="mx-auto max-w-[1440px]">
         {/* Spotlight — led by the viewer's own recent views, falling back to the
             catalogue's best for a first-time visitor. Was a single hardcoded
             Camps Bay listing with a stock photograph, shown to everyone. */}

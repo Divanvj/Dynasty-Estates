@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { countOf } from "@/lib/formatters";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 
@@ -195,11 +196,11 @@ export default function SavedPropertiesPage() {
                   <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 dark:border-white/10 pt-3 text-xs text-slate-600 font-medium dark:text-slate-300">
                     <span className="flex items-center gap-1">
                       <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                      <span>{property.beds} Beds</span>
+                      <span>{countOf(property.beds, "bed")}</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                      <span>{property.baths} Baths</span>
+                      <span>{countOf(property.baths, "bath")}</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />

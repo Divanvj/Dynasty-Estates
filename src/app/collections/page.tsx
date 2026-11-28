@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { PageHeading, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 
-import { formatDate } from "@/lib/formatters";
+import { countOf, formatDate } from "@/lib/formatters";
 import {
   AreaIcon,
   BathIcon,
@@ -346,15 +346,15 @@ export default function CollectionsPage() {
                       <div className="flex items-center justify-between border-b border-slate-200/60 pb-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
                         <span className="flex items-center gap-1">
                           <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
-                          <span>{prop.beds} Beds</span>
+                          <span>{countOf(prop.beds, "bed")}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
-                          <span>{prop.baths} Baths</span>
+                          <span>{countOf(prop.baths, "bath")}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
-                          <span>{prop.parking} Garages</span>
+                          <span>{countOf(prop.parking, "garage")}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />

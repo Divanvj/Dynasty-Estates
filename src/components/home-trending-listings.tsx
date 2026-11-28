@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { countOf } from "@/lib/formatters";
 import { useState } from "react";
 
 import SavePropertyButton from "@/components/save-property-button";
@@ -218,11 +219,11 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
                     <div className="mt-4 flex items-center justify-between border-t border-slate-200/60 dark:border-white/10 pt-3 text-xs text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-1">
                         <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{card.beds} Beds</span>
+                        <span>{countOf(card.beds, "bed")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{card.baths} Baths</span>
+                        <span>{countOf(card.baths, "bath")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />

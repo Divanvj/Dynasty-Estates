@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { countOf } from "@/lib/formatters";
 import type { ReactNode } from "react";
 import { describeShow } from "@/lib/on-show";
 
@@ -120,15 +121,15 @@ export default function PropertyGridCard({
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/10 pt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <div className="flex items-center gap-1">
             <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-            <span>{property.beds} {property.beds === 1 ? "bed" : "beds"}</span>
+            <span>{countOf(property.beds, "bed")}</span>
           </div>
           <div className="flex items-center gap-1">
             <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-            <span>{property.baths} {property.baths === 1 ? "bath" : "baths"}</span>
+            <span>{countOf(property.baths, "bath")}</span>
           </div>
           <div className="flex items-center gap-1">
             <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-            <span>{property.parking} {property.parking === 1 ? "garage" : "garages"}</span>
+            <span>{countOf(property.parking, "garage")}</span>
           </div>
         </div>
 

@@ -231,7 +231,7 @@ export default async function AgentProfilePage({
         <section>
           <div className="mb-6 flex items-baseline justify-between">
             <h2 className="text-xl font-extrabold text-slate-950 dark:text-white">
-              Current Mandates by {agent.name.split(" ")[0]} ({agentProperties.length})
+              Homes listed by {agent.name.split(" ")[0]}
             </h2>
             <Link href="/search" className="text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400">
               Browse homes

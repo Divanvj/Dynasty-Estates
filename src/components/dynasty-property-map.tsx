@@ -738,13 +738,6 @@ export default function DynastyPropertyMap({
         </div>
       )}
 
-      {/* Result count while an area is applied */}
-      {areaActive && (
-        <div className="pointer-events-none absolute left-1/2 bottom-3 z-[500] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 px-3 py-1.5 text-xs font-bold text-white shadow-lg dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]">
-          {shown.length} in your area
-        </div>
-      )}
-
       {/* Layers: resilience, plus Dynasty's price-against-suburb view.
           Narrower than the map by the zoom buttons' width, so when the
           labelled buttons wrap on a phone they never slide under + / −. */}

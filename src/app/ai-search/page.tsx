@@ -220,13 +220,6 @@ export default function AISearchPage() {
           <section className="mt-8 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xl font-bold text-slate-950 dark:text-white">Matching homes</h3>
-              {/* Same badge and the same word as the count on /search and
-                  /map-search. It read "20 Verified Homes Ranked by MatchScore". */}
-              {catalogueState === "ready" && (
-                <span className="badge border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {recommendations.length} {recommendations.length === 1 ? "match" : "matches"}
-                </span>
-              )}
             </div>
 
             {catalogueState === "loading" ? (

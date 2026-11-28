@@ -7,7 +7,6 @@ import { createPortal } from "react-dom";
 import { PageHeading } from "@/components/dashboard-ui";
 import {
   CheckIcon,
-  HomeIcon,
   LocationPinIcon,
   TagIcon,
   XMarkIcon,
@@ -112,10 +111,6 @@ export default function AgentsPage() {
                     <TagIcon className="h-3.5 w-3.5 text-slate-600 shrink-0 dark:text-emerald-400" />
                     <span><strong className="text-slate-900 dark:text-white">Focus:</strong> {agent.specialty}</span>
                   </p>
-                  <p className="flex items-center gap-1.5">
-                    <HomeIcon className="h-3.5 w-3.5 text-slate-600 shrink-0 dark:text-emerald-400" />
-                    <span><strong className="text-slate-900 dark:text-white">Active Mandates:</strong> {agent.activeMandates} Exclusive Homes</span>
-                  </p>
                 </div>
               </div>
 
@@ -130,13 +125,13 @@ export default function AgentsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedAgent(agent)}
-                    className="rounded-xl border border-slate-300/80 bg-white/60 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+                    className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
                   >
                     Quick Enquiry
                   </button>
                   <Link
                     href={`/search?q=${encodeURIComponent(agent.location.split("&")[0].trim())}`}
-                    className="rounded-xl border border-slate-300/80 bg-white/60 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+                    className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
                   >
                     All Mandates
                   </Link>

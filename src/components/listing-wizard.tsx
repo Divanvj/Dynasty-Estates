@@ -27,7 +27,7 @@ import {
   type ListingFormData,
   type ListingLifecycleStatus,
 } from "@/lib/seller-listings";
-import { formatListingPrice, formatPriceInput } from "@/lib/formatters";
+import { countOf, formatListingPrice, formatPriceInput } from "@/lib/formatters";
 import { HEALTH_FIX, type HealthKey } from "@/lib/listing-insights";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
@@ -335,15 +335,15 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
 
   const steps = [
     { num: 1, label: "Location" },
-    { num: 2, label: "Specs" },
+    { num: 2, label: "The home" },
     { num: 3, label: "Features" },
-    { num: 4, label: "Financials" },
-    { num: 5, label: "Media and copy" },
-    { num: 6, label: "Preview and submit" },
+    { num: 4, label: "Price" },
+    { num: 5, label: "Photos" },
+    { num: 6, label: "Check" },
   ];
 
   return (
-      <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+      <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-4xl">
         {/* Navigation Bar */}
         <div className="mb-6 flex items-center justify-between rounded-card border border-white/70 bg-white/40 px-3.5 sm:px-5 py-3 shadow-[0_10px_25px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
@@ -435,29 +435,16 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 1 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 1 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Property headline and location</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Establish the primary geographic identity for your property.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Headline and location</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">What you are listing, and where it is.</p>
               </div>
 
               <div className="space-y-4 pt-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Listing type / purpose *
+                    Listing type *
                   </label>
                   <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => updateField("listingType", "rent")}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-3.5 text-center transition-all cursor-pointer ${
-                        formData.listingType === "rent"
-                          ? "border-emerald-600 bg-emerald-50/90 text-emerald-950 font-bold shadow-sm ring-2 ring-emerald-500/20 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                          : "border-white/70 bg-white/40 text-slate-600 hover:bg-white/60 font-medium dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel"
-                      }`}
-                    >
-                      <span className="text-sm font-bold">To Rent</span>
-                      <span className="text-xs text-slate-600 dark:text-slate-400">Lease to verified tenants</span>
-                    </button>
                     <button
                       type="button"
                       onClick={() => updateField("listingType", "sale")}
@@ -468,14 +455,26 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                       }`}
                     >
                       <span className="text-sm font-bold">For Sale</span>
-                      <span className="text-xs text-slate-600 dark:text-slate-400">Sell property to buyers</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400">Find a buyer</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateField("listingType", "rent")}
+                      className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-3.5 text-center transition-all cursor-pointer ${
+                        formData.listingType === "rent"
+                          ? "border-emerald-600 bg-emerald-50/90 text-emerald-950 font-bold shadow-sm ring-2 ring-emerald-500/20 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+                          : "border-white/70 bg-white/40 text-slate-600 hover:bg-white/60 font-medium dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel"
+                      }`}
+                    >
+                      <span className="text-sm font-bold">To Rent</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400">Find a tenant</span>
                     </button>
                   </div>
                 </div>
 
                 <div>
                   <label htmlFor={titleId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Listing title / headline *
+                    Headline *
                   </label>
                   <input
                     id={titleId}
@@ -546,9 +545,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 2 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 2 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Physical specifications</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Define the immutable architectural footprint of the physical property.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">The home</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Type, size and rooms.</p>
               </div>
 
               <div className="grid gap-4 pt-2 md:grid-cols-2">
@@ -646,9 +644,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 3 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 3 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Features and amenities</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Select verified South African lifestyle and energy resilience features.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Features and amenities</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tick what the home has.</p>
               </div>
 
               <div className="grid gap-3 pt-2 sm:grid-cols-2 md:grid-cols-3">
@@ -680,9 +677,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 4 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 4 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
-                  {formData.listingType === "rent" ? "Rental Pricing & Lease Terms" : "Pricing & True Cost"}
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
+                  {formData.listingType === "rent" ? "Rent and lease" : "Price and monthly costs"}
                 </h1>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                   {formData.listingType === "rent"
@@ -805,9 +801,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 5 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 5 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Photography and copy</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">High-resolution imagery powers visual recommendations and buyer interest.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Photos and description</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Clear photos get more enquiries.</p>
               </div>
 
               <div className="space-y-4 pt-2">
@@ -863,9 +858,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 6 && (
             <section className="space-y-6">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 6 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Review and submission</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Inspect how your listing will appear to buyers and verify quality score.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Check and send</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">This is how buyers will see it.</p>
               </div>
 
               {/* Quality Score Breakdown */}
@@ -933,15 +927,15 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     <div className="mt-3 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-1">
                         <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{formData.beds} Beds</span>
+                        <span>{countOf(formData.beds, "bed")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{formData.baths} Baths</span>
+                        <span>{countOf(formData.baths, "bath")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{formData.parking} Garages</span>
+                        <span>{countOf(formData.parking ?? 0, "garage")}</span>
                       </span>
                       {formData.erfSizeSqm ? (
                         <span className="flex items-center gap-1">

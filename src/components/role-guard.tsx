@@ -91,7 +91,7 @@ export default function RoleGuard({
           {allowAnySignedIn
             ? "Any Dynasty Estates account can list a home privately. You don’t need a seller or agency role to begin."
             : isSignedIn
-              ? `You are signed in as ${role}. Sign in with a ${formatRoleList(allowedRoles)} account to open ${featureName}.`
+              ? `You are signed in as ${role}. Use an account with one of those roles to open it.`
               : `${featureName} is for ${formatRoleList(allowedRoles)} accounts.`}
         </p>
 

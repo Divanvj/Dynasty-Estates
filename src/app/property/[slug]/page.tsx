@@ -411,7 +411,7 @@ export default async function PropertyPage({
                         ...(property.depositRequired
                           ? [{ label: "Deposit", value: `R ${formatNumber(property.depositRequired)}`, icon: ShieldCheckIcon }]
                           : []),
-                        { label: "Type", value: property.category || property.type, icon: ResidentialIcon },
+                        { label: "Type", value: property.type, icon: ResidentialIcon },
                       ]
                     : [
                         ...(property.ratesAndTaxes
@@ -420,7 +420,7 @@ export default async function PropertyPage({
                         ...(property.levies
                           ? [{ label: "Levies", value: `R ${formatNumber(property.levies)}/m`, icon: BuildingLibraryIcon }]
                           : []),
-                        { label: "Type", value: property.category || property.type, icon: ResidentialIcon },
+                        { label: "Type", value: property.type, icon: ResidentialIcon },
                       ]),
                 ].map((item) => {
                   const Icon = item.icon;
@@ -464,7 +464,7 @@ export default async function PropertyPage({
               {/* Verified Amenities Checklist */}
               <div className="mt-6 border-t border-slate-200/80 pt-5 sm:mt-8 sm:pt-6 dark:border-white/10">
                 <h3 className="mb-3 text-xs font-bold uppercase text-slate-600 sm:tracking-wider dark:text-slate-400">
-                  South African Features & Resilience
+                  Features
                 </h3>
                 {/*
                   Ticked lines on a phone, the emerald chip from `sm` up — the
@@ -656,7 +656,7 @@ export default async function PropertyPage({
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Lease Prep & TPN Vetting Fee:</span>
+                    <span>Lease preparation and TPN vetting:</span>
                     <span className="font-semibold text-slate-900 dark:text-white">R 1,500</span>
                   </div>
                   <div className="flex justify-between">

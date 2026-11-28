@@ -249,7 +249,7 @@ export default function MapSearchPage() {
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-4 py-2.5 dark:border-white/10">
                   <p aria-live="polite" className="text-sm font-bold tabular-nums">
                     {areaIds
-                      ? `${panelHomes.length} ${panelHomes.length === 1 ? "home" : "homes"} in this area`
+                      ? "Homes in this area"
                       : "Selected home"}
                   </p>
                   <button
