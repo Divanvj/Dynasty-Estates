@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
 import { AgeChip, listingStatusTone, PageHeading, panelClass, primaryButtonClass, SummaryStrip } from "@/components/dashboard-ui";
 import RoleGuard from "@/components/role-guard";
+import TenancyApplications from "@/components/tenancy-applications";
 import { auth } from "@/lib/firebase";
 import { countOf } from "@/lib/formatters";
 import { ACTIVE_CATALOGUE_STATUSES, PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
@@ -207,6 +208,9 @@ export default function SellerPortal() {
 
           <EnquiryList {...inbox} emptyMessage="No enquiries yet. When a buyer messages you or asks to view one of your homes, it shows here." />
         </section>
+
+        {/* Online tenancy applications, when this owner lets out a home. */}
+        <TenancyApplications uid={user === undefined ? undefined : (user?.uid ?? null)} />
       </div>
     </main>
     </RoleGuard>

@@ -620,6 +620,7 @@ export default async function PropertyPage({
                   <TenantApplicationButton
                     propertyId={property.id}
                     propertyTitle={property.title}
+                    ownerId={property.ownerId}
                     monthlyRentZAR={property.numericPrice}
                     depositZAR={property.depositRequired}
                   />
@@ -638,6 +639,7 @@ export default async function PropertyPage({
               furnishedStatus={property.furnishedStatus}
               propertyId={property.id}
               propertyTitle={property.title}
+              ownerId={property.ownerId}
             />
 
             {/* Move-In Cost Schedule for Rentals */}

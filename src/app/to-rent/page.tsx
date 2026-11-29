@@ -18,7 +18,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Properties & Apartments To Rent in South Africa",
   description:
-    "Discover verified executive apartments, family homes, and security estate rentals across South Africa. Features transparent move-in schedules and digital tenant vetting.",
+    "Discover verified executive apartments, family homes, and security estate rentals across South Africa. Features transparent move-in schedules and online tenancy applications.",
   alternates: {
     canonical: absoluteUrl("/to-rent"),
   },
