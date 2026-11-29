@@ -9,7 +9,6 @@ lines keep its own merges trivial.
 
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
-| DESKTOP-1R37EBU | `DESKTOP-1R37EBU/listing-truth` | Listing wizard defaults, sizes on listing pages, stale "Under Review" badge, phone fixes on signed-in pages. `listing-wizard.tsx`, `property-data.ts`, `seller-listings.ts`, dashboards | 2026-11-29 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
@@ -17,6 +16,7 @@ lines keep its own merges trivial.
 Leave a line here when you merge something the other agent should know about
 before they start, then delete it after a few days.
 
+- 2026-11-29 — `DESKTOP-1R37EBU/listing-truth` merged (owner). The listing wizard starts **empty**; `beds` / `baths` / `parking` may be stored as `null` (a draft, not answered). `PropertyRecord.area` is the **floor** size and `erfSize` the land size (`area` used to be the land). `tag` "Under Review" / "New listing" is no longer stored or shown. Province and city pages use `getRecordsByLocation()`. Agent phone bar: Dashboard, List. **plain-words** also edits `mobile-nav.tsx` and `admin/support/page.tsx` (wording only).
 - 2026-11-29 — `DESKTOP-1R37EBU/ui-audit` merged (owner). 61 files of small copy and control fixes. Use `<PageHeading>` for page titles (no label above it), brand teal for main buttons (no black), "Browse homes" / "View home", sentence case, `countOf(n, "bed")` for counts. **No visible home counts** until there are more listings (owner). Never fill in a missing listing detail with a default. **plain-words** will conflict in `property-split-map-view.tsx`; **plain-words-2** in `agents/page.tsx` and `agents/[slug]/page.tsx` (wording only).
 - 2026-11-28 — `DESKTOP-1R37EBU/header-glass` merged (owner). Desktop header keeps one frosted look (`site-header.tsx`; nav text in `site-navigation.tsx` is a step darker: **plain-words also edits that file**). Home listings: type pills replaced by a dropdown beside the view switch, level with the heading. New `<ViewSwitch>` (Grid/List/Map/Table); `CustomSelect` has an optional `active` (green) look.
 - 2026-11-28 — `DESKTOP-1R37EBU/intent-memory` merged (owner). The For Sale / To Rent choice follows the visitor for the tab (`lib/search-intent.ts`). `/search` without `?intent` opens on it, else **For Sale** (was To Rent). Link back to the catalogue with `<CatalogueLink fallback=…>`, not a bare `/search`; new switches call `rememberIntent()`.
