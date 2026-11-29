@@ -109,8 +109,8 @@ export const planInclusions: string[] = [
  * so the plan stays visible without selling anything that does not exist.
  */
 export const plannedFeatures: { name: string; detail: string }[] = [
-  { name: "Your enquiry inbox", detail: "Buyers' questions and viewing requests delivered to you, in your seller portal and by email." },
-  { name: "Pay online", detail: "Card and instant EFT at checkout. Until then, we email an invoice." },
+  { name: "Your enquiry inbox", detail: "Buyers' questions and viewing requests delivered to you, in your seller portal and by e-mail." },
+  { name: "Pay online", detail: "Card and instant EFT at checkout. Until then, we e-mail an invoice." },
   { name: "Boosts and featured placement", detail: "Lift a listing to the top of its suburb for a day, a week or a month." },
   { name: "WhatsApp and SMS lead alerts", detail: "A new enquiry reaches your phone the moment it arrives." },
   { name: "Listing performance reports", detail: "Views, saves and enquiries over time, to send to your seller." },

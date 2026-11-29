@@ -12,7 +12,7 @@ import {
   SparklesIcon,
 } from "@/components/icons";
 import { featureLabel } from "@/lib/feature-labels";
-import { formatNumber } from "@/lib/formatters";
+import { countOf, formatNumber } from "@/lib/formatters";
 import { getDisplayTag, type PropertyRecord } from "@/lib/property-data";
 
 export interface PropertyListCardProps {
@@ -175,17 +175,17 @@ export default function PropertyListCard({
           <div className="mt-2.5 md:mt-3.5 flex flex-wrap items-center gap-3 md:gap-6 rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white/50 dark:bg-surface-ink/60 px-4 py-2 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:py-0 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <span className="flex items-center gap-1.5">
               <BedIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              <span>{property.beds} {property.beds === 1 ? "Bed" : "Beds"}</span>
+              <span>{countOf(property.beds, "bed")}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <BathIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              <span>{property.baths} {property.baths === 1 ? "Bath" : "Baths"}</span>
+              <span>{countOf(property.baths, "bath")}</span>
             </span>
             {/* Beds, baths and size are what people scan a feed for; parking is
                 a detail-page fact. Dropping it keeps the specs on one row. */}
             <span className="hidden md:flex items-center gap-1.5">
               <CarIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              <span>{property.parking} {property.parking === 1 ? "Garage" : "Garages"}</span>
+              <span>{countOf(property.parking, "garage")}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <AreaIcon className="h-4 w-4 text-slate-600 dark:text-slate-400" />
@@ -262,7 +262,7 @@ export default function PropertyListCard({
               aria-hidden="true"
               className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 group-hover:from-[#0d595b] group-hover:to-[#094344] dark:group-hover:from-emerald-800 dark:group-hover:to-emerald-900 px-5 py-2 text-xs font-bold text-white shadow-md shadow-emerald-950/20 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-emerald-400/30 dark:border-emerald-400/50 group-hover:scale-102 transition-all sm:min-h-0 sm:inline-block"
             >
-              View home →
+              View home
             </span>
           </div>
         </div>
