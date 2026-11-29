@@ -544,3 +544,14 @@ Nothing visible changed.
 - **Replaced - the view switch** on /search with the shared ViewSwitch; "Quick filters" label removed.
 - **Not touched**: developer console; lines other branches already changed (plain-words, plain-words-2, site-footer, titles-404).
 - **Not done**: the move-in cost figures (R 1,500, R 750, 1.5x deposit, R 1,450) and /insights are still sample numbers; areas have no thousands separator ("15000 m²"); the Enquiries pages say no e-mail alerts are sent while /alerts offers them.
+
+## Listing facts and the phone pass on signed-in pages (29 Nov, owner's audit)
+
+- **Removed - the listing wizard's pre-filled answers**: a new listing started as a rental apartment with 3 beds, 2 baths, 2 garages, 850 m² of land, 380 m² of floor, a 12-month lease, "Unfurnished", Gauteng, and solar, a manned security estate and a garden ticked. Everything is empty now (For Sale is the starting side) and sending for review needs the city, province, type, bedrooms and bathrooms. Drafts still save without them.
+- **Fixed - "Floor area" showed the land size** on listing pages, Compare, cards and in the data for Google (which fell back to an invented 350 m²). Floor area and land size are separate, with thousands separators; a size that was not given is not shown, or says so.
+- **Fixed - the "Under Review" badge on live homes**: it was stored when a home was filed and nothing replaced it. No longer stored, and hidden where it already is. "Featured", "Pretoria", "2 garages" and a stock description are no longer filled in for a listing that lacks them.
+- **Replaced - rebuilt copies on the province and city pages** with the listings themselves (the copies dropped sold and example details and guessed sizes).
+- **Fixed - the wizard's draft notice** appeared for the form being typed, and its Discard deleted that form. It is read once, on arrival.
+- **Replaced - the dark quality panel** in the wizard (its heading was unreadable in light mode) with a light one in plain words; the score counts the suburb and city. Steps open at their top.
+- **Phones**: the agent bar says Dashboard and List (was Console and Mandate); the current tab scrolls into view; the enquiry stage is full width; amounts on the price snapshot no longer break after "R"; its median label stays inside the card.
+- **Not done**: stored listings were not changed. A listing filed before this may still carry the wizard's old answers.

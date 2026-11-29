@@ -238,7 +238,13 @@ function CompareContent() {
               <tr>
                 <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Floor area</td>
                 {comparedProperties.map((p) => (
-                  <td key={p.id} className="py-3.5 px-3 text-center font-medium">{p.area}</td>
+                  <td key={p.id} className="py-3.5 px-3 text-center font-medium">{/[0-9]/.test(p.area) ? p.area : "Not given"}</td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-3.5 font-semibold text-slate-600 dark:text-slate-300">Land size</td>
+                {comparedProperties.map((p) => (
+                  <td key={p.id} className="py-3.5 px-3 text-center font-medium">{p.erfSize ?? "Not given"}</td>
                 ))}
               </tr>
               {/* Each home's own features. These rows used to print "Solar + Inverter

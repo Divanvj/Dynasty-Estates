@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import CustomSelect from "@/components/custom-select";
@@ -11,6 +11,7 @@ import ListingFloorPlanField from "@/components/listing-floor-plan-field";
 import ShowDayField from "@/components/listing-show-day-field";
 import ListingTourField from "@/components/listing-tour-field";
 import ListingPhotoUploader from "@/components/listing-photo-uploader";
+import { attentionBoxClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import {
   AreaIcon,
   ArrowLeftIcon,
@@ -27,7 +28,7 @@ import {
   type ListingFormData,
   type ListingLifecycleStatus,
 } from "@/lib/seller-listings";
-import { countOf, formatListingPrice, formatPriceInput } from "@/lib/formatters";
+import { countOf, formatListingPrice, formatNumber, formatPriceInput } from "@/lib/formatters";
 import { HEALTH_FIX, type HealthKey } from "@/lib/listing-insights";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
@@ -77,6 +78,12 @@ function autosaveKey(uid: string | null | undefined): string | null {
   return uid ? `${LEGACY_AUTOSAVE_KEY}:${uid}` : null;
 }
 
+/*
+  Nothing is answered for the lister. This used to start as a rental apartment
+  with 3 beds, 2 baths, 2 garages, 850 m² of land, 380 m² of floor, a 12-month
+  lease and solar, a manned security estate and a garden already ticked, so
+  anyone who skipped a step published details that were not theirs.
+*/
 const defaultFormData: ListingFormData = {
   ownerId: "",
   ownerEmail: "",
@@ -86,19 +93,20 @@ const defaultFormData: ListingFormData = {
   city: "",
   province: "",
   price: "",
-  type: "Apartment",
-  listingType: "rent",
-  leaseTerm: "12 Months",
+  type: "",
+  // For Sale is the side the whole site opens on.
+  listingType: "sale",
+  leaseTerm: "",
   depositRequired: "",
-  furnishedStatus: "Unfurnished",
-  beds: 3,
-  baths: 2,
-  parking: 2,
-  erfSizeSqm: 850,
-  floorSizeSqm: 380,
+  furnishedStatus: "",
+  beds: undefined,
+  baths: undefined,
+  parking: undefined,
+  erfSizeSqm: undefined,
+  floorSizeSqm: undefined,
   monthlyLevy: "",
   ratesAndTaxes: "",
-  features: ["solar_system", "security_estate", "garden"],
+  features: [],
   description: "",
   // Photos come only from the checked uploader; the cover is photos[0].
   image: "",
@@ -107,11 +115,8 @@ const defaultFormData: ListingFormData = {
   status: "Draft",
 };
 
-function subscribeDraft(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-}
+/** A number box as typed: empty means not answered, not 0. */
+const numberOrEmpty = (raw: string): number | undefined => (raw === "" ? undefined : Number(raw));
 
 function readDraft(key: string | null): string | null {
   if (typeof window === "undefined" || !key) return null;
@@ -120,10 +125,6 @@ function readDraft(key: string | null): string | null {
   } catch {
     return null;
   }
-}
-
-function getServerDraftSnapshot(): string | null {
-  return null;
 }
 
 /** Opening the wizard on an existing listing (/seller/listings/[id]/edit). */
@@ -165,6 +166,12 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
     }
   }, []);
   const [currentStep, setCurrentStep] = useState<number>(edit?.fix ? HEALTH_FIX[edit.fix].step : 1);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  // A long step left the next one opening half-way down.
+  function goToStep(step: number) {
+    setCurrentStep(step);
+    stepsRef.current?.scrollIntoView({ block: "start" });
+  }
 
   // Opened from the listing checklist: bring the field into view and focus it.
   useEffect(() => {
@@ -186,7 +193,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
   const isDraft = !edit || currentStatus === "Draft";
   const wasLive = currentStatus ? (PUBLIC_LISTING_STATUSES as readonly string[]).includes(currentStatus) : false;
   const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : edit.canPublish ? edit.loaded.status : "Submitted";
-  const saveLabel = !edit || isDraft ? "Submit for Moderation" : edit.canPublish ? "Save changes" : "Save and send for review";
+  const saveLabel = !edit || isDraft ? "Send for review" : edit.canPublish ? "Save changes" : "Save and send for review";
 
   // A new listing's form is autosaved in this browser; an edit is not, so it
   // can never overwrite the draft of a listing still being written.
@@ -199,7 +206,12 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
     }
   }
 
-  const savedDraftRaw = useSyncExternalStore(subscribeDraft, () => readDraft(draftKey), getServerDraftSnapshot);
+  // The draft found on arrival, read once per account. Reading it live offered
+  // people the form they were busy typing as "a draft from a previous session",
+  // and its Discard deleted what they had just written.
+  const [foundDraft, setFoundDraft] = useState<{ key: string | null; raw: string | null }>({ key: null, raw: null });
+  if (draftKey !== foundDraft.key) setFoundDraft({ key: draftKey, raw: readDraft(draftKey) });
+  const savedDraftRaw = foundDraft.raw;
   const [draftDismissed, setDraftDismissed] = useState(false);
 
   function handleRestoreDraft() {
@@ -216,7 +228,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
 
   function handleDiscardDraft() {
     try {
-      if (draftKey) localStorage.removeItem(draftKey);
+      // Only the offered draft: anything typed since has replaced it.
+      if (draftKey && readDraft(draftKey) === savedDraftRaw) localStorage.removeItem(draftKey);
     } catch {
       // ignore
     }
@@ -283,7 +296,12 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
     updateField("features", next);
   }
 
-  const { score: qualityScore, recommendations } = calculateListingQualityScore({ ...formData, image: coverUrl });
+  const { score: qualityScore, recommendations } = calculateListingQualityScore({
+    ...formData,
+    // Put together on saving; without it the score said they were missing.
+    location: formData.suburb && formData.city ? `${formData.suburb}, ${formData.city}` : "",
+    image: coverUrl,
+  });
 
   async function handleComplete(statusToSubmit: ListingLifecycleStatus) {
     if (!user) {
@@ -291,8 +309,23 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
       return;
     }
 
-    if (!formData.title || !formData.price || !formData.description) {
-      setError("Please fill in required fields (Title, Price, and Description).");
+    const missing = [
+      !formData.title && "a headline",
+      !formData.price && (formData.listingType === "rent" ? "the rent" : "the price"),
+      !formData.description && "a description",
+      // A draft can wait for the rest.
+      ...(statusToSubmit === "Draft"
+        ? []
+        : [
+            !formData.city && "the city",
+            !formData.province && "the province",
+            !formData.type && "the property type",
+            formData.beds === undefined && "the bedrooms",
+            formData.baths === undefined && "the bathrooms",
+          ]),
+    ].filter((item): item is string => Boolean(item));
+    if (missing.length > 0) {
+      setError(`Still needed: ${missing.join(", ")}.`);
       return;
     }
 
@@ -300,10 +333,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
     setLoading(true);
 
     try {
-      // The province picker shows Gauteng until another is chosen, so save what
-      // it shows; an untouched picker used to store an empty province.
-      const province = formData.province || "Gauteng";
-      const fullLocation = `${formData.suburb ? formData.suburb + ", " : ""}${formData.city}, ${province}`;
+      const province = formData.province ?? "";
+      const fullLocation = [formData.suburb, formData.city, province].filter(Boolean).join(", ");
       const listing: ListingFormData = {
         ...formData,
         province,
@@ -384,23 +415,13 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
 
         {/* Draft Restore Alert */}
         {!edit && savedDraftRaw && !draftDismissed && (
-          <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-amber-50/90 dark:bg-amber-950/40 dark:border-amber-500/30 dark:text-amber-200 px-4 py-3 text-xs text-amber-950 backdrop-blur-md">
-            <span>
-              <strong>Draft saved:</strong> You have an unsaved listing draft from a previous session.
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleRestoreDraft}
-                className="rounded-xl bg-amber-800 px-3.5 py-1.5 font-bold text-white shadow-xs hover:bg-amber-900 transition-colors cursor-pointer"
-              >
-                Restore draft
+          <div className={`mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center ${attentionBoxClass}`}>
+            <span>You have an unfinished listing from earlier.</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={handleRestoreDraft} className={primaryButtonClass}>
+                Restore
               </button>
-              <button
-                type="button"
-                onClick={handleDiscardDraft}
-                className="rounded-xl border border-amber-300/60 bg-white px-3 py-1.5 font-semibold text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-surface-panel"
-              >
+              <button type="button" onClick={handleDiscardDraft} className={secondaryButtonClass}>
                 Discard
               </button>
             </div>
@@ -408,11 +429,13 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
         )}
 
         {/* Wizard Progress Bar */}
-        <div className="mb-6 grid grid-cols-6 gap-2">
+        <div ref={stepsRef} className="mb-6 grid scroll-mt-24 grid-cols-6 gap-2">
           {steps.map((step) => (
             <button
               key={step.num}
-              onClick={() => setCurrentStep(step.num)}
+              type="button"
+              aria-current={currentStep === step.num ? "step" : undefined}
+              onClick={() => goToStep(step.num)}
               className={`rounded-2xl p-2.5 text-center text-xs transition-all cursor-pointer ${
                 currentStep === step.num
                   ? "border border-[var(--brand-teal-deep)] bg-[var(--brand-teal-deep)] text-white shadow-md dark:border-emerald-500/50 dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
@@ -423,7 +446,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
             >
               {/* Six labels don't fit side by side on a phone: numbers only there. */}
               <span className="block font-semibold">
-                {step.num}.<span className="sr-only sm:not-sr-only"> {step.label}</span>
+                {step.num}<span className="sr-only sm:not-sr-only">. {step.label}</span>
               </span>
             </button>
           ))}
@@ -447,6 +470,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
+                      aria-pressed={formData.listingType === "sale"}
                       onClick={() => updateField("listingType", "sale")}
                       className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-3.5 text-center transition-all cursor-pointer ${
                         formData.listingType !== "rent"
@@ -459,6 +483,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={formData.listingType === "rent"}
                       onClick={() => updateField("listingType", "rent")}
                       className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-3.5 text-center transition-all cursor-pointer ${
                         formData.listingType === "rent"
@@ -525,13 +550,14 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   </div>
                   <div>
                     <label htmlFor={provinceId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Province
+                      Province *
                     </label>
                     <CustomSelect
                       id={provinceId}
-                      value={formData.province || "Gauteng"}
+                      value={formData.province ?? ""}
                       onChange={(p) => updateField("province", p)}
                       options={provinces}
+                      placeholder="Choose a province"
                       className="h-[48px]"
                       buttonClassName={selectTriggerClass}
                     />
@@ -552,12 +578,13 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
               <div className="grid gap-4 pt-2 md:grid-cols-2">
                 <div>
                   <label htmlFor={typeId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Property type
+                    Property type *
                   </label>
                   <CustomSelect
                     id={typeId}
                     value={formData.type}
                     onChange={(t) => updateField("type", t)}
+                    placeholder="Choose a type"
                     options={[
                       { value: "House", label: "Freehold house" },
                       { value: "Villa", label: "Luxury villa" },
@@ -578,7 +605,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     id={erfId}
                     type="number"
                     value={formData.erfSizeSqm ?? ""}
-                    onChange={(e) => updateField("erfSizeSqm", Number(e.target.value))}
+                    min="0"
+                    onChange={(e) => updateField("erfSizeSqm", numberOrEmpty(e.target.value))}
                     placeholder="e.g. 950"
                     className={inputClass}
                   />
@@ -591,35 +619,38 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     id={floorId}
                     type="number"
                     value={formData.floorSizeSqm ?? ""}
-                    onChange={(e) => updateField("floorSizeSqm", Number(e.target.value))}
+                    min="0"
+                    onChange={(e) => updateField("floorSizeSqm", numberOrEmpty(e.target.value))}
                     placeholder="e.g. 420"
                     className={inputClass}
                   />
                 </div>
                 <div>
                   <label htmlFor={bedsId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Bedrooms
+                    Bedrooms *
                   </label>
                   <input
                     id={bedsId}
                     type="number"
                     min="0"
-                    value={formData.beds}
-                    onChange={(e) => updateField("beds", Number(e.target.value))}
+                    value={formData.beds ?? ""}
+                    onChange={(e) => updateField("beds", numberOrEmpty(e.target.value))}
+                    placeholder="e.g. 3"
                     className={inputClass}
                   />
                 </div>
                 <div>
                   <label htmlFor={bathsId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Bathrooms
+                    Bathrooms *
                   </label>
                   <input
                     id={bathsId}
                     type="number"
                     min="0"
                     step="0.5"
-                    value={formData.baths}
-                    onChange={(e) => updateField("baths", Number(e.target.value))}
+                    value={formData.baths ?? ""}
+                    onChange={(e) => updateField("baths", numberOrEmpty(e.target.value))}
+                    placeholder="e.g. 2"
                     className={inputClass}
                   />
                 </div>
@@ -631,8 +662,9 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     id={parkingId}
                     type="number"
                     min="0"
-                    value={formData.parking ?? 2}
-                    onChange={(e) => updateField("parking", Number(e.target.value))}
+                    value={formData.parking ?? ""}
+                    onChange={(e) => updateField("parking", numberOrEmpty(e.target.value))}
+                    placeholder="e.g. 2"
                     className={inputClass}
                   />
                 </div>
@@ -655,6 +687,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     <button
                       key={feat.id}
                       type="button"
+                      aria-pressed={isChecked}
                       onClick={() => toggleFeature(feat.id)}
                       className={`flex items-center gap-3 rounded-control border p-3.5 text-left text-xs transition-all cursor-pointer ${
                         isChecked
@@ -682,8 +715,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 </h1>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                   {formData.listingType === "rent"
-                    ? "Transparent rental pricing and deposit terms help qualify prospective tenants."
-                    : "Transparent financial breakdown helps buyers estimate total monthly ownership."}
+                    ? "What a tenant pays, and for how long."
+                    : "What a buyer pays, once and every month."}
                 </p>
               </div>
 
@@ -691,7 +724,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 <div className="grid gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label htmlFor={priceId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Monthly Rental (ZAR) *
+                      Monthly rent *
                     </label>
                     <input
                       id={priceId}
@@ -704,7 +737,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   </div>
                   <div>
                     <label htmlFor={depositId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Security Deposit (ZAR)
+                      Deposit
                     </label>
                     <input
                       id={depositId}
@@ -721,7 +754,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     </label>
                     <CustomSelect
                       id={leaseTermId}
-                      value={formData.leaseTerm ?? "12 Months"}
+                      value={formData.leaseTerm ?? ""}
+                      placeholder="Choose a period"
                       onChange={(lt) => updateField("leaseTerm", lt)}
                       options={[
                         { value: "6 Months", label: "6 months" },
@@ -739,11 +773,12 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     </label>
                     <CustomSelect
                       id={furnishedId}
-                      value={formData.furnishedStatus ?? "Unfurnished"}
+                      value={formData.furnishedStatus ?? ""}
+                      placeholder="Choose one"
                       onChange={(fs) => updateField("furnishedStatus", fs)}
                       options={[
                         { value: "Unfurnished", label: "Unfurnished" },
-                        { value: "Semi-Furnished", label: "Semi-Furnished" },
+                        { value: "Semi-Furnished", label: "Semi-furnished" },
                         { value: "Fully Furnished", label: "Fully furnished" },
                       ]}
                       className="h-[48px]"
@@ -755,7 +790,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 <div className="grid gap-4 pt-2 md:grid-cols-3">
                   <div>
                     <label htmlFor={priceId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Asking Price (ZAR) *
+                      Asking price *
                     </label>
                     <input
                       id={priceId}
@@ -768,7 +803,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   </div>
                   <div>
                     <label htmlFor={levyId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Monthly Levy (if applicable)
+                      Monthly levy, if any
                     </label>
                     <input
                       id={levyId}
@@ -781,7 +816,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   </div>
                   <div>
                     <label htmlFor={ratesId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Rates & Taxes (monthly)
+                      Monthly rates and taxes
                     </label>
                     <input
                       id={ratesId}
@@ -863,22 +898,22 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
               </div>
 
               {/* Quality Score Breakdown */}
-              <div className="rounded-card border border-slate-700/40 bg-slate-900/90 dark:bg-surface-panel dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.5)] p-5 text-white shadow-xl">
-                <div className="flex items-center justify-between">
+              <div className="rounded-card border border-white/80 bg-white/70 p-5 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs uppercase tracking-[0.2em] text-emerald-400">Listing quality score</span>
-                    <h2 className="mt-1 text-4xl font-light">{qualityScore}/100</h2>
+                    <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Listing quality</h2>
+                    <p className="mt-1 text-4xl font-light text-slate-950 tabular-nums dark:text-white">{qualityScore}/100</p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${qualityScore >= 80 ? "bg-emerald-400/20 text-emerald-300 border border-emerald-500/30" : "bg-amber-400/20 text-amber-300 border border-amber-500/30"}`}>
-                    {qualityScore >= 80 ? "High Quality" : "Can Be Improved"}
+                  <span className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${qualityScore >= 80 ? "border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-300" : "border-amber-200 bg-amber-100 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300"}`}>
+                    {qualityScore >= 80 ? "Good" : "Can be improved"}
                   </span>
                 </div>
                 {recommendations.length > 0 && (
-                  <div className="mt-4 border-t border-white/10 pt-3 dark:border-white/10">
-                    <p className="text-xs text-slate-600 dark:text-slate-400">Actionable recommendations to boost score:</p>
-                    <ul className="mt-2 space-y-1 text-xs text-amber-200">
+                  <div className="mt-4 border-t border-slate-200/70 pt-3 dark:border-white/10">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">To improve it</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
                       {recommendations.map((rec) => (
-                        <li key={rec}>• {rec}</li>
+                        <li key={rec}>{rec}</li>
                       ))}
                     </ul>
                   </div>
@@ -887,7 +922,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
 
               {/* Live Preview Card */}
               <div className="rounded-card border border-white/80 bg-white/50 p-4 shadow-lg backdrop-blur-xl dark:bg-surface-ink/60 dark:border-white/10">
-                <p className="mb-3 text-xs uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">Live card preview</p>
+                <p className="mb-3 text-xs uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">Preview</p>
                 <div className="overflow-hidden rounded-control border border-white/70 bg-white/70 shadow-sm md:flex dark:bg-surface-panel/90 dark:border-white/10">
                   {coverUrl ? (
                     <div
@@ -909,9 +944,11 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                         }`}>
                           {formData.listingType === "rent" ? "To Rent" : "For Sale"}
                         </span>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-surface-ink/80 dark:border dark:border-white/10 dark:text-slate-300">
-                          {formData.type}
-                        </span>
+                        {formData.type && (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-surface-ink/80 dark:border dark:border-white/10 dark:text-slate-300">
+                            {formData.type}
+                          </span>
+                        )}
                         {formData.listingType === "rent" && formData.furnishedStatus && (
                           <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-surface-ink/80 dark:border dark:border-white/10 dark:text-slate-300">
                             {formData.furnishedStatus}
@@ -922,27 +959,22 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                         {formatListingPrice(formData.price, formData.listingType)}
                       </span>
                     </div>
-                    <h3 className="mt-2 text-base font-semibold text-slate-900 dark:text-white">{formData.title || "Untitled Property"}</h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">{formData.suburb ? `${formData.suburb}, ` : ""}{formData.city}, {formData.province}</p>
+                    <h3 className="mt-2 text-base font-semibold text-slate-900 dark:text-white">{formData.title || "Untitled home"}</h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">{[formData.suburb, formData.city, formData.province].filter(Boolean).join(", ") || "No location yet"}</p>
                     <div className="mt-3 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
-                      <span className="flex items-center gap-1">
-                        <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{countOf(formData.beds, "bed")}</span>
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{countOf(formData.baths, "bath")}</span>
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{countOf(formData.parking ?? 0, "garage")}</span>
-                      </span>
-                      {formData.erfSizeSqm ? (
-                        <span className="flex items-center gap-1">
-                          <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                          <span>{formData.erfSizeSqm} m²</span>
-                        </span>
-                      ) : null}
+                      {[
+                        formData.beds !== undefined && { icon: BedIcon, text: countOf(formData.beds, "bed") },
+                        formData.baths !== undefined && { icon: BathIcon, text: countOf(formData.baths, "bath") },
+                        formData.parking !== undefined && { icon: CarIcon, text: countOf(formData.parking, "garage") },
+                        formData.floorSizeSqm && { icon: AreaIcon, text: `${formatNumber(formData.floorSizeSqm)} m²` },
+                      ].map((spec) =>
+                        spec ? (
+                          <span key={spec.text} className="flex items-center gap-1">
+                            <spec.icon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
+                            <span>{spec.text}</span>
+                          </span>
+                        ) : null,
+                      )}
                     </div>
                   </div>
                 </div>
@@ -961,7 +993,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
             {currentStep > 1 ? (
               <button
                 type="button"
-                onClick={() => setCurrentStep((s) => s - 1)}
+                onClick={() => goToStep(currentStep - 1)}
                 className="pill-lg border border-slate-300 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white transition-all cursor-pointer"
               >
                 Previous step
@@ -985,7 +1017,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   ) : null}
                   <button
                     type="button"
-                    onClick={() => setCurrentStep((s) => s + 1)}
+                    onClick={() => goToStep(currentStep + 1)}
                     className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white shadow-md hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:hover:bg-emerald-800 transition-all cursor-pointer"
                   >
                     Next step
@@ -1007,9 +1039,9 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     type="button"
                     disabled={loading}
                     onClick={() => void handleComplete(saveStatus)}
-                    className="pill-lg bg-emerald-600 font-semibold text-white shadow-md hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:hover:bg-emerald-800 transition-all cursor-pointer"
+                    className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white shadow-md hover:bg-[var(--brand-teal-hover)] disabled:opacity-50 dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:hover:bg-emerald-800 transition-all cursor-pointer"
                   >
-                    {loading ? (edit ? "Saving…" : "Submitting...") : saveLabel}
+                    {loading ? (edit ? "Saving…" : "Sending…") : saveLabel}
                   </button>
                 </>
               )}

@@ -59,9 +59,19 @@ export type SectionLink = { href: string; label: string; exact?: boolean };
 /** The tab row under the site header. Links, not buttons: each is a route. */
 export function SectionNav({ label, links }: { label: string; links: SectionLink[] }) {
   const pathname = usePathname() ?? "";
+  const navRef = useRef<HTMLElement>(null);
+  // On a phone the row scrolls sideways, and the last tabs opened out of sight.
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !tab) return;
+    const box = nav.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    if (at.left < box.left || at.right > box.right) nav.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+  }, [pathname]);
   return (
-    <nav aria-label={label} className="no-print mb-6 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
-      <ul className="flex gap-1 whitespace-nowrap border-b border-[var(--dash-line-2)]">
+    <nav ref={navRef} aria-label={label} className="no-print mb-6 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+      <ul className="flex w-max min-w-full gap-1 whitespace-nowrap border-b border-[var(--dash-line-2)]">
         {links.map((link) => {
           const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
           return (
