@@ -370,12 +370,19 @@ const publicStatuses: readonly string[] = PUBLIC_LISTING_STATUSES;
  * long time, so plenty of records carry a tag that is really a transaction
  * label. Guarding at the display layer means it stays fixed regardless of what
  * any individual record holds.
+ *
+ * Review and lifecycle states are never shown either: where a listing stands in
+ * review is its `status`, shown to its owner in their own portal, and a public
+ * card has nothing to say about it. New listings no longer store a tag, but
+ * older records still carry these.
  */
+const LIFECYCLE_TAGS: ReadonlySet<string> = new Set(["under review", "new listing", "submitted", "pending review", "needs changes", "draft"]);
+
 export function getDisplayTag(property: Pick<PropertyRecord, "tag" | "listingType">): string | null {
   const tag = property.tag?.trim();
   // Lifecycle leftovers: the wizard stored these when a home was filed and
   // nothing ever replaced them, so an approved home still said "Under Review".
-  if (!tag || /^(under review|new listing)$/i.test(tag)) return null;
+  if (!tag || LIFECYCLE_TAGS.has(tag.toLowerCase())) return null;
   const transactionLabel = property.listingType === "rent" ? "to rent" : "for sale";
   return tag.toLowerCase() === transactionLabel ? null : tag;
 }
