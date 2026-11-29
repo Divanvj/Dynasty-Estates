@@ -54,7 +54,7 @@ function EnquiriesInbox() {
     <>
       <PageHeading
         title="Enquiries"
-        description="Buyers’ messages and viewing requests on your listings, newest first. Move each one through its stages as it progresses. We don’t send email or SMS alerts yet, so check back here."
+        description="Buyers’ messages and viewing requests on your listings, newest first. Move each one through its stages as it progresses. We don’t send e-mail or SMS alerts yet, so check back here."
       />
       <SummaryStrip
         label="Enquiries at a glance"

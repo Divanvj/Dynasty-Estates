@@ -364,7 +364,6 @@ export default function AccountActions({
                   <HeartIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Saved Properties</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">View →</span>
               </Link>
 
               <Link
@@ -374,9 +373,8 @@ export default function AccountActions({
               >
                 <span className="flex items-center gap-2.5">
                   <SearchIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Alerts &amp; E-mails</span>
+                  <span>Alerts and e-mails</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">Manage →</span>
               </Link>
 
               <Link
@@ -388,7 +386,6 @@ export default function AccountActions({
                   <FolderIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Collections</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">Collab →</span>
               </Link>
 
               <Link
@@ -398,9 +395,8 @@ export default function AccountActions({
               >
                 <span className="flex items-center gap-2.5">
                   <TagIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Enquiries & Requests</span>
+                  <span>My enquiries</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">Inbox →</span>
               </Link>
 
               {/* Any signed-in account, matching the `allowAnySignedIn` guard on
@@ -432,7 +428,6 @@ export default function AccountActions({
                   <BriefcaseIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>My Agency / Console</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">Manage →</span>
               </Link>
               )}
 
@@ -447,7 +442,6 @@ export default function AccountActions({
                   <ShieldIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Developer Console</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">Open →</span>
               </Link>
               )}
 
@@ -463,7 +457,6 @@ export default function AccountActions({
                   <InfoCircleIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Support & Guidance</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-500 font-bold">Help →</span>
               </button>
             </div>
 
@@ -569,7 +562,7 @@ export default function AccountActions({
                   disabled={supportSending}
                   className="w-full disabled:opacity-60 rounded-xl bg-gradient-to-r from-[#0b4d4e] to-[#07393a] py-2.5 text-xs font-bold text-white hover:from-[#0d595b] hover:to-[#094344] transition-all cursor-pointer shadow-md"
                 >
-                  {supportSending ? "Sending…" : "Send Inquiry to Support"}
+                  {supportSending ? "Sending…" : "Send message"}
                 </button>
               </form>
             )}

@@ -151,10 +151,10 @@ export default function TenantApplicationModal({
           <div>
             <div className="mb-5">
               <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 dark:shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-                Digital Tenant Onboarding
+                Rental application
               </span>
               <h2 id="tenant-modal-title" className="mt-2 text-xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-2xl">
-                Online Tenancy Application
+                Apply to rent this home
               </h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                 Applying for <span className="font-semibold text-slate-900 dark:text-emerald-300">{propertyTitle}</span>
@@ -164,27 +164,27 @@ export default function TenantApplicationModal({
             {/* Move-in Cost Schedule Preview */}
             <div className="mb-6 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-surface-ink/60 p-4 text-xs">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                Mandatory Move-In Cost Schedule
+                Mandatory move-in cost schedule
               </p>
               <div className="space-y-1.5 text-slate-700 dark:text-slate-300">
                 <div className="flex justify-between">
-                  <span>First Month Rental:</span>
+                  <span>First month rental:</span>
                   <span className="font-semibold text-slate-900 dark:text-white">R {formatNumber(monthlyRentZAR)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Refundable Damage Deposit (1.5×):</span>
+                  <span>Refundable damage deposit (1.5×):</span>
                   <span className="font-semibold text-slate-900 dark:text-white">R {formatNumber(deposit)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Lease Drafting & Credit Assessment:</span>
+                  <span>Lease drafting and credit assessment:</span>
                   <span className="font-semibold text-slate-900 dark:text-white">R {formatNumber(leaseFee)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Key & Remote Access Deposit:</span>
+                  <span>Key and remote access deposit:</span>
                   <span className="font-semibold text-slate-900 dark:text-white">R {formatNumber(keyDeposit)}</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 dark:border-white/10 pt-2 font-bold text-slate-950 dark:text-white text-sm">
-                  <span>Total Due Prior to Occupation:</span>
+                  <span>Total due prior to occupation:</span>
                   <span className="text-emerald-800 dark:text-emerald-300">R {formatNumber(totalMoveInCost)}</span>
                 </div>
               </div>
@@ -194,7 +194,7 @@ export default function TenantApplicationModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={nameId} className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
-                    Full Legal Name *
+                    Full legal name *
                   </label>
                   <input
                     id={nameId}
@@ -225,7 +225,7 @@ export default function TenantApplicationModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={emailId} className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
-                    Email Address *
+                    E-mail address *
                   </label>
                   <input
                     id={emailId}
@@ -239,7 +239,7 @@ export default function TenantApplicationModal({
                 </div>
                 <div>
                   <label htmlFor={phoneId} className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
-                    Contact Number *
+                    Contact number *
                   </label>
                   <input
                     id={phoneId}
@@ -256,7 +256,7 @@ export default function TenantApplicationModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={employerId} className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
-                    Current Employer / Occupation
+                    Current employer / occupation
                   </label>
                   <input
                     id={employerId}
@@ -269,7 +269,7 @@ export default function TenantApplicationModal({
                 </div>
                 <div>
                   <label htmlFor={incomeId} className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
-                    Monthly Net Income *
+                    Monthly net income *
                   </label>
                   <input
                     id={incomeId}
@@ -285,30 +285,30 @@ export default function TenantApplicationModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">Target Occupation Date</label>
+                  <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">Target occupation date</label>
                   <CustomSelect
                     value={occupationDate}
                     onChange={(val) => setOccupationDate(val)}
                     options={[
-                      { value: "Immediate", label: "Immediate / Within 7 Days" },
-                      { value: "1st of next month", label: "1st of Next Month" },
-                      { value: "15th of next month", label: "15th of Next Month" },
-                      { value: "Flexible", label: "Flexible Negotiation" },
+                      { value: "Immediate", label: "Immediate / within 7 days" },
+                      { value: "1st of next month", label: "1st of next month" },
+                      { value: "15th of next month", label: "15th of next month" },
+                      { value: "Flexible", label: "Flexible negotiation" },
                     ]}
-                    ariaLabel="Target Occupation Date"
+                    ariaLabel="Target occupation date"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">Proposed Lease Duration</label>
+                  <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">Proposed lease duration</label>
                   <CustomSelect
                     value={leaseTerm}
                     onChange={(val) => setLeaseTerm(val)}
                     options={[
-                      { value: "12 Months", label: "12 Months (Standard)" },
-                      { value: "24 Months", label: "24 Months (Long Term)" },
-                      { value: "6 Months", label: "6 Months (Short Term)" },
+                      { value: "12 Months", label: "12 months (standard)" },
+                      { value: "24 Months", label: "24 months (long term)" },
+                      { value: "6 Months", label: "6 months (short term)" },
                     ]}
-                    ariaLabel="Proposed Lease Duration"
+                    ariaLabel="Proposed lease duration"
                   />
                 </div>
               </div>
@@ -351,9 +351,9 @@ export default function TenantApplicationModal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-full bg-slate-950 hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800 py-3 text-xs font-bold text-white shadow-lg dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-transparent dark:border-emerald-500/50 disabled:opacity-50 transition-all cursor-pointer text-center"
+                  className="w-full rounded-full bg-[var(--brand-teal-deep)] hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800 py-3 text-xs font-bold text-white shadow-lg dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-transparent dark:border-emerald-500/50 disabled:opacity-50 transition-all cursor-pointer text-center"
                 >
-                  {submitting ? "Submitting Application..." : "Submit Digital Tenancy Application →"}
+                  {submitting ? "Sending…" : "Send application"}
                 </button>
               </div>
             </form>
@@ -380,7 +380,7 @@ export default function TenantApplicationModal({
               onClick={handleReset}
               className="pill-lg mt-6 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 font-bold text-white shadow-md dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] border border-emerald-500/40 transition-all cursor-pointer"
             >
-              Done & Return to Listing
+              Done and return to listing
             </button>
           </div>
         )}

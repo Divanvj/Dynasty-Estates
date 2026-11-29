@@ -131,7 +131,7 @@ export function decomposePropertyRecord(record: PropertyRecord): {
   const coords = coordMap[suburb] || { lat: -26.1076, lng: 28.0567 };
 
   // Parse numeric areas
-  const floorNum = parseInt(record.area.replace(/[^0-9]/g, ""), 10) || 350;
+  const floorNum = parseInt(record.area.replace(/[^0-9]/g, ""), 10) || 0;
   const erfNum = record.erfSize ? parseInt(record.erfSize.replace(/[^0-9]/g, ""), 10) : undefined;
 
   const physicalProperty: PhysicalProperty = {
@@ -335,3 +335,12 @@ export function getListingsByLocation({
   });
 }
 
+/**
+ * The catalogue's own records for a location page. The pages used to rebuild
+ * each record from its enriched form, which dropped details (sale, example)
+ * and guessed others.
+ */
+export function getRecordsByLocation(args: Parameters<typeof getListingsByLocation>[0]): PropertyRecord[] {
+  const ids = new Set(getListingsByLocation(args).map((item) => item.id));
+  return (args.properties ?? []).filter((record) => ids.has(record.id));
+}

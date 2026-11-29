@@ -38,7 +38,7 @@ export default function TenantApplicationButton({
           "pill-lg w-full border border-emerald-700/40 bg-white/80 font-bold text-emerald-900 transition-all hover:bg-white cursor-pointer dark:border-emerald-500/30 dark:bg-surface-ink/60 dark:text-emerald-300 dark:hover:bg-white/10"
         }
       >
-        Apply for Tenancy (Online) →
+        Apply to rent
       </button>
 
       <TenantApplicationModal

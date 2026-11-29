@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import RememberIntent from "@/components/remember-intent";
 import PropertyGridCard from "@/components/property-grid-card";
 import Link from "next/link";
 
+import { PageHeading } from "@/components/dashboard-ui";
+
 import { getPropertyList } from "@/lib/property-data";
-import { getListingsByLocation, enrichedListingToPropertyRecord } from "@/lib/server/property-service";
+import { getRecordsByLocation } from "@/lib/server/property-service";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 
 // The catalogue changes without a deploy (listings published, sold, removed),
@@ -60,14 +63,13 @@ export default async function ToRentLocationPage({
   const citySlug = city.toLowerCase();
 
   const allProperties = await getPropertyList();
-  const enrichedListings = getListingsByLocation({
+  const properties = getRecordsByLocation({
     province: provName,
     city: cityName,
     transactionType: "rent",
     properties: allProperties,
   });
 
-  const properties = enrichedListings.map(enrichedListingToPropertyRecord);
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -95,6 +97,8 @@ export default async function ToRentLocationPage({
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-slate-900 dark:text-white">
+      {/* Opening this page is choosing To Rent: home and the catalogue follow it. */}
+      <RememberIntent intent="rent" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
@@ -111,7 +115,7 @@ export default async function ToRentLocationPage({
           </Link>
           <span>/</span>
           <Link href="/to-rent" className="hover:text-slate-950 transition-colors dark:text-white">
-            To Rent
+            To rent
           </Link>
           <span>/</span>
           <Link href={`/to-rent/${provSlug}`} className="hover:text-slate-950 transition-colors dark:text-white">
@@ -121,18 +125,7 @@ export default async function ToRentLocationPage({
           <span className="text-slate-950 font-bold dark:text-white">{cityName}</span>
         </nav>
 
-        {/* Location Hub Header */}
-        <div className="rounded-3xl border border-white/80 bg-white/60 p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_45px_rgba(36,48,50,0.06)] mb-8 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <span className="rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-widest px-3 py-1 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
-            Verified Rental Hub
-          </span>
-          <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Executive Properties & Apartments To Rent in {cityName}, {provName}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed dark:text-slate-300">
-            Browse premium rental homes in {cityName}. Benefit from transparent move-in fee schedules, online tenancy applications sent straight to the letting agent, and solar energy backup.
-          </p>
-        </div>
+        <PageHeading title={`Homes to rent in ${cityName}, ${provName}`} description={`Houses and apartments to rent in ${cityName}, with solar and backup power details.`} />
 
         {/* Listings Grid */}
         {properties.length > 0 ? (
@@ -143,15 +136,15 @@ export default async function ToRentLocationPage({
           </div>
         ) : (
           <div className="rounded-3xl border border-white/80 bg-white/60 p-12 text-center backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">No active rental listings in {cityName} today</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">No homes to rent in {cityName} at the moment</h3>
             <p className="mt-1 text-xs text-slate-600 max-w-md mx-auto dark:text-slate-400">
-              Our leasing practitioners onboard new executive rentals weekly. Explore the national catalogue or contact an agent.
+              Have a look at homes in the rest of the country.
             </p>
             <Link
               href="/search?intent=rent"
-              className="pill mt-4 gap-1.5 bg-slate-950 font-bold text-white dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+              className="pill mt-4 gap-1.5 bg-[var(--brand-teal-deep)] font-bold text-white dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
             >
-              Browse All Rentals →
+              Browse homes
             </Link>
           </div>
         )}
@@ -166,19 +159,19 @@ export default async function ToRentLocationPage({
                 href={`/for-sale/${province.toLowerCase()}/${city.toLowerCase()}`}
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Properties For Sale in {cityName} →
+                Homes for sale in {cityName}
               </Link>
               <Link
                 href="/calculators/bond-repayment"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Bond Repayment Calculator →
+                Bond repayment calculator
               </Link>
               <Link
                 href="/insights"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Market Rental Trends →
+                Market insights
               </Link>
             </div>
           </nav>
