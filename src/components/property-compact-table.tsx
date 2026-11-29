@@ -82,14 +82,14 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-surface-ink/60 px-5 py-3 text-xs">
         <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-semibold">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Investor & Power-User Comparison Table</span>
+          <span>Compare homes</span>
           {/* The "(N active listings)" counter that sat here is gone. Both
               surfaces that render this table — /search and the home feed —
               already show the result count above it, so the number appeared
               twice on one screen, in two different words. */}
         </div>
         <p className="hidden md:block text-xs text-slate-600 dark:text-slate-400">
-          💡 Click column headers to sort by price, square meters, bedrooms, or yield/m².
+          Choose a column heading to sort.
         </p>
       </div>
 
@@ -111,7 +111,7 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
             key={col}
             type="button"
             onClick={() => handleHeaderClick(col)}
-            className={`pill-sm font-semibold transition-all ${ sortCol === col ? "bg-slate-950 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-surface-ink/60 text-slate-700 dark:text-slate-300" }`}
+            className={`pill-sm font-semibold transition-all ${ sortCol === col ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-surface-ink/60 text-slate-700 dark:text-slate-300" }`}
           >
             {label}
             {sortCol === col && <span className="ml-1">{sortDir === "asc" ? "▲" : "▼"}</span>}
@@ -194,12 +194,12 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {hasSolar && (
                     <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20">
-                      Solar / Backup
+                      Solar / backup
                     </span>
                   )}
                   {hasBorehole && (
                     <span className="rounded-full bg-sky-100 dark:bg-sky-950/50 px-2 py-0.5 text-xs font-bold text-sky-900 dark:text-sky-300 border border-sky-200 dark:border-sky-500/20">
-                      Water Backup
+                      Water backup
                     </span>
                   )}
                 </div>
@@ -207,9 +207,9 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
 
               <Link
                 href={`/property/${prop.slug || prop.id}`}
-                className="pill-lg mt-3 bg-slate-950 font-bold text-white transition-colors hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                className="pill-lg mt-3 bg-[var(--brand-teal-deep)] font-bold text-white transition-colors hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
               >
-                View Home →
+                View home
               </Link>
             </li>
           );
@@ -246,7 +246,7 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
                 className="py-3.5 px-3 cursor-pointer hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
               >
                 <div className="flex items-center gap-1">
-                  <span>Floor Size</span>
+                  <span>Floor size</span>
                   {sortCol === "area" && <span>{sortDir === "asc" ? "▲" : "▼"}</span>}
                 </div>
               </th>
@@ -365,21 +365,21 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
                       {hasSolar && (
                         <span
                           className="rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20"
-                          title="Solar Inverter & Battery"
+                          title="Solar inverter and battery"
                         >
-                          ⚡ Solar
+                          Solar
                         </span>
                       )}
                       {hasBorehole && (
                         <span
                           className="rounded-md bg-sky-50 dark:bg-sky-950/40 px-1.5 py-0.5 text-xs font-bold text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-500/20"
-                          title="Borehole / Backup Water"
+                          title="Borehole / backup water"
                         >
-                          💧 Water
+                          Water
                         </span>
                       )}
                       {!hasSolar && !hasBorehole && (
-                        <span className="text-xs text-slate-600 dark:text-slate-500">Standard Grid</span>
+                        <span className="text-xs text-slate-600 dark:text-slate-500">Grid only</span>
                       )}
                     </div>
                   </td>
@@ -390,7 +390,7 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
                       <SavePropertyButton propertyId={prop.id} />
                       <Link
                         href={`/property/${prop.slug || prop.id}`}
-                        className="rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] px-3 py-1.5 text-xs font-bold text-white shadow-sm border border-transparent dark:border-emerald-500/40 transition-all cursor-pointer inline-flex items-center gap-1"
+                        className="rounded-full bg-[var(--brand-teal-deep)] hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] px-3 py-1.5 text-xs font-bold text-white shadow-sm border border-transparent dark:border-emerald-500/40 transition-all cursor-pointer inline-flex items-center gap-1"
                       >
                         <span>View</span>
                         <span>→</span>

@@ -4,10 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { PageHeading } from "@/components/dashboard-ui";
 import {
-  ArrowLeftIcon,
   CheckIcon,
-  HomeIcon,
   LocationPinIcon,
   TagIcon,
   XMarkIcon,
@@ -65,29 +64,9 @@ export default function AgentsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-6xl">
-        {/* Header */}
-        <div className="relative z-50 mb-6 flex items-center justify-between rounded-card border border-white/75 bg-white/45 px-3.5 sm:px-5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-600 font-bold hidden sm:block dark:text-slate-400">Agent directory</p>
-              <h1 className="text-xs sm:text-sm font-semibold tracking-wide text-slate-900 dark:text-white">
-                Estate agents
-              </h1>
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-2 sm:gap-3">
-            <Link
-              href="/search"
-              className="pill border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              <ArrowLeftIcon className="h-3.5 w-3.5 sm:hidden" />
-              <span className="hidden sm:inline">← Explore Properties</span>
-              <span className="sm:hidden">Catalogue</span>
-            </Link>
-          </div>
-        </div>
+        <PageHeading title="Estate agents" description="Find an agent by area and see the homes they have listed." />
 
         {/* Directory Cards */}
         <div className="grid gap-6 md:grid-cols-3">
@@ -132,17 +111,13 @@ export default function AgentsPage() {
                     <TagIcon className="h-3.5 w-3.5 text-slate-600 shrink-0 dark:text-emerald-400" />
                     <span><strong className="text-slate-900 dark:text-white">Focus:</strong> {agent.specialty}</span>
                   </p>
-                  <p className="flex items-center gap-1.5">
-                    <HomeIcon className="h-3.5 w-3.5 text-slate-600 shrink-0 dark:text-emerald-400" />
-                    <span><strong className="text-slate-900 dark:text-white">Homes listed:</strong> {agent.activeMandates}</span>
-                  </p>
                 </div>
               </div>
 
               <div className="mt-6 flex flex-col gap-2 pt-3 border-t border-slate-200/60 dark:border-white/10">
                 <Link
                   href={`/agents/${agent.slug}`}
-                  className="w-full rounded-xl bg-slate-950 py-2.5 text-center text-xs font-bold text-white shadow-md hover:bg-slate-800 transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                  className="w-full rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-center text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                 >
                   View agent profile
                 </Link>
@@ -150,13 +125,13 @@ export default function AgentsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedAgent(agent)}
-                    className="rounded-xl border border-slate-300/80 bg-white/60 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+                    className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
                   >
                     Quick Enquiry
                   </button>
                   <Link
                     href={`/search?q=${encodeURIComponent(agent.location.split("&")[0].trim())}`}
-                    className="rounded-xl border border-slate-300/80 bg-white/60 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+                    className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
                   >
                     Homes in their area
                   </Link>
@@ -227,7 +202,7 @@ export default function AgentsPage() {
                   <button
                     type="submit"
                     disabled={sending}
-                    className="w-full disabled:opacity-60 rounded-full bg-slate-950 py-2.5 text-xs font-bold text-white shadow-md hover:bg-slate-800 cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                    className="w-full disabled:opacity-60 rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                   >
                     {sending ? "Sending…" : "Send message"}
                   </button>

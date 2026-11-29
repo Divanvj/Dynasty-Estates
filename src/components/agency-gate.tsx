@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import type { AgencyLoad } from "@/components/agency-team";
-import { errorBoxClass, linkClass, panelClass, primaryButtonClass } from "@/components/dashboard-ui";
+import { errorBoxClass, linkClass, panelClass, primaryButtonClass, PageHeading } from "@/components/dashboard-ui";
 import { usePractitioner } from "@/components/practitioner-profile";
 import { getMemberships, registerAgency, type Agency } from "@/lib/agency";
 
@@ -127,21 +127,27 @@ export function AgencyGate({
   }
   if (memberOf) {
     return (
+      <>
+      <PageHeading title="Agency" />
       <p className={`${panelClass} text-sm text-slate-700 dark:text-slate-300`}>
         You&rsquo;re an agent at <strong className="text-slate-900 dark:text-white">{memberOf.agency?.name ?? "an agency"}</strong>. Only the
         principal sees the agency view; your own work is in the <Link href="/agent/dashboard" className={linkClass}>agent console</Link>.
         Manage your membership on your <Link href="/agent/profile" className={linkClass}>profile</Link>.
       </p>
+      </>
     );
   }
   const verified = practitioner.load.state === "ready" && practitioner.load.record?.status === "verified";
   if (!verified || !uid) {
     return (
+      <>
+      <PageHeading title="Agency" />
       <p className={`${panelClass} text-sm text-slate-700 dark:text-slate-300`}>
         Registering an agency needs a Fidelity Fund Certificate that Dynasty has verified.{" "}
         <Link href="/agent/profile" className={linkClass}>File or check yours on your profile</Link>. If an agency invited you, accept the
         invitation there too.
       </p>
+      </>
     );
   }
   return <RegisterAgency uid={uid} onDone={reload} />;

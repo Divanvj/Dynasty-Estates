@@ -103,7 +103,7 @@ export default function SignupPage() {
 
             <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-400">
               <div className="h-px flex-1 bg-slate-300 dark:bg-white/10" />
-              or with email & password
+              or with e-mail & password
               <div className="h-px flex-1 bg-slate-300 dark:bg-white/10" />
             </div>
 
@@ -126,7 +126,7 @@ export default function SignupPage() {
 
               <div>
                 <label htmlFor="signup-email" className="mb-2 block text-xs font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">
-                  Email
+                  E-mail
                 </label>
                 <input
                   id="signup-email"

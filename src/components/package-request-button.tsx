@@ -40,13 +40,13 @@ export default function PackageRequestButton({
   const noteId = useId();
 
   const buttonClass = primary
-    ? "pill max-lg:min-h-11 w-full bg-slate-900 font-semibold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+    ? "pill max-lg:min-h-11 w-full bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
     : "pill max-lg:min-h-11 w-full border border-slate-300 bg-white/70 font-semibold text-slate-900 hover:bg-white dark:border-white/15 dark:bg-surface-ink/60 dark:text-white dark:hover:bg-white/10";
 
   if (state === "sent") {
     return (
       <p role="status" className="rounded-control border border-emerald-300/60 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200">
-        Request sent. We&rsquo;ll email an invoice to {user?.email ?? "you"}.
+        Request sent. We&rsquo;ll e-mail an invoice to {user?.email ?? "you"}.
       </p>
     );
   }
@@ -104,7 +104,7 @@ export default function PackageRequestButton({
             className="w-full rounded-control border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-white/15 dark:bg-surface-ink dark:text-white dark:placeholder:text-slate-400"
           />
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Payment isn&rsquo;t online yet. We&rsquo;ll email you an invoice for {priceLabel}.
+            Payment isn&rsquo;t online yet. We&rsquo;ll e-mail you an invoice for {priceLabel}.
           </p>
           {state === "error" && (
             <p role="alert" className="text-sm text-rose-800 dark:text-rose-300">
@@ -114,7 +114,7 @@ export default function PackageRequestButton({
           <button
             type="submit"
             disabled={state === "sending"}
-            className="pill max-lg:min-h-11 w-full bg-slate-900 font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+            className="pill max-lg:min-h-11 w-full bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800"
           >
             {state === "sending" ? "Sending…" : "Send request"}
           </button>
