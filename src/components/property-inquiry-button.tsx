@@ -310,7 +310,7 @@ export default function PropertyInquiryButton({
                     disabled={loading}
                     className="w-full rounded-full bg-[var(--brand-teal-deep)] py-3 text-xs font-bold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
                   >
-                    {loading ? "Submitting..." : kind === "message" ? "Send message" : "Confirm Viewing Request"}
+                    {loading ? "Sending…" : kind === "message" ? "Send message" : "Request the viewing"}
                   </button>
                   )}
                 </div>

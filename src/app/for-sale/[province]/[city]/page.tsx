@@ -6,7 +6,7 @@ import Link from "next/link";
 import { PageHeading } from "@/components/dashboard-ui";
 
 import { getPropertyList } from "@/lib/property-data";
-import { getListingsByLocation, enrichedListingToPropertyRecord } from "@/lib/server/property-service";
+import { getRecordsByLocation } from "@/lib/server/property-service";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 
 // The catalogue changes without a deploy (listings published, sold, removed),
@@ -64,14 +64,13 @@ export default async function ForSaleLocationPage({
   const citySlug = city.toLowerCase();
 
   const allProperties = await getPropertyList();
-  const enrichedListings = getListingsByLocation({
+  const properties = getRecordsByLocation({
     province: provName,
     city: cityName,
     transactionType: "sale",
     properties: allProperties,
   });
 
-  const properties = enrichedListings.map(enrichedListingToPropertyRecord);
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",

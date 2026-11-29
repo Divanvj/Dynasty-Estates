@@ -397,10 +397,10 @@ export default async function PropertyPage({
                 {[
                   { label: "Bedrooms", value: `${property.beds}`, icon: BedIcon },
                   { label: "Bathrooms", value: `${property.baths}`, icon: BathIcon },
-                  { label: "Floor area", value: property.area, icon: AreaIcon },
+                  ...(/[0-9]/.test(property.area) ? [{ label: "Floor area", value: property.area, icon: AreaIcon }] : []),
                   { label: "Garages", value: `${property.parking}`, icon: CarIcon },
                   ...(property.erfSize
-                    ? [{ label: "Erf size", value: property.erfSize, icon: LandPlotIcon }]
+                    ? [{ label: "Land size", value: property.erfSize, icon: LandPlotIcon }]
                     : []),
                   ...(property.listingType === "rent"
                     ? [
