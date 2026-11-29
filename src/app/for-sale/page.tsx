@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import RememberIntent from "@/components/remember-intent";
 import PropertyGridCard from "@/components/property-grid-card";
 import Link from "next/link";
+
+import { PageHeading } from "@/components/dashboard-ui";
 
 import { getPropertyList, southAfricanProvinces } from "@/lib/property-data";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
@@ -53,6 +56,8 @@ export default async function ForSaleNationalPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-slate-900 dark:text-white">
+      {/* Opening this page is choosing For Sale: home and the catalogue follow it. */}
+      <RememberIntent intent="buy" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
@@ -64,30 +69,15 @@ export default async function ForSaleNationalPage() {
             Home
           </Link>
           <span>/</span>
-          <span className="text-slate-950 font-bold dark:text-white">For Sale</span>
+          <span className="text-slate-950 font-bold dark:text-white">For sale</span>
         </nav>
 
-        {/* Hero Header */}
-        <div className="rounded-3xl border border-white/80 bg-white/60 p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_45px_rgba(36,48,50,0.06)] mb-8 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          {/* rose-700, not #E11D48: the brand rose measured 3.91:1 on
-              bg-rose-100, under the 4.5:1 body-text floor. rose-700 is 5.24:1
-              and reads the same at a glance. */}
-          <span className="rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold uppercase tracking-widest px-3 py-1 dark:bg-rose-500/20 dark:text-rose-300 dark:border dark:border-rose-500/30">
-            National Property Hub
-          </span>
-          <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Properties & Luxury Homes For Sale in South Africa
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed dark:text-slate-300">
-            Explore verified residential opportunities across all 9 provinces. Compare SARS transfer duty liabilities, evaluate solar energy resilience, and connect with PPRA certified practitioners.
-          </p>
-        </div>
+        <PageHeading title="Homes for sale in South Africa" description="Homes for sale in all nine provinces, with estimated transfer duty and solar and backup power details." />
 
         {/* Recent Listings */}
         <div>
-          <h2 className="text-lg font-bold text-slate-950 dark:text-white mb-6">
-            Featured South African Mandates ({saleProperties.length})
-          </h2>
+          {/* Home counts are hidden while the catalogue is new (owner, 29 Nov 2026); bring them back once there are enough listings. */}
+          <h2 className="sr-only">Homes</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {saleProperties.map((prop) => (
               <PropertyGridCard key={prop.id} property={prop} headingLevel="h3" />
@@ -101,7 +91,7 @@ export default async function ForSaleNationalPage() {
           {/* Provincial Grid */}
           <section>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
-              Browse by Province
+              Browse by province
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {provincesWithCounts.map((prov) => (
@@ -114,15 +104,9 @@ export default async function ForSaleNationalPage() {
                     <p className="font-bold text-sm text-slate-900 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors dark:text-white">
                       {prov.name}
                     </p>
-                    {/* "N active" was listing-lifecycle jargon on a page meant
-                        for buyers: "active" is a status in the seller portal, not
-                        a word anyone browsing provinces uses. */}
-                    <span className="badge border border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
-                      {prov.count} {prov.count === 1 ? "listing" : "listings"}
-                    </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                    Explore {prov.name} homes →
+                    Homes for sale in {prov.name}
                   </p>
                 </Link>
               ))}
@@ -135,13 +119,13 @@ export default async function ForSaleNationalPage() {
                 href="/to-rent"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Browse National Rentals →
+                Homes to rent
               </Link>
               <Link
                 href="/calculators/transfer-duty"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                SARS Transfer Duty Calculator →
+                Transfer duty calculator
               </Link>
             </div>
           </nav>

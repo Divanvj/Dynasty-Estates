@@ -148,7 +148,7 @@ export default function AddToCollectionButton({
               </p>
               <Link
                 href={signInHref}
-                className="pill-sm mt-2.5 w-full bg-slate-950 font-bold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill-sm mt-2.5 w-full bg-[var(--brand-teal-deep)] font-bold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 Sign in
               </Link>
@@ -194,7 +194,7 @@ export default function AddToCollectionButton({
                 href="/collections"
                 className="pill-sm mt-2.5 w-full border border-slate-300 bg-white font-bold text-slate-800 hover:bg-slate-50 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10"
               >
-                Open Collections
+                Open collections
               </Link>
             </div>
           )}

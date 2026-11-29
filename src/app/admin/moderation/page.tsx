@@ -24,7 +24,7 @@ import {
 } from "@/components/dashboard-ui";
 import { QUEUE_TARGET_MS } from "@/lib/dashboard-math";
 import { ArrowLeftIcon, CheckIcon, InfoCircleIcon, SearchIcon } from "@/components/icons";
-import { formatDate } from "@/lib/formatters";
+import { formatDate, formatListingPrice } from "@/lib/formatters";
 import {
   executeModerationDecision,
   getPendingModerationQueue,
@@ -187,9 +187,9 @@ function ModerationQueue() {
       ) : null}
       {actionError ? <p role="alert" className={`mb-4 ${errorBoxClass}`}>{actionError}</p> : null}
 
-      <div className="mb-4 flex flex-wrap items-end gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 [&>*]:mb-0">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:max-w-sm">
-          <label htmlFor={searchId} className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Search</label>
+          <label htmlFor={searchId} className="sr-only">Search listings</label>
           <div className="relative">
             <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><SearchIcon className="h-4 w-4" /></span>
             <input
@@ -298,7 +298,7 @@ function ModerationQueue() {
                 </span>
               </div>
               <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{selected.title}</h2>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{selected.price}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{formatListingPrice(selected.price, /month/i.test(selected.price) ? "rent" : undefined)}</p>
               <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                 <div><dt className="inline text-slate-600 dark:text-slate-400">Where: </dt><dd className="inline">{selected.location || "Not given"}</dd></div>
                 <div><dt className="inline text-slate-600 dark:text-slate-400">Seller: </dt><dd className="inline break-all">{selected.sellerEmail}</dd></div>

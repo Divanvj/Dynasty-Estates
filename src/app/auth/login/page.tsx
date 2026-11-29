@@ -126,7 +126,7 @@ export default function LoginPage() {
 
   async function handlePasswordReset() {
     if (!email) {
-      setError("Enter your email address first.");
+      setError("Enter your e-mail address first.");
       return;
     }
 
@@ -136,9 +136,9 @@ export default function LoginPage() {
 
     try {
       await sendPasswordReset(email);
-      setNotice("Password reset email sent. Check your inbox.");
+      setNotice("Password reset e-mail sent. Check your inbox.");
     } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : "Unable to send the reset email.");
+      setError(resetError instanceof Error ? resetError.message : "Unable to send the reset e-mail.");
     } finally {
       setResetLoading(false);
     }
@@ -191,7 +191,7 @@ export default function LoginPage() {
 
             <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-400">
               <div className="h-px flex-1 bg-slate-300 dark:bg-white/10" />
-              {mode === "email" ? "or with email & password" : "or with your phone"}
+              {mode === "email" ? "or with e-mail & password" : "or with your phone"}
               <div className="h-px flex-1 bg-slate-300 dark:bg-white/10" />
             </div>
 
@@ -301,7 +301,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="email" className="mb-2 block text-xs font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">
-                  Email
+                  E-mail
                 </label>
                 <input
                   id="email"

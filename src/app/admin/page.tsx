@@ -202,14 +202,14 @@ export default function AdminOverview() {
 
         <section aria-label="Totals" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-4">
           <KpiCard
-            label={`New listings · ${WINDOW} d`}
+            label={`Listed, ${WINDOW} days`}
             value={live?.ok ? String(sum(newLiveNow)) : live ? "Error" : null}
             delta={live?.ok ? <Delta now={sum(newLiveNow)} before={sum(newLiveBefore)} /> : null}
             trend={live?.ok ? <TrendLine values={newLiveNow} /> : null}
             detail="Went live, still live today"
           />
           <KpiCard
-            label={`Enquiries · ${WINDOW} d`}
+            label={`Enquiries, ${WINDOW} days`}
             value={enquiryTimes?.ok ? String(sum(enquiriesNow)) : enquiryTimes ? "Error" : null}
             delta={enquiryTimes?.ok ? <Delta now={sum(enquiriesNow)} before={sum(enquiriesBefore)} /> : null}
             trend={enquiryTimes?.ok ? <TrendLine values={enquiriesNow} /> : null}
