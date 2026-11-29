@@ -34,7 +34,7 @@ export default function AgentsPage() {
     if (!selectedAgent) return;
     const user = auth?.currentUser;
     if (!user) {
-      setSendError("Sign in to send a message to a practitioner.");
+      setSendError("Sign in to send a message to an agent.");
       return;
     }
     setSending(true);
@@ -119,7 +119,7 @@ export default function AgentsPage() {
                   href={`/agents/${agent.slug}`}
                   className="w-full rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-center text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                 >
-                  View Practitioner Profile →
+                  View agent profile
                 </Link>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -133,7 +133,7 @@ export default function AgentsPage() {
                     href={`/search?q=${encodeURIComponent(agent.location.split("&")[0].trim())}`}
                     className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
                   >
-                    All Mandates
+                    Homes in their area
                   </Link>
                 </div>
               </div>
@@ -180,7 +180,7 @@ export default function AgentsPage() {
                 <form onSubmit={handleSendMessage} className="mt-4 space-y-3 text-xs">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                      Your Message or Mandate Enquiry
+                      Your message
                     </label>
                     <textarea
                       rows={3}
@@ -204,7 +204,7 @@ export default function AgentsPage() {
                     disabled={sending}
                     className="w-full disabled:opacity-60 rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                   >
-                    {sending ? "Sending…" : "Send to Practitioner"}
+                    {sending ? "Sending…" : "Send message"}
                   </button>
                 </form>
               )}
