@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import PropertyGridCard from "@/components/property-grid-card";
+import { PageHeading, secondaryButtonClass } from "@/components/dashboard-ui";
 import {
   BedIcon,
   CheckIcon,
@@ -121,48 +122,19 @@ export default function AISearchPage() {
       : [];
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-6xl">
-        {/* Navigation Header */}
-        <div className="relative z-50 mb-6 flex items-center justify-between rounded-card border border-white/75 bg-white/45 px-3.5 sm:px-5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          {/* `min-w-0` so the title block can shrink rather than shoving the
-              right-hand controls off the row. BrandLogo is hidden below lg now
-              that MobileAppBar carries the brand, so on a phone this is just
-              the page title. */}
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div>
-              {/* The BETA badge is gone, as asked. It was also the rigid
-                  element in this row: `.badge` is `flex-shrink: 0` with
-                  `white-space: nowrap`, so in a header that had no `flex-wrap`
-                  it never yielded, and the eyebrow beside it broke across two
-                  lines with BETA left floating against the first. */}
-              <span className="text-xs uppercase tracking-[0.2em] text-emerald-800 font-bold dark:text-emerald-400">
-                Grounded AI
-              </span>
-              <h1 className="text-xs sm:text-sm font-semibold tracking-wide text-slate-900 dark:text-white">
-                <span className="hidden sm:inline">Dynasty </span>AI Search
-              </h1>
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-2 sm:gap-2.5">
-            {/* Compare lives here rather than on every card. The tiles below
-                each carried their own "Compare →" link to this same page, so a
-                full page of results offered the identical link twenty times. */}
-            <Link
-              href="/compare"
-              className="pill hidden sm:inline-flex border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-            >
+        {/* Compare lives here rather than on every card: the tiles each carried
+            the same link, so a full page offered it twenty times. */}
+        <PageHeading
+          title="AI search"
+          description="Tell us what you are looking for, in plain language."
+          action={
+            <Link href="/compare" className={secondaryButtonClass}>
               Compare
             </Link>
-            <Link
-              href="/search"
-              className="pill border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              <span className="hidden sm:inline">Standard Search</span>
-              <span className="sm:hidden">Catalogue</span>
-            </Link>
-          </div>
-        </div>
+          }
+        />
 
         {/* AI Query Console.
 
@@ -173,11 +145,7 @@ export default function AISearchPage() {
             chrome before a single listing. The headline and the placeholder say
             it; the rest is gone. */}
         <section className="rounded-panel border border-white/80 bg-white/55 p-5 sm:p-6 shadow-[0_20px_45px_rgba(36,48,50,0.1)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <h2 className="text-xl sm:text-2xl font-light text-slate-950 dark:text-white">
-            Tell us what you are looking for, in plain language.
-          </h2>
-
-          <form onSubmit={handleFormSubmit} className="mt-4">
+          <form onSubmit={handleFormSubmit}>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
                 <SparklesIcon className="absolute left-4 top-3.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -193,9 +161,9 @@ export default function AISearchPage() {
               <button
                 type="submit"
                 disabled={!queryText.trim()}
-                className="rounded-2xl bg-slate-950 px-6 py-3.5 text-xs font-bold text-white shadow-lg hover:bg-slate-800 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:disabled:hover:bg-emerald-700 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+                className="rounded-2xl bg-[var(--brand-teal-deep)] px-6 py-3.5 text-xs font-bold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:disabled:hover:bg-emerald-700 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
               >
-                Search with AI →
+                Search
               </button>
             </div>
           </form>
@@ -252,13 +220,6 @@ export default function AISearchPage() {
           <section className="mt-8 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xl font-bold text-slate-950 dark:text-white">Matching homes</h3>
-              {/* Same badge and the same word as the count on /search and
-                  /map-search. It read "20 Verified Homes Ranked by MatchScore". */}
-              {catalogueState === "ready" && (
-                <span className="badge border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {recommendations.length} {recommendations.length === 1 ? "match" : "matches"}
-                </span>
-              )}
             </div>
 
             {catalogueState === "loading" ? (

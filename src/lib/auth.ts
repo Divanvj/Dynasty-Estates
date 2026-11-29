@@ -442,15 +442,15 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
   const err = error as { code?: string; message?: string };
   switch (err.code) {
     case "auth/invalid-email":
-      return "Please enter a valid email address.";
+      return "Please enter a valid e-mail address.";
     case "auth/user-disabled":
       return "This account has been disabled. Please contact support.";
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-credential":
-      return "Incorrect email or password. Please try again.";
+      return "Incorrect e-mail or password. Please try again.";
     case "auth/email-already-in-use":
-      return "An account with this email already exists. Try signing in instead.";
+      return "An account with this e-mail already exists. Try signing in instead.";
     case "auth/weak-password":
       return "Password is too weak. Please use at least 6 characters with letters and numbers.";
     case "auth/popup-closed-by-user":

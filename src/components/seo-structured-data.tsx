@@ -90,8 +90,8 @@ export default function SeoStructuredData({
       address: {
         "@type": "PostalAddress",
         streetAddress: property.location || "",
-        addressLocality: property.city || "Johannesburg",
-        addressRegion: property.province || "Gauteng",
+        addressLocality: property.city || undefined,
+        addressRegion: property.province || undefined,
         addressCountry: "ZA",
       },
     },
@@ -100,11 +100,16 @@ export default function SeoStructuredData({
       name: property.title,
       numberOfBedrooms: property.beds,
       numberOfBathroomsTotal: property.baths,
-      floorSize: {
-        "@type": "QuantitativeValue",
-        value: parseInt(property.area.replace(/[^0-9]/g, ""), 10) || 350,
-        unitCode: "MTK", // Square meters
-      },
+      // Only a stated floor size; this used to fall back to 350 m².
+      ...(/[0-9]/.test(property.area)
+        ? {
+            floorSize: {
+              "@type": "QuantitativeValue",
+              value: parseInt(property.area.replace(/[^0-9]/g, ""), 10),
+              unitCode: "MTK", // Square meters
+            },
+          }
+        : {}),
       amenityFeature: property.features.map((f) => ({
         "@type": "LocationFeatureSpecification",
         name: featureLabel(f),

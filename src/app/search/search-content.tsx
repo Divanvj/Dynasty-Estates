@@ -11,9 +11,19 @@ import PropertyCardPhotos from "@/components/property-card-photos";
 import PropertyListCard from "@/components/property-list-card";
 import PropertyCompactTable from "@/components/property-compact-table";
 import PropertySplitMapView from "@/components/property-split-map-view";
+import ViewSwitch, { type ViewMode } from "@/components/view-switch";
 import CustomSelect from "@/components/custom-select";
 import { featureLabel } from "@/lib/feature-labels";
 import { criteriaFromParams, criteriaToParams, matchesCriteria } from "@/lib/search-criteria";
+import {
+  DEFAULT_SEARCH_INTENT,
+  type SearchIntent,
+  isSearchIntent,
+  readIntent,
+  rememberIntent,
+  rememberSearch,
+  useRememberedIntent,
+} from "@/lib/search-intent";
 import { LG_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import {
   AreaIcon,
@@ -21,12 +31,8 @@ import {
   BedIcon,
   CarIcon,
   CheckIcon,
-  GridIcon,
   HomeIcon,
-  ListIcon,
   LocationPinIcon,
-  MapSplitIcon,
-  TableIcon,
 } from "@/components/icons";
 import {
   getDisplayTag,
@@ -35,7 +41,6 @@ import {
   type PropertyRecord,
 } from "@/lib/property-data";
 
-export type ViewMode = "grid" | "list" | "map" | "compact";
 
 /** The visitor's last chosen view, kept in localStorage (a per-browser convenience). */
 const VIEW_STORAGE_KEY = "dynasty_search_view_mode";
@@ -101,9 +106,31 @@ export default function SearchContent({ initialProperties }: { initialProperties
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Filter State: strictly "rent" or "buy" (no mixing), derived directly from searchParams
+  // Filter State: strictly "rent" or "buy" (no mixing). The URL decides; a
+  // link without one (the nav's "Advanced Search", a listing's way back)
+  // opens on the visitor's remembered choice, else For Sale. It used to fall
+  // back to To Rent, so For Sale → a listing → back landed on rentals
+  // (owner, 26 Nov 2026). See lib/search-intent.ts.
   const urlIntent = searchParams.get("intent");
-  const listingCategory: "rent" | "buy" = urlIntent === "buy" ? "buy" : "rent";
+  const rememberedIntent = useRememberedIntent();
+  const listingCategory: SearchIntent = isSearchIntent(urlIntent)
+    ? urlIntent
+    : (rememberedIntent ?? DEFAULT_SEARCH_INTENT);
+
+  // Keep the choice in the address (so Back and a copied link hold it) and
+  // remember it, with the whole query, for the rest of the site.
+  useEffect(() => {
+    if (!isSearchIntent(urlIntent)) {
+      // Read storage here, not `listingCategory`: on the hydration pass the
+      // remembered value is still the server's null.
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("intent", readIntent() ?? DEFAULT_SEARCH_INTENT);
+      router.replace(`/search?${params.toString()}`, { scroll: false });
+      return;
+    }
+    rememberIntent(urlIntent);
+    rememberSearch(searchParams.toString());
+  }, [urlIntent, searchParams, router]);
 
   const rawProv = searchParams.get("province");
   const province = rawProv && rawProv !== "All Provinces" ? rawProv : "";
@@ -211,6 +238,9 @@ export default function SearchContent({ initialProperties }: { initialProperties
   }, [initialProperties]);
 
   function handleCategoryChange(cat: "rent" | "buy") {
+    // Remembered on the click, not only once the new URL has rendered, so
+    // leaving the page straight away still keeps it.
+    rememberIntent(cat);
     const params = new URLSearchParams(searchParams.toString());
     params.set("intent", cat);
     params.delete("minPrice");
@@ -246,7 +276,8 @@ export default function SearchContent({ initialProperties }: { initialProperties
   }
 
   function handleResetFilters() {
-    router.replace("/search?intent=rent", { scroll: false });
+    // Filters reset; For Sale / To Rent is the visitor's choice, not a filter.
+    router.replace(`/search?intent=${listingCategory}`, { scroll: false });
   }
 
   function handlePanelSearch(filters: SearchFilters) {
@@ -435,6 +466,7 @@ export default function SearchContent({ initialProperties }: { initialProperties
                 />
                 <button
                   type="button"
+                  aria-pressed={listingCategory === "buy"}
                   onClick={() => handleCategoryChange("buy")}
                   className={`relative z-10 flex min-h-[44px] items-center justify-center py-1 text-xs font-bold transition-all cursor-pointer text-center rounded-full select-none sm:block sm:min-h-0 ${
                     listingCategory === "buy"
@@ -446,6 +478,7 @@ export default function SearchContent({ initialProperties }: { initialProperties
                 </button>
                 <button
                   type="button"
+                  aria-pressed={listingCategory === "rent"}
                   onClick={() => handleCategoryChange("rent")}
                   className={`relative z-10 flex min-h-[44px] items-center justify-center py-1 text-xs font-bold transition-all cursor-pointer text-center rounded-full select-none sm:block sm:min-h-0 ${
                     listingCategory === "rent"
@@ -459,8 +492,8 @@ export default function SearchContent({ initialProperties }: { initialProperties
             </div>
             <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
               {listingCategory === "rent"
-                ? "South African Rental Residences"
-                : "South African Homes For Sale"}
+                ? "Homes to rent"
+                : "Homes for sale"}
             </h1>
           </div>
         </div>
@@ -493,17 +526,14 @@ export default function SearchContent({ initialProperties }: { initialProperties
         {/* One swipeable row on phones — wrapping these chips cost four rows and
             pushed the first listing off the screen. Unchanged from `sm` up. */}
         <div className="mt-3 sm:mt-4 border-t border-slate-200/60 dark:border-white/10 pt-2.5 sm:pt-3 -mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:overflow-visible sm:flex-wrap sm:justify-center">
-          <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mr-1">
-            Quick Filters:
-          </span>
           {[
-            { id: "pet_friendly", label: "Pet Friendly" },
-            { id: "solar_system", label: "Solar & Inverter" },
-            { id: "security_estate", label: "Security Estate" },
-            { id: "swimming_pool", label: "Swimming Pool" },
+            { id: "pet_friendly", label: "Pet friendly" },
+            { id: "solar_system", label: "Solar and inverter" },
+            { id: "security_estate", label: "Security estate" },
+            { id: "swimming_pool", label: "Swimming pool" },
             { id: "garden", label: "Garden" },
-            { id: "borehole_water", label: "Water Backup" },
-            { id: "fibre_ready", label: "Fibre Ready" },
+            { id: "borehole_water", label: "Water backup" },
+            { id: "fibre_ready", label: "Fibre ready" },
           ].map((feat) => {
             const isChecked = urlFeatures.includes(feat.id);
             return (
@@ -530,73 +560,12 @@ export default function SearchContent({ initialProperties }: { initialProperties
           the count, sort on the right — instead of inside the search card,
           250px above the list they change. Same order at every width. */}
       <div className="mt-4 sm:mt-6 flex items-center gap-2.5">
-        <div className="inline-flex items-center rounded-2xl border border-slate-200/90 bg-white/80 dark:border-white/10 dark:bg-surface-ink/60 p-1 shadow-2xs backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => handleViewChange("grid")}
-            // `hidden lg:flex`: Grid is desktop-only. On a phone it is one
-            // tall card per screen, and the mode is coerced to List above
-            // anyway, so leaving the control on screen would just be a
-            // button that appears to do nothing.
-            className={`hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold transition-all cursor-pointer lg:flex lg:min-h-0 lg:min-w-0 ${
-              viewMode === "grid"
-                ? "bg-[#0b4d4e] dark:bg-emerald-700 text-white border border-emerald-400/50 dark:border-emerald-500/50 shadow-xs dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
-                : "border border-transparent text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-surface-panel"
-            }`}
-            title="Grid View (3 Columns)"
-          >
-            <GridIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Grid</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleViewChange("list")}
-            className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold transition-all cursor-pointer lg:min-h-0 lg:min-w-0 ${
-              viewMode === "list"
-                ? "bg-[#0b4d4e] dark:bg-emerald-700 text-white border border-emerald-400/50 dark:border-emerald-500/50 shadow-xs dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
-                : "border border-transparent text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-surface-panel"
-            }`}
-            title="List View (Detailed Horizontal Cards)"
-          >
-            <ListIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">List</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleViewChange("map")}
-            className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold transition-all cursor-pointer lg:min-h-0 lg:min-w-0 ${
-              viewMode === "map"
-                ? "bg-[#0b4d4e] dark:bg-emerald-700 text-white border border-emerald-400/50 dark:border-emerald-500/50 shadow-xs dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
-                : "border border-transparent text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-surface-panel"
-            }`}
-            title="Split Map View (Interactive Map + Listings)"
-          >
-            <MapSplitIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Map</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleViewChange("compact")}
-            // `hidden lg:flex`: the seven-column investor table is a
-            // horizontal scroll inside a vertical one on a phone. Same
-            // reasoning as Grid above.
-            className={`hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold transition-all cursor-pointer lg:flex lg:min-h-0 lg:min-w-0 ${
-              viewMode === "compact"
-                ? "bg-[#0b4d4e] dark:bg-emerald-700 text-white border border-emerald-400/50 dark:border-emerald-500/50 shadow-xs dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
-                : "border border-transparent text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-surface-panel"
-            }`}
-            title="Compact Table View (Investor & Yield Matrix)"
-          >
-            <TableIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Table</span>
-          </button>
-        </div>
+        <ViewSwitch value={viewMode} onChange={handleViewChange} />
 
-        {/* The count is for screen readers on a phone: squeezed between the
-            switch and sort it showed as "7 hom…", and the owner crossed it out
-            (review, 20 Nov). From `sm` up there is room, so it shows. The
-            spacer keeps sort on the right either way. */}
-        <p aria-live="polite" className="sr-only text-sm font-semibold text-slate-800 tabular-nums sm:not-sr-only sm:min-w-0 sm:truncate dark:text-slate-200">
+        {/* Home counts are hidden while the catalogue is new (owner, 29 Nov 2026); bring them back once there are enough listings.
+            It stays for screen readers, which would otherwise hear nothing when
+            a filter changes the list. */}
+        <p aria-live="polite" className="sr-only">
           {loading || loadError
             ? null
             : `${filteredProperties.length} ${filteredProperties.length === 1 ? "home" : "homes"} ${resultNoun}`}
@@ -616,7 +585,7 @@ export default function SearchContent({ initialProperties }: { initialProperties
               { value: "beds_desc", label: "Most bedrooms" },
             ]}
             ariaLabel="Sort listings"
-            className="w-[9.25rem] sm:w-[11rem]"
+            className="w-[9.25rem] sm:h-11 sm:w-[11rem]"
           />
         </div>
       </div>
@@ -797,7 +766,7 @@ export default function SearchContent({ initialProperties }: { initialProperties
                           href={`/compare?ids=${encodeURIComponent(property.id)}`}
                           className="tap-44 relative z-30 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300"
                         >
-                          Compare →
+                          Compare
                         </Link>
                         {/* A span, not a link: same destination as the title,
                             so as a link it duplicated the tab stop. */}
@@ -805,7 +774,7 @@ export default function SearchContent({ initialProperties }: { initialProperties
                           aria-hidden="true"
                           className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 group-hover:from-[#093e3f] group-hover:to-[#052c2d] dark:group-hover:from-emerald-800 dark:group-hover:to-emerald-900 px-5 py-2 text-xs font-bold text-white shadow-md dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-emerald-500/30 dark:border-emerald-400/50 transition-all sm:min-h-0 sm:inline-block"
                         >
-                          View home →
+                          View home
                         </span>
                       </div>
                     </div>

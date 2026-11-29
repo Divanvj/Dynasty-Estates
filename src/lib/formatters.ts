@@ -90,3 +90,8 @@ export function formatDateTime(isoOrDate: string | Date | number | null | undefi
   const mm = String(d.getUTCMinutes()).padStart(2, "0");
   return `${formatDate(parsed)}, ${hh}:${mm}`;
 }
+
+/** "1 bed", "5 beds": one way to write a count on every card. */
+export function countOf(n: number | string, noun: string): string {
+  return `${n} ${Number(n) === 1 ? noun : `${noun}s`}`;
+}
