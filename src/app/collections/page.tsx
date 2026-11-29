@@ -4,8 +4,9 @@ import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { PageHeading, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 
-import { formatDate } from "@/lib/formatters";
+import { countOf, formatDate } from "@/lib/formatters";
 import {
   AreaIcon,
   BathIcon,
@@ -181,34 +182,24 @@ export default function CollectionsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-6xl">
-        {/* Navigation Header */}
-        <div className="relative z-50 mb-6 flex items-center justify-between rounded-card border border-white/75 bg-white/45 px-3.5 sm:px-5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-600 hidden sm:block dark:text-slate-400">Your shortlists</p>
-              <h1 className="text-xs sm:text-sm font-semibold tracking-wide text-slate-900 dark:text-white">Collections</h1>
+        <PageHeading
+          title="Collections"
+          description="Group homes into shortlists and mark each one Love, Like or Reject."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/compare" className={secondaryButtonClass}>
+                Compare
+              </Link>
+              {user && (
+                <button type="button" onClick={() => setShowCreateModal(true)} className={`${primaryButtonClass} cursor-pointer`}>
+                  New collection
+                </button>
+              )}
             </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-2 sm:gap-2.5">
-            <Link
-              href="/compare"
-              className="pill border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              Compare
-            </Link>
-            {user && (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="pill border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all cursor-pointer dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              <span className="hidden sm:inline">+ New Collection</span>
-              <span className="sm:hidden">+ New</span>
-            </button>
-            )}
-          </div>
-        </div>
+          }
+        />
 
         {loadError && (
           <p
@@ -223,14 +214,14 @@ export default function CollectionsPage() {
         {showCreateModal && createPortal(
           <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-panel border border-white/80 bg-white/90 p-6 shadow-2xl backdrop-blur-2xl dark:bg-surface-panel dark:border-white/10 dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)]">
-              <h2 className="text-xl font-semibold text-slate-950 dark:text-white">Create Property Collection</h2>
+              <h2 className="text-xl font-semibold text-slate-950 dark:text-white">New collection</h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 Group homes into a shortlist and mark each one Love, Like or Reject. Sharing a collection with someone else isn’t available yet.
               </p>
               <form onSubmit={handleCreateCollection} className="mt-4 space-y-4">
                 <div>
                   <label htmlFor="col-title" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Collection Name
+                    Name
                   </label>
                   <input
                     id="col-title"
@@ -243,7 +234,7 @@ export default function CollectionsPage() {
                 </div>
                 <div>
                   <label htmlFor="col-desc" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Goal or Criteria
+                    Goal or criteria
                   </label>
                   <textarea
                     id="col-desc"
@@ -283,7 +274,7 @@ export default function CollectionsPage() {
               onClick={() => setSelectedColId(col.id)}
               className={`flex items-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-xs font-medium transition-all ${
                 (activeCollection?.id === col.id)
-                  ? "border border-slate-900 bg-slate-900 text-white shadow-md dark:border-emerald-500/50 dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                  ? "border border-[var(--brand-teal-deep)] bg-[var(--brand-teal-deep)] text-white shadow-md dark:border-emerald-500/50 dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                   : "border border-white/70 bg-white/45 text-slate-700 hover:bg-white/80 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white"
               }`}
             >
@@ -355,15 +346,15 @@ export default function CollectionsPage() {
                       <div className="flex items-center justify-between border-b border-slate-200/60 pb-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
                         <span className="flex items-center gap-1">
                           <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
-                          <span>{prop.beds} Beds</span>
+                          <span>{countOf(prop.beds, "bed")}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
-                          <span>{prop.baths} Baths</span>
+                          <span>{countOf(prop.baths, "bath")}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
-                          <span>{prop.parking} Garages</span>
+                          <span>{countOf(prop.parking, "garage")}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-emerald-400" />
@@ -373,7 +364,7 @@ export default function CollectionsPage() {
 
                       {/* Collaborative Voting Controls */}
                       <div className="mt-4 rounded-2xl border border-white/60 bg-white/40 p-3 dark:bg-surface-ink/60 dark:border-white/10">
-                        <p className="mb-2 text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Group Decision Votes</p>
+                        <p className="mb-2 text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Votes</p>
                         <div className="flex items-center justify-between gap-2">
                           <button
                             onClick={() => void handleVote(prop.id, "love")}
@@ -421,7 +412,7 @@ export default function CollectionsPage() {
                         <div className="flex gap-2 pt-1">
                           <input
                             type="text"
-                            placeholder="Add your note or inquiry..."
+                            placeholder="Add a note"
                             value={commentInputs[prop.id] ?? ""}
                             onChange={(e) =>
                               setCommentInputs((prev) => ({ ...prev, [prop.id]: e.target.value }))
@@ -436,7 +427,7 @@ export default function CollectionsPage() {
                           />
                           <button
                             onClick={() => void handleSendComment(prop.id)}
-                            className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_12px_rgba(16,185,129,0.3)] cursor-pointer"
+                            className="rounded-full bg-[var(--brand-teal-deep)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_12px_rgba(16,185,129,0.3)] cursor-pointer"
                           >
                             Post
                           </button>
@@ -472,14 +463,14 @@ export default function CollectionsPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="pill-lg mt-5 cursor-pointer bg-slate-950 px-6 font-bold text-white shadow-md hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill-lg mt-5 cursor-pointer bg-[var(--brand-teal-deep)] px-6 font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 Create a collection
               </button>
             ) : (
               <Link
                 href={signInHref}
-                className="pill-lg mt-5 inline-flex bg-slate-950 px-6 font-bold text-white shadow-md hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill-lg mt-5 inline-flex bg-[var(--brand-teal-deep)] px-6 font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 Sign in
               </Link>

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 
+import { PageHeading } from "@/components/dashboard-ui";
+
 import { auth } from "@/lib/firebase";
 import { formatDate } from "@/lib/formatters";
 import { getUserInquiries, type UserInquiry } from "@/lib/user-inquiries";
@@ -77,29 +79,11 @@ export default function InquiriesPage() {
   });
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-4xl">
-        {/* No link bar: "Saved Homes" and "Browse Catalogue" are in the site
-            header and the phone tab bar on every page. */}
-        {/* Hero Section */}
-        <section className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-[0_20px_45px_rgba(36,48,50,0.08)] backdrop-blur-xl mb-6 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-3xl font-light tracking-tight text-slate-950 md:text-4xl dark:text-white">
-                My enquiries
-              </h1>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                Viewings you&rsquo;ve asked for and messages you&rsquo;ve sent to agents.
-              </p>
-            </div>
-
-            {user ? (
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                Signed in as <strong>{user.email}</strong>
-              </span>
-            ) : null}
-          </div>
-        </section>
+        {/* No link bar: saved homes and the catalogue are in the site header and
+            the phone tab bar on every page. */}
+        <PageHeading title="My enquiries" description="Viewings you’ve asked for and messages you’ve sent to agents." />
 
         {/* Filter Pills */}
         <div className="mb-4 flex gap-2">
@@ -113,7 +97,7 @@ export default function InquiriesPage() {
               type="button"
               aria-pressed={filterKind === tab.id}
               onClick={() => setFilterKind(tab.id)}
-              className={`pill-sm font-semibold transition-all cursor-pointer ${ filterKind === tab.id ? "bg-slate-950 text-white shadow-sm dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10" }`}
+              className={`pill-sm font-semibold transition-all cursor-pointer ${ filterKind === tab.id ? "bg-[var(--brand-teal-deep)] text-white shadow-sm dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10" }`}
             >
               {tab.label}
             </button>
@@ -136,13 +120,13 @@ export default function InquiriesPage() {
                   ? "Sign in to see your viewing requests and messages."
                   : inquiries.length === 0
                     ? "You have not sent any requests yet."
-                    : "No requests under this category"}
+                    : "Nothing here yet."}
             </p>
             <Link
               href={!user && !loadError ? signInHref : "/search"}
-              className="pill-lg mt-4 bg-slate-950 font-bold text-white transition-all dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+              className="pill-lg mt-4 bg-[var(--brand-teal-deep)] font-bold text-white transition-all dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
             >
-              {!user && !loadError ? "Sign in →" : "Browse Properties →"}
+              {!user && !loadError ? "Sign in" : "Browse homes"}
             </Link>
           </div>
         ) : (
@@ -172,7 +156,7 @@ export default function InquiriesPage() {
                     )}
                   </h2>
                   <p className="text-xs text-slate-600 mt-0.5 dark:text-slate-400">
-                    Logged: {inquiry.createdAt ? formatDate(inquiry.createdAt) : "Recent"}
+                    {inquiry.createdAt ? `Sent ${formatDate(inquiry.createdAt)}` : null}
                   </p>
                 </div>
 
@@ -191,9 +175,9 @@ export default function InquiriesPage() {
                        so as a link it duplicated the tab stop. */
                     <span
                       aria-hidden="true"
-                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-sm group-hover:bg-slate-800 transition-all dark:bg-emerald-700 dark:group-hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                      className="rounded-full bg-[var(--brand-teal-deep)] px-4 py-2 text-xs font-semibold text-white shadow-sm group-hover:bg-[var(--brand-teal-hover)] transition-all dark:bg-emerald-700 dark:group-hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                     >
-                      View Home →
+                      View home
                     </span>
                   )}
                 </div>

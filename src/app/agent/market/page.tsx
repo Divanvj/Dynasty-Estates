@@ -70,10 +70,11 @@ export default function MarketSnapshotPage() {
   const snapshot = rows.length >= MIN_COMPARABLES ? marketSnapshot(rows) : null;
   const areaLabel = area === ANY ? "All areas" : `${title(area.slice(2))} (${area.startsWith("s:") ? "suburb" : "city"})`;
   const typeLabel = type === ANY ? "All home types" : title(type);
-  const rand = (n: number) => `R ${formatNumber(n)}`;
+  // No-break spaces: "R" alone at the end of a line read as a broken amount.
+  const rand = (n: number) => `R\u00a0${formatNumber(n)}`;
   // "R 2.8m" / "R 12k": short enough for a range in one line.
   const short = (n: number) =>
-    n >= 1_000_000 ? `R ${Number((n / 1_000_000).toFixed(2))}m` : n >= 10_000 ? `R ${Math.round(n / 1000)}k` : rand(n);
+    n >= 1_000_000 ? `R\u00a0${Number((n / 1_000_000).toFixed(2))}m` : n >= 10_000 ? `R\u00a0${Math.round(n / 1000)}k` : rand(n);
 
   return (
     <>
@@ -135,10 +136,10 @@ export default function MarketSnapshotPage() {
               { label: "Median asking price", value: rand(snapshot.median), note: `${snapshot.count} live listings`, tone: "accent" },
               {
                 label: "Middle half",
-                value: snapshot.quartiles ? `${short(snapshot.quartiles.p25)}–${short(snapshot.quartiles.p75)}` : "–",
+                value: snapshot.quartiles ? `${short(snapshot.quartiles.p25)} – ${short(snapshot.quartiles.p75)}` : "–",
                 note: snapshot.quartiles ? "25th to 75th percentile" : "Needs 8 or more listings",
               },
-              { label: "Range", value: `${short(snapshot.min)}–${short(snapshot.max)}`, note: "Lowest to highest" },
+              { label: "Range", value: `${short(snapshot.min)} – ${short(snapshot.max)}`, note: "Lowest to highest" },
               {
                 label: "Median per m²",
                 value: snapshot.perSqm ? rand(snapshot.perSqm.median) : "–",

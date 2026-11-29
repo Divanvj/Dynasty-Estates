@@ -59,7 +59,7 @@ const NAV: Record<UserRole, NavItem[]> = {
   ],
   Agent: [
     { href: "/agent/dashboard", label: "Dashboard", icon: BriefcaseIcon, match: ["/agent/listings"] },
-    { href: "/seller/listings/new", label: "Mandate", icon: HomeIcon },
+    { href: "/seller/listings/new", label: "List", icon: HomeIcon },
     { href: "/search", label: "Browse", icon: SearchIcon, match: ["/property", "/for-sale", "/to-rent"] },
     // Was Directory (/agents, the public practitioner list, still in the header).
     { href: "/agent/enquiries", label: "Enquiries", icon: UsersIcon },
@@ -156,7 +156,8 @@ export default function MobileNav() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 transition-colors ${
+                // No side padding: "Dashboard" needs all 70px of a fifth of a 360px phone.
+                className={`flex h-full flex-col items-center justify-center gap-1 rounded-2xl py-2 transition-colors ${
                   active
                     ? "text-emerald-800 dark:text-emerald-300"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"

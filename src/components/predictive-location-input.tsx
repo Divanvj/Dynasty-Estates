@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { CheckIcon, LocationPinIcon, XMarkIcon } from "@/components/icons";
+import { CheckIcon, ChevronDownIcon, LocationPinIcon, XMarkIcon } from "@/components/icons";
 import {
   getAllCitiesAlphabetical,
   getAllSuburbsAlphabetical,
@@ -298,7 +298,7 @@ export default function PredictiveLocationInput({
           spellCheck="false"
         />
 
-        {/* Clear Button (✕) and Dropdown Indicator Arrow (▼) */}
+        {/* Clear Button (✕) and dropdown arrow */}
         <div className="absolute right-2 flex items-center gap-1">
           {value && !disabled && (
             <button
@@ -327,9 +327,7 @@ export default function PredictiveLocationInput({
             className="tap-44 relative flex h-7 w-7 items-center justify-center rounded-full text-slate-600 hover:text-slate-700 transition-colors cursor-pointer dark:text-slate-300"
             title={isOpen ? "Close suggestions" : "Open suggestions"}
           >
-            <span className="text-xs select-none text-slate-600 font-bold dark:text-slate-400">
-              {isOpen ? "▲" : "▼"}
-            </span>
+            <ChevronDownIcon className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
           </button>
         </div>
       </div>
