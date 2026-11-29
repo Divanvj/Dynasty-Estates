@@ -6,7 +6,7 @@ import Link from "next/link";
 import { PageHeading } from "@/components/dashboard-ui";
 
 import { getPropertyList } from "@/lib/property-data";
-import { getRecordsByLocation } from "@/lib/server/property-service";
+import { getRecordsByLocation } from "@/lib/property-service";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { jsonLd } from "@/lib/json-ld";
 
