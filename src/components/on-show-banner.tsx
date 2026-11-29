@@ -62,7 +62,7 @@ export default function OnShowBanner({ propertyId, propertyTitle, ownerId, locat
             href={calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="pill gap-1.5 bg-slate-950 font-bold text-white hover:bg-slate-800 transition-colors dark:bg-emerald-700 dark:hover:bg-emerald-800"
+            className="pill gap-1.5 bg-[var(--brand-teal-deep)] font-bold text-white hover:bg-[var(--brand-teal-hover)] transition-colors dark:bg-emerald-700 dark:hover:bg-emerald-800"
           >
             <CalendarIcon className="h-3.5 w-3.5" />
             Add to calendar

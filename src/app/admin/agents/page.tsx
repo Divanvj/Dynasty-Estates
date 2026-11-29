@@ -210,7 +210,7 @@ function AgentsQueue() {
                         {state.kind === "expired" ? <span className="font-normal text-[var(--dash-down)]"> · expired</span> : null}
                       </dd>
                     </div>
-                    <div><dt className="text-xs text-slate-600 dark:text-slate-400">Email</dt><dd className="truncate">{row.email ? <a href={`mailto:${row.email}`} className={linkClass}>{row.email}</a> : "–"}</dd></div>
+                    <div><dt className="text-xs text-slate-600 dark:text-slate-400">E-mail</dt><dd className="truncate">{row.email ? <a href={`mailto:${row.email}`} className={linkClass}>{row.email}</a> : "–"}</dd></div>
                     <div><dt className="text-xs text-slate-600 dark:text-slate-400">Phone</dt><dd>{row.phone ? <a href={`tel:${row.phone.replace(/\s+/g, "")}`} className={linkClass}>{row.phone}</a> : "–"}</dd></div>
                   </dl>
 

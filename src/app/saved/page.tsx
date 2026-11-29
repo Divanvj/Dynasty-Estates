@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { countOf } from "@/lib/formatters";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 
 import PropertyCardPhotos from "@/components/property-card-photos";
+import { PageHeading, secondaryButtonClass } from "@/components/dashboard-ui";
 import {
   AreaIcon,
   BathIcon,
@@ -76,7 +78,7 @@ export default function SavedPropertiesPage() {
     try {
       await setPropertySaved(user.uid, id, false);
       setProperties((prev) => prev.filter((p) => p.id !== id));
-      setMessage("Property removed from your shortlist.");
+      setMessage("Removed from your saved homes.");
       setTimeout(() => setMessage(""), 3000);
     } catch (error) {
       console.error("Could not remove the saved home:", error);
@@ -85,47 +87,19 @@ export default function SavedPropertiesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-6xl">
-        {/* Navigation Header */}
-        <div className="relative z-50 mb-6 flex items-center justify-between rounded-card border border-white/75 bg-white/45 px-3.5 sm:px-5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_12px_28px_rgba(0,0,0,0.3)]">
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-2 sm:gap-2.5">
-            {/* The stray `hidden` on these two is gone.
-                `.pill` is declared inside `@layer components` and Tailwind's
-                utilities sit in a later layer, so a bare `hidden` beat the
-                class's `display: inline-flex` outright — both of these, the
-                page's only primary among them, rendered at NO width. The inner
-                label spans show what was meant: the buttons always show, the
-                wording shortens below sm. */}
-            <Link
-              href="/compare"
-              className="pill border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-emerald-300"
-            >
-              <span className="hidden sm:inline">Compare Shortlist</span>
-              <span className="sm:hidden">Compare</span> →
-            </Link>
-            <Link
-              href="/search"
-              className="pill bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] font-bold text-white shadow-md hover:bg-slate-800 transition-all"
-            >
-              <span className="hidden sm:inline">Browse Catalogue</span>
-              <span className="sm:hidden">Catalogue</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Hero Title */}
-        <section className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-[0_20px_45px_rgba(36,48,50,0.08)] backdrop-blur-xl mb-6 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-500/30 px-3 py-1 text-xs uppercase font-bold tracking-widest text-emerald-800 dark:text-emerald-300">
-            Buyer Shortlist
-          </span>
-          <h1 className="mt-2 text-3xl font-light tracking-tight text-slate-950 md:text-4xl dark:text-white">
-            Your Saved Residences
-          </h1>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-            Compare specs, review energy resilience, or add directly to your collaborative shortlists.
-          </p>
-        </section>
+        <PageHeading
+          title="Saved homes"
+          description="Kept with your account, so they are there on every device."
+          action={
+            properties.length > 1 ? (
+              <Link href="/compare" className={secondaryButtonClass}>
+                Compare
+              </Link>
+            ) : undefined
+          }
+        />
 
         {message && (
           <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{message}</p>
@@ -148,7 +122,7 @@ export default function SavedPropertiesPage() {
             </p>
             <Link
               href={signInHref}
-              className="pill-lg mt-5 bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] font-bold text-white shadow-md hover:bg-slate-800"
+              className="pill-lg mt-5 bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)]"
             >
               Sign in
             </Link>
@@ -158,15 +132,15 @@ export default function SavedPropertiesPage() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 dark:bg-surface-ink/80 shadow-md mb-3 text-slate-600 dark:text-slate-400 border border-slate-200/50 dark:border-white/10">
               <HeartIcon className="h-8 w-8 text-slate-600 dark:text-emerald-400" />
             </div>
-            <h3 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">Your shortlist is empty</h3>
+            <h3 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">No saved homes yet</h3>
             <p className="mt-1 text-xs text-slate-600 max-w-md mx-auto dark:text-slate-300">
-              Click the heart &ldquo;Save&rdquo; icon on any property in the catalogue to keep track of it here.
+              Press Save on any home and it shows here.
             </p>
             <Link
               href="/search"
-              className="pill-lg mt-5 bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] font-bold text-white shadow-md hover:bg-slate-800"
+              className="pill-lg mt-5 bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)]"
             >
-              Explore Properties →
+              Browse homes
             </Link>
           </div>
         ) : (
@@ -222,11 +196,11 @@ export default function SavedPropertiesPage() {
                   <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 dark:border-white/10 pt-3 text-xs text-slate-600 font-medium dark:text-slate-300">
                     <span className="flex items-center gap-1">
                       <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                      <span>{property.beds} Beds</span>
+                      <span>{countOf(property.beds, "bed")}</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                      <span>{property.baths} Baths</span>
+                      <span>{countOf(property.baths, "bath")}</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
@@ -241,15 +215,15 @@ export default function SavedPropertiesPage() {
                       href="/compare"
                       className="relative z-30 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-emerald-300 transition-colors"
                     >
-                      Compare →
+                      Compare
                     </Link>
                     {/* A span, not a link: same destination as the title, so as
                         a link it duplicated the tab stop. */}
                     <span
                       aria-hidden="true"
-                      className="rounded-full bg-slate-950 dark:bg-emerald-700 dark:group-hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] px-4 py-1.5 text-xs font-bold text-white shadow-md group-hover:bg-slate-800 transition-all"
+                      className="rounded-full bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:group-hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] px-4 py-1.5 text-xs font-bold text-white shadow-md group-hover:bg-[var(--brand-teal-hover)] transition-all"
                     >
-                      View Home →
+                      View home
                     </span>
                   </div>
                 </div>

@@ -76,7 +76,7 @@ export default function SellPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/seller/listings/new"
-                className="pill-lg bg-slate-900 font-semibold text-white shadow-lg hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 List your home
               </Link>
@@ -206,7 +206,7 @@ export default function SellPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/pricing"
-              className="pill-lg bg-slate-900 font-semibold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+              className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
             >
               Choose a package
             </Link>

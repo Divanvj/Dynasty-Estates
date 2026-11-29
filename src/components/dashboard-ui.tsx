@@ -25,9 +25,9 @@ export const linkClass =
 export const secondaryButtonClass =
   "pill max-lg:min-h-11 border border-[var(--dash-line-2)] bg-[var(--dash-card)] font-semibold text-slate-800 hover:bg-[var(--dash-card-2)] disabled:opacity-60 dark:text-slate-200";
 
-// Petrol in light (the statement card's own deep teal-obsidian), muted sea-glass in dark.
+// The brand teal, as every other primary button on the site (28 Nov).
 export const primaryButtonClass =
-  "pill max-lg:min-h-11 bg-[var(--dash-hero-solid)] font-semibold text-white shadow-sm hover:bg-[var(--dash-d1)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
+  "pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
 
 export const errorBoxClass =
   "rounded-control border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200";
@@ -59,9 +59,19 @@ export type SectionLink = { href: string; label: string; exact?: boolean };
 /** The tab row under the site header. Links, not buttons: each is a route. */
 export function SectionNav({ label, links }: { label: string; links: SectionLink[] }) {
   const pathname = usePathname() ?? "";
+  const navRef = useRef<HTMLElement>(null);
+  // On a phone the row scrolls sideways, and the last tabs opened out of sight.
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !tab) return;
+    const box = nav.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    if (at.left < box.left || at.right > box.right) nav.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+  }, [pathname]);
   return (
-    <nav aria-label={label} className="no-print mb-6 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
-      <ul className="flex gap-1 whitespace-nowrap border-b border-[var(--dash-line-2)]">
+    <nav ref={navRef} aria-label={label} className="no-print mb-6 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+      <ul className="flex w-max min-w-full gap-1 whitespace-nowrap border-b border-[var(--dash-line-2)]">
         {links.map((link) => {
           const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
           return (
@@ -85,12 +95,12 @@ export function SectionNav({ label, links }: { label: string; links: SectionLink
   );
 }
 
-export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-3xl font-semibold tracking-[-0.04em] text-slate-900 md:text-4xl dark:text-white">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{description}</p>
+        {description ? <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{description}</p> : null}
       </div>
       {action}
     </div>

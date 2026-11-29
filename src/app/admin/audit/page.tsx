@@ -19,6 +19,8 @@ const ACTION_LABEL: Record<string, string> = {
   "moderation.rejected": "rejected",
   "practitioner.verify": "verified the practitioner",
   "practitioner.reject": "turned down the practitioner",
+  "listing.underOffer": "marked under offer",
+  "listing.backOnMarket": "put back on the market",
 };
 
 export default function AdminAuditPage() {
