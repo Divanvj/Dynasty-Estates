@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { countOf } from "@/lib/formatters";
 import { useState } from "react";
 
 import SavePropertyButton from "@/components/save-property-button";
@@ -99,6 +100,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
           <div className="inline-flex rounded-full border border-slate-200/90 bg-white/80 dark:border-white/10 dark:bg-surface-ink/60 p-0.5 shadow-sm">
             <button
               type="button"
+              aria-pressed={intent === "buy"}
               onClick={() => handleIntentChange("buy")}
               className={`pill-sm font-bold transition-all cursor-pointer ${ intent === "buy" ? "bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 text-white shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white" }`}
             >
@@ -106,6 +108,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
             </button>
             <button
               type="button"
+              aria-pressed={intent === "rent"}
               onClick={() => handleIntentChange("rent")}
               className={`pill-sm font-bold transition-all cursor-pointer ${ intent === "rent" ? "bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 text-white shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "text-slate-600 dark:text-slate-300 hover:text-emerald-950 dark:hover:text-white" }`}
             >
@@ -216,11 +219,11 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
                     <div className="mt-4 flex items-center justify-between border-t border-slate-200/60 dark:border-white/10 pt-3 text-xs text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-1">
                         <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{card.beds} Beds</span>
+                        <span>{countOf(card.beds, "bed")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{card.baths} Baths</span>
+                        <span>{countOf(card.baths, "bath")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <AreaIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
@@ -240,7 +243,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
                         href={`/property/${card.slug || card.id}`}
                         className="pill bg-gradient-to-r from-[#0b4d4e] to-[#07393a] hover:from-[#0d595b] hover:to-[#094344] dark:from-emerald-700 dark:to-emerald-800 dark:hover:from-emerald-800 dark:hover:to-emerald-900 font-bold text-white shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.35)] border border-emerald-400/30 dark:border-emerald-400/50 transition-all"
                       >
-                        {card.listingType === "rent" ? "View Rental →" : "View Home →"}
+                        View home
                       </Link>
                     </div>
                   </div>
@@ -277,7 +280,7 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
                 href={seeAllHref}
                 className="pill-lg border border-emerald-400/30 bg-[var(--brand)] px-6 font-bold text-white shadow-sm transition-colors hover:bg-[var(--brand-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
-                {intent === "rent" ? "See all homes to rent" : "See all homes for sale"} →
+                {intent === "rent" ? "See all homes to rent" : "See all homes for sale"}
               </Link>
             </div>
           )}

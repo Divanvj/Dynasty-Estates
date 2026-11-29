@@ -60,7 +60,7 @@ export function ListingMarketStatus({ listing, onChanged }: { listing: SellerLis
           <div className="mt-4">{button}</div>
         </section>
       ) : (
-        <div className="mb-3">
+        <div className="mb-5">
           {error ? <p role="alert" className={`${errorBoxClass} mb-3`}>{error}</p> : null}
           {button}
         </div>

@@ -27,7 +27,7 @@ import {
   type ListingFormData,
   type ListingLifecycleStatus,
 } from "@/lib/seller-listings";
-import { formatListingPrice, formatPriceInput } from "@/lib/formatters";
+import { countOf, formatListingPrice, formatPriceInput } from "@/lib/formatters";
 import { HEALTH_FIX, type HealthKey } from "@/lib/listing-insights";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
@@ -39,18 +39,18 @@ const selectTriggerClass =
   "w-full h-full flex items-center justify-between rounded-control border border-white/70 bg-white/60 dark:border-white/10 dark:bg-surface-ink/60 px-4 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 backdrop-blur-md transition-all";
 
 const availableFeatures = [
-  { id: "solar_system", label: "Solar Power System" },
-  { id: "inverter_battery", label: "Battery Inverter Backup" },
-  { id: "borehole", label: "Borehole Water" },
-  { id: "water_tanks", label: "Rainwater Tanks (JoJo)" },
-  { id: "security_estate", label: "24h Manned Security Estate" },
-  { id: "swimming_pool", label: "Swimming Pool" },
-  { id: "garden", label: "Private Garden" },
-  { id: "pet_friendly", label: "Pet Friendly" },
-  { id: "flatlet", label: "Separate Flatlet / Cottage" },
-  { id: "staff_quarters", label: "Staff Accommodation" },
-  { id: "study", label: "Home Office / Study" },
-  { id: "fibre_ready", label: "Fibre Ready" },
+  { id: "solar_system", label: "Solar power system" },
+  { id: "inverter_battery", label: "Battery inverter backup" },
+  { id: "borehole", label: "Borehole water" },
+  { id: "water_tanks", label: "Rainwater tanks (JoJo)" },
+  { id: "security_estate", label: "24h manned security estate" },
+  { id: "swimming_pool", label: "Swimming pool" },
+  { id: "garden", label: "Private garden" },
+  { id: "pet_friendly", label: "Pet friendly" },
+  { id: "flatlet", label: "Separate flatlet / cottage" },
+  { id: "staff_quarters", label: "Staff accommodation" },
+  { id: "study", label: "Home office / study" },
+  { id: "fibre_ready", label: "Fibre ready" },
 ];
 
 const provinces = [
@@ -335,15 +335,15 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
 
   const steps = [
     { num: 1, label: "Location" },
-    { num: 2, label: "Specs" },
+    { num: 2, label: "The home" },
     { num: 3, label: "Features" },
-    { num: 4, label: "Financials" },
-    { num: 5, label: "Media & Copy" },
-    { num: 6, label: "Preview & Submit" },
+    { num: 4, label: "Price" },
+    { num: 5, label: "Photos" },
+    { num: 6, label: "Check" },
   ];
 
   return (
-      <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+      <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-4xl">
         {/* Navigation Bar */}
         <div className="mb-6 flex items-center justify-between rounded-card border border-white/70 bg-white/40 px-3.5 sm:px-5 py-3 shadow-[0_10px_25px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
@@ -394,7 +394,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 onClick={handleRestoreDraft}
                 className="rounded-xl bg-amber-800 px-3.5 py-1.5 font-bold text-white shadow-xs hover:bg-amber-900 transition-colors cursor-pointer"
               >
-                Restore Draft
+                Restore draft
               </button>
               <button
                 type="button"
@@ -415,7 +415,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
               onClick={() => setCurrentStep(step.num)}
               className={`rounded-2xl p-2.5 text-center text-xs transition-all cursor-pointer ${
                 currentStep === step.num
-                  ? "border border-slate-900 bg-slate-900 text-white shadow-md dark:border-emerald-500/50 dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                  ? "border border-[var(--brand-teal-deep)] bg-[var(--brand-teal-deep)] text-white shadow-md dark:border-emerald-500/50 dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                   : currentStep > step.num
                   ? "border border-emerald-300 bg-emerald-100/70 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-300"
                   : "border border-white/60 bg-white/30 text-slate-600 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-surface-panel"
@@ -435,29 +435,16 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 1 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 1 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Property Headline & Location</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Establish the primary geographic identity for your property.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Headline and location</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">What you are listing, and where it is.</p>
               </div>
 
               <div className="space-y-4 pt-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Listing Type / Purpose *
+                    Listing type *
                   </label>
                   <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => updateField("listingType", "rent")}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-3.5 text-center transition-all cursor-pointer ${
-                        formData.listingType === "rent"
-                          ? "border-emerald-600 bg-emerald-50/90 text-emerald-950 font-bold shadow-sm ring-2 ring-emerald-500/20 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                          : "border-white/70 bg-white/40 text-slate-600 hover:bg-white/60 font-medium dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel"
-                      }`}
-                    >
-                      <span className="text-sm font-bold">To Rent</span>
-                      <span className="text-xs text-slate-600 dark:text-slate-400">Lease to verified tenants</span>
-                    </button>
                     <button
                       type="button"
                       onClick={() => updateField("listingType", "sale")}
@@ -468,14 +455,26 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                       }`}
                     >
                       <span className="text-sm font-bold">For Sale</span>
-                      <span className="text-xs text-slate-600 dark:text-slate-400">Sell property to buyers</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400">Find a buyer</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateField("listingType", "rent")}
+                      className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-3.5 text-center transition-all cursor-pointer ${
+                        formData.listingType === "rent"
+                          ? "border-emerald-600 bg-emerald-50/90 text-emerald-950 font-bold shadow-sm ring-2 ring-emerald-500/20 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+                          : "border-white/70 bg-white/40 text-slate-600 hover:bg-white/60 font-medium dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel"
+                      }`}
+                    >
+                      <span className="text-sm font-bold">To Rent</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400">Find a tenant</span>
                     </button>
                   </div>
                 </div>
 
                 <div>
                   <label htmlFor={titleId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Listing Title / Headline *
+                    Headline *
                   </label>
                   <input
                     id={titleId}
@@ -511,7 +510,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   <div>
                     <PredictiveLocationInput
                       id={cityId}
-                      label="City / Metro"
+                      label="City / metro"
                       type="city"
                       value={formData.city || ""}
                       onChange={(val) => updateField("city", val)}
@@ -546,27 +545,26 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 2 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 2 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Physical Specifications</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Define the immutable architectural footprint of the physical property.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">The home</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Type, size and rooms.</p>
               </div>
 
               <div className="grid gap-4 pt-2 md:grid-cols-2">
                 <div>
                   <label htmlFor={typeId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Property Type
+                    Property type
                   </label>
                   <CustomSelect
                     id={typeId}
                     value={formData.type}
                     onChange={(t) => updateField("type", t)}
                     options={[
-                      { value: "House", label: "Freehold House" },
-                      { value: "Villa", label: "Luxury Villa" },
-                      { value: "Estate Home", label: "Security Estate Home" },
-                      { value: "Townhouse", label: "Townhouse / Simplex" },
-                      { value: "Apartment", label: "Apartment / Penthouse" },
-                      { value: "Farm", label: "Farm / Smallholding" },
+                      { value: "House", label: "Freehold house" },
+                      { value: "Villa", label: "Luxury villa" },
+                      { value: "Estate Home", label: "Security estate home" },
+                      { value: "Townhouse", label: "Townhouse / simplex" },
+                      { value: "Apartment", label: "Apartment / penthouse" },
+                      { value: "Farm", label: "Farm / smallholding" },
                     ]}
                     className="h-[48px]"
                     buttonClassName={selectTriggerClass}
@@ -574,7 +572,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 </div>
                 <div>
                   <label htmlFor={erfId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Erf / Land Size (m²)
+                    Erf / land size (m²)
                   </label>
                   <input
                     id={erfId}
@@ -587,7 +585,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 </div>
                 <div id="fix-size" className="scroll-mt-24">
                   <label htmlFor={floorId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Floor Area (m²)
+                    Floor area (m²)
                   </label>
                   <input
                     id={floorId}
@@ -627,7 +625,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 </div>
                 <div>
                   <label htmlFor={parkingId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Parking / Garages
+                    Parking / garages
                   </label>
                   <input
                     id={parkingId}
@@ -646,9 +644,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 3 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 3 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Features & Amenities</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Select verified South African lifestyle and energy resilience features.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Features and amenities</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tick what the home has.</p>
               </div>
 
               <div className="grid gap-3 pt-2 sm:grid-cols-2 md:grid-cols-3">
@@ -680,9 +677,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 4 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 4 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
-                  {formData.listingType === "rent" ? "Rental Pricing & Lease Terms" : "Pricing & True Cost"}
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
+                  {formData.listingType === "rent" ? "Rent and lease" : "Price and monthly costs"}
                 </h1>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                   {formData.listingType === "rent"
@@ -721,17 +717,17 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   </div>
                   <div>
                     <label htmlFor={leaseTermId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Lease Period
+                      Lease period
                     </label>
                     <CustomSelect
                       id={leaseTermId}
                       value={formData.leaseTerm ?? "12 Months"}
                       onChange={(lt) => updateField("leaseTerm", lt)}
                       options={[
-                        { value: "6 Months", label: "6 Months" },
-                        { value: "12 Months", label: "12 Months (Standard)" },
-                        { value: "24 Months", label: "24 Months (Long Term)" },
-                        { value: "Flexible / Month-to-Month", label: "Flexible / Month-to-Month" },
+                        { value: "6 Months", label: "6 months" },
+                        { value: "12 Months", label: "12 months (standard)" },
+                        { value: "24 Months", label: "24 months (long term)" },
+                        { value: "Flexible / Month-to-Month", label: "Flexible / month-to-month" },
                       ]}
                       className="h-[48px]"
                       buttonClassName={selectTriggerClass}
@@ -739,7 +735,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                   </div>
                   <div>
                     <label htmlFor={furnishedId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                      Furnished Status
+                      Furnished status
                     </label>
                     <CustomSelect
                       id={furnishedId}
@@ -748,7 +744,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                       options={[
                         { value: "Unfurnished", label: "Unfurnished" },
                         { value: "Semi-Furnished", label: "Semi-Furnished" },
-                        { value: "Fully Furnished", label: "Fully Furnished" },
+                        { value: "Fully Furnished", label: "Fully furnished" },
                       ]}
                       className="h-[48px]"
                       buttonClassName={selectTriggerClass}
@@ -805,9 +801,8 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 5 && (
             <section className="space-y-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 5 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Photography & Copy</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">High-resolution imagery powers visual recommendations and buyer interest.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Photos and description</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Clear photos get more enquiries.</p>
               </div>
 
               <div className="space-y-4 pt-2">
@@ -844,7 +839,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 </div>
                 <div id="fix-description" className="scroll-mt-24">
                   <label htmlFor={descId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
-                    Property Description *
+                    Property description *
                   </label>
                   <textarea
                     id={descId}
@@ -863,16 +858,15 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
           {currentStep === 6 && (
             <section className="space-y-6">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-600 dark:text-slate-400">Step 6 of 6</p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Review & Submission</h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Inspect how your listing will appear to buyers and verify quality score.</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Check and send</h1>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">This is how buyers will see it.</p>
               </div>
 
               {/* Quality Score Breakdown */}
               <div className="rounded-card border border-slate-700/40 bg-slate-900/90 dark:bg-surface-panel dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.5)] p-5 text-white shadow-xl">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs uppercase tracking-[0.2em] text-emerald-400">Listing Quality Score</span>
+                    <span className="text-xs uppercase tracking-[0.2em] text-emerald-400">Listing quality score</span>
                     <h2 className="mt-1 text-4xl font-light">{qualityScore}/100</h2>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${qualityScore >= 80 ? "bg-emerald-400/20 text-emerald-300 border border-emerald-500/30" : "bg-amber-400/20 text-amber-300 border border-amber-500/30"}`}>
@@ -893,7 +887,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
 
               {/* Live Preview Card */}
               <div className="rounded-card border border-white/80 bg-white/50 p-4 shadow-lg backdrop-blur-xl dark:bg-surface-ink/60 dark:border-white/10">
-                <p className="mb-3 text-xs uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">Live Card Preview</p>
+                <p className="mb-3 text-xs uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">Live card preview</p>
                 <div className="overflow-hidden rounded-control border border-white/70 bg-white/70 shadow-sm md:flex dark:bg-surface-panel/90 dark:border-white/10">
                   {coverUrl ? (
                     <div
@@ -933,15 +927,15 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                     <div className="mt-3 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-1">
                         <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{formData.beds} Beds</span>
+                        <span>{countOf(formData.beds, "bed")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{formData.baths} Baths</span>
+                        <span>{countOf(formData.baths, "bath")}</span>
                       </span>
                       <span className="flex items-center gap-1">
                         <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                        <span>{formData.parking} Garages</span>
+                        <span>{countOf(formData.parking ?? 0, "garage")}</span>
                       </span>
                       {formData.erfSizeSqm ? (
                         <span className="flex items-center gap-1">
@@ -970,7 +964,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                 onClick={() => setCurrentStep((s) => s - 1)}
                 className="pill-lg border border-slate-300 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white transition-all cursor-pointer"
               >
-                Previous Step
+                Previous step
               </button>
             ) : <div />}
 
@@ -986,15 +980,15 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                       onClick={() => void handleComplete(isDraft ? "Draft" : saveStatus)}
                       className="pill-lg border border-slate-300 bg-white/70 font-semibold text-slate-800 hover:bg-white disabled:opacity-50 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white transition-all cursor-pointer"
                     >
-                      {loading ? "Saving…" : isDraft ? "Save as Draft" : saveLabel}
+                      {loading ? "Saving…" : isDraft ? "Save as draft" : saveLabel}
                     </button>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => setCurrentStep((s) => s + 1)}
-                    className="pill-lg bg-slate-900 font-semibold text-white shadow-md hover:bg-slate-800 dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:hover:bg-emerald-800 transition-all cursor-pointer"
+                    className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white shadow-md hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:hover:bg-emerald-800 transition-all cursor-pointer"
                   >
-                    Next Step →
+                    Next step
                   </button>
                 </>
               ) : (
@@ -1006,7 +1000,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
                       onClick={() => void handleComplete("Draft")}
                       className="pill-lg border border-slate-300 bg-white/70 font-semibold text-slate-800 hover:bg-white disabled:opacity-50 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white transition-all cursor-pointer"
                     >
-                      Save as Draft
+                      Save as draft
                     </button>
                   ) : null}
                   <button

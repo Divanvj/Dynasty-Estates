@@ -25,9 +25,9 @@ export const linkClass =
 export const secondaryButtonClass =
   "pill max-lg:min-h-11 border border-[var(--dash-line-2)] bg-[var(--dash-card)] font-semibold text-slate-800 hover:bg-[var(--dash-card-2)] disabled:opacity-60 dark:text-slate-200";
 
-// Petrol in light (the statement card's own deep teal-obsidian), muted sea-glass in dark.
+// The brand teal, as every other primary button on the site (28 Nov).
 export const primaryButtonClass =
-  "pill max-lg:min-h-11 bg-[var(--dash-hero-solid)] font-semibold text-white shadow-sm hover:bg-[var(--dash-d1)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
+  "pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
 
 export const errorBoxClass =
   "rounded-control border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200";
@@ -85,12 +85,12 @@ export function SectionNav({ label, links }: { label: string; links: SectionLink
   );
 }
 
-export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-3xl font-semibold tracking-[-0.04em] text-slate-900 md:text-4xl dark:text-white">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{description}</p>
+        {description ? <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{description}</p> : null}
       </div>
       {action}
     </div>

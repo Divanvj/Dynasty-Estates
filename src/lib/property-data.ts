@@ -410,7 +410,7 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
       const data = docSnap.data();
       const rawPrice = data.price ?? "0";
       const cleanNum = Number(String(rawPrice).replace(/[^0-9.]/g, "")) || 0;
-      const features = Array.isArray(data.features) ? data.features : ["security_estate"];
+      const features = Array.isArray(data.features) ? data.features : [];
 
       return {
         id: docSnap.id,

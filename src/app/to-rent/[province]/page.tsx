@@ -3,6 +3,8 @@ import RememberIntent from "@/components/remember-intent";
 import PropertyGridCard from "@/components/property-grid-card";
 import Link from "next/link";
 
+import { PageHeading } from "@/components/dashboard-ui";
+
 import { getPropertyList, matchProvinceName, southAfricanCitiesByProvince } from "@/lib/property-data";
 import { getListingsByLocation, enrichedListingToPropertyRecord } from "@/lib/server/property-service";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
@@ -101,31 +103,19 @@ export default async function ToRentProvincePage({
           </Link>
           <span>/</span>
           <Link href="/to-rent" className="hover:text-slate-950 transition-colors dark:text-white">
-            To Rent
+            To rent
           </Link>
           <span>/</span>
           <span className="text-slate-950 font-bold dark:text-white">{provName}</span>
         </nav>
 
-        {/* Location Hub Header */}
-        <div className="rounded-3xl border border-white/80 bg-white/60 p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_45px_rgba(36,48,50,0.06)] mb-8 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <span className="rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-widest px-3 py-1 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
-            Provincial Rental Hub
-          </span>
-          <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Executive Properties & Apartments To Rent in {provName}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed dark:text-slate-300">
-            Browse verified luxury rentals across {provName}. Transparent move-in schedules, 1-click digital tenancy applications with TPN vetting, and solar energy backup.
-          </p>
-        </div>
+        <PageHeading title={`Homes to rent in ${provName}`} description={`Houses and apartments to rent in ${provName}, with solar and backup power details.`} />
 
         {/* Listings Grid */}
         {properties.length > 0 ? (
           <div>
-            <h2 className="text-lg font-bold text-slate-950 dark:text-white mb-6">
-              Featured Properties To Rent in {provName} ({properties.length})
-            </h2>
+            {/* Home counts are hidden while the catalogue is new (owner, 29 Nov 2026); bring them back once there are enough listings. */}
+            <h2 className="sr-only">Homes</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {properties.map((prop) => (
                 <PropertyGridCard key={prop.id} property={prop} headingLevel="h3" />
@@ -134,15 +124,15 @@ export default async function ToRentProvincePage({
           </div>
         ) : (
           <div className="rounded-3xl border border-white/80 bg-white/60 p-12 text-center backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">No active rental listings in {provName} today</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">No homes to rent in {provName} at the moment</h3>
             <p className="mt-1 text-xs text-slate-600 max-w-md mx-auto dark:text-slate-400">
-              Explore our wider national catalogue in the meantime.
+              Have a look at homes in the rest of the country.
             </p>
             <Link
               href="/search?intent=rent"
-              className="pill mt-4 gap-1.5 bg-slate-950 font-bold text-white dark:bg-emerald-700 dark:text-white"
+              className="pill mt-4 gap-1.5 bg-[var(--brand-teal-deep)] font-bold text-white dark:bg-emerald-700 dark:text-white"
             >
-              Browse National Rentals →
+              Browse homes
             </Link>
           </div>
         )}
@@ -153,7 +143,7 @@ export default async function ToRentProvincePage({
           {/* Cities Directory in this Province */}
           <section className="rounded-3xl border border-white/80 bg-white/50 p-6 backdrop-blur-xl dark:bg-surface-panel/70 dark:border-white/10">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
-              Browse {provName} Rentals by City & Metro
+              Browse {provName} by city
             </h2>
             <div className="flex flex-wrap gap-2">
               {(citiesWithListings.length > 0 ? citiesWithListings : knownCities.slice(0, 12)).map((city) => {
@@ -164,7 +154,7 @@ export default async function ToRentProvincePage({
                     href={`/to-rent/${provSlug}/${citySlug}`}
                     className="rounded-xl border border-white/80 bg-white/80 px-4 py-2 text-xs font-semibold text-slate-800 shadow-xs hover:border-emerald-400 hover:bg-white transition-all dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:bg-surface-panel"
                   >
-                    {city} Rentals →
+                    {city}
                   </Link>
                 );
               })}
@@ -177,13 +167,13 @@ export default async function ToRentProvincePage({
                 href={`/for-sale/${provSlug}`}
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Properties For Sale in {provName} →
+                Homes for sale in {provName}
               </Link>
               <Link
                 href="/calculators/bond-repayment"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Bond Repayments →
+                Bond repayment calculator
               </Link>
             </div>
           </nav>

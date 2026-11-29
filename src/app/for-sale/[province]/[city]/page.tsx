@@ -3,6 +3,8 @@ import RememberIntent from "@/components/remember-intent";
 import PropertyGridCard from "@/components/property-grid-card";
 import Link from "next/link";
 
+import { PageHeading } from "@/components/dashboard-ui";
+
 import { getPropertyList } from "@/lib/property-data";
 import { getListingsByLocation, enrichedListingToPropertyRecord } from "@/lib/server/property-service";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
@@ -115,7 +117,7 @@ export default async function ForSaleLocationPage({
           </Link>
           <span>/</span>
           <Link href="/for-sale" className="hover:text-slate-950 transition-colors dark:text-white">
-            For Sale
+            For sale
           </Link>
           <span>/</span>
           <Link href={`/for-sale/${provSlug}`} className="hover:text-slate-950 transition-colors dark:text-white">
@@ -125,19 +127,7 @@ export default async function ForSaleLocationPage({
           <span className="text-slate-950 font-bold dark:text-white">{cityName}</span>
         </nav>
 
-        {/* Location Hub Header */}
-        <div className="rounded-3xl border border-white/80 bg-white/60 p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_45px_rgba(36,48,50,0.06)] mb-8 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          {/* rose-700: see the note on /for-sale — #E11D48 is 3.91:1 here. */}
-          <span className="rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold uppercase tracking-widest px-3 py-1 dark:bg-rose-500/20 dark:text-rose-300 dark:border dark:border-rose-500/30">
-            Verified Metro Catalogue
-          </span>
-          <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Properties & Luxury Homes For Sale in {cityName}, {provName}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed dark:text-slate-300">
-            Explore verified real estate opportunities across {cityName}, complete with architectural floor plans, 3D virtual tours, SARS transfer duty estimates, and energy resilience verification.
-          </p>
-        </div>
+        <PageHeading title={`Homes for sale in ${cityName}, ${provName}`} description={`Homes for sale in ${cityName}, with floor plans, virtual tours and estimated transfer duty where available.`} />
 
         {/* Listings Grid */}
         {properties.length > 0 ? (
@@ -148,15 +138,15 @@ export default async function ForSaleLocationPage({
           </div>
         ) : (
           <div className="rounded-3xl border border-white/80 bg-white/60 p-12 text-center backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">No active for-sale listings in {cityName} today</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">No homes for sale in {cityName} at the moment</h3>
             <p className="mt-1 text-xs text-slate-600 max-w-md mx-auto dark:text-slate-400">
-              Our practitioners frequently onboard new mandates in this area. You can browse the wider catalogue or submit a buyer request.
+              Have a look at homes in the rest of the country.
             </p>
             <Link
               href="/search?intent=buy"
-              className="pill mt-4 gap-1.5 bg-slate-950 font-bold text-white dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+              className="pill mt-4 gap-1.5 bg-[var(--brand-teal-deep)] font-bold text-white dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
             >
-              Browse National Catalogue →
+              Browse homes
             </Link>
           </div>
         )}
@@ -171,25 +161,25 @@ export default async function ForSaleLocationPage({
                 href={`/to-rent/${province.toLowerCase()}/${city.toLowerCase()}`}
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Rentals in {cityName} →
+                Homes to rent in {cityName}
               </Link>
               <Link
                 href="/calculators/transfer-duty"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                SARS Transfer Duty in {cityName} →
+                Transfer duty calculator
               </Link>
               <Link
                 href="/calculators/bond-repayment"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Bond Repayments →
+                Bond repayment calculator
               </Link>
               <Link
                 href="/insights"
                 className="pill-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors dark:border dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-white"
               >
-                Suburb market trends →
+                Market insights
               </Link>
             </div>
           </nav>

@@ -203,7 +203,7 @@ function popupHtml(p: PropertyRecord, stats: PriceStats) {
         <p class="mt-1.5 text-xs text-slate-600">${p.beds} bed · ${p.baths} bath · ${p.area}</p>
         ${insight}
         ${badges ? `<div class="mt-1.5 flex gap-1">${badges}</div>` : ""}
-        <span class="mt-2 block rounded-full bg-slate-950 py-1.5 text-center text-xs font-bold text-white">View Home →</span>
+        <span class="mt-2 block rounded-full bg-[var(--brand-teal-deep)] py-1.5 text-center text-xs font-bold text-white">View home</span>
       </div>
     </a>`;
 }
@@ -735,13 +735,6 @@ export default function DynastyPropertyMap({
       {tool !== "none" && (
         <div className="pointer-events-none absolute left-1/2 top-16 z-[500] -translate-x-1/2 rounded-full bg-slate-950/90 dark:bg-surface-panel/95 dark:border dark:border-white/15 px-3 py-1.5 text-xs font-bold text-white shadow-lg">
           {tool === "radius" ? "Press and drag to set your radius" : "Press and drag to draw your area"}
-        </div>
-      )}
-
-      {/* Result count while an area is applied */}
-      {areaActive && (
-        <div className="pointer-events-none absolute left-1/2 bottom-3 z-[500] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 px-3 py-1.5 text-xs font-bold text-white shadow-lg dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]">
-          {shown.length} in your area
         </div>
       )}
 

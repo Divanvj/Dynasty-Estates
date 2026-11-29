@@ -77,7 +77,7 @@ export default async function PricingPage({
                 scroll={false}
                 className={`pill-sm max-lg:h-11 whitespace-nowrap px-4 font-semibold transition-colors ${
                   active
-                    ? "bg-slate-900 text-white dark:bg-emerald-700"
+                    ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700"
                     : "text-slate-700 hover:bg-white dark:text-slate-300 dark:hover:bg-white/10"
                 }`}
               >
@@ -118,7 +118,7 @@ function PrivatePackages({ audience }: { audience: PackageAudience }) {
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-lg font-semibold text-slate-950 dark:text-white">{pkg.name}</h3>
               {pkg.popular && (
-                <span className="rounded-full bg-slate-900 px-2.5 py-1 text-sm font-semibold text-white dark:bg-emerald-700">
+                <span className="rounded-full bg-[var(--brand-teal-deep)] px-2.5 py-1 text-sm font-semibold text-white dark:bg-emerald-700">
                   Recommended
                 </span>
               )}
@@ -203,7 +203,7 @@ function AgentPlans() {
                 <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-950 dark:text-white">
                   {plan.name}
                   {plan.popular && (
-                    <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-sm font-semibold text-white dark:bg-emerald-700">
+                    <span className="rounded-full bg-[var(--brand-teal-deep)] px-2.5 py-0.5 text-sm font-semibold text-white dark:bg-emerald-700">
                       Recommended
                     </span>
                   )}
@@ -277,12 +277,12 @@ function PaymentToday({ tab }: { tab: Tab }) {
     tab === "agents"
       ? [
           "Request a plan. It reaches our team straight away.",
-          "We check your PPRA registration and email an invoice for the first month.",
+          "We check your PPRA registration and e-mail an invoice for the first month.",
           "Once it's paid, you can publish up to your plan's number of live listings.",
         ]
       : [
           "Request a package. It reaches our team straight away.",
-          "Create your listing. We email you an invoice.",
+          "Create your listing. We e-mail you an invoice.",
           "Once it's paid and the listing passes our check, it goes live for the days you chose.",
         ];
 
@@ -293,7 +293,7 @@ function PaymentToday({ tab }: { tab: Tab }) {
           How paying works for now
         </h2>
         <p className="mt-2 text-base text-slate-700 dark:text-slate-300">
-          You can&rsquo;t pay online yet. Until you can, we invoice by email and you pay by EFT.
+          You can&rsquo;t pay online yet. Until you can, we invoice by e-mail and you pay by EFT.
         </p>
       </div>
       <ol className="grid gap-4">
