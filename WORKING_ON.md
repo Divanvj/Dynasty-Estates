@@ -9,6 +9,7 @@ lines keep its own merges trivial.
 
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
+| DESKTOP-1R37EBU | `DESKTOP-1R37EBU/listing-truth` | Listing wizard defaults, sizes on listing pages, stale "Under Review" badge, phone fixes on signed-in pages. `listing-wizard.tsx`, `property-data.ts`, `seller-listings.ts`, dashboards | 2026-11-29 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
