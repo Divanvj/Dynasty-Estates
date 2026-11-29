@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { ArrowLeftIcon, ArrowRightIcon, LocationPinIcon } from "@/components/icons";
+import { countOf } from "@/lib/formatters";
 import type { PropertyRecord } from "@/lib/property-data";
 import { RECENTLY_VIEWED_EVENT } from "@/lib/recently-viewed";
 
@@ -55,6 +56,10 @@ function useRecentlyViewedIds() {
  * about how it was chosen.
  */
 /** City without a trailing alias: "Gqeberha (Port Elizabeth)" -> "Gqeberha". */
+function specLine(home: PropertyRecord): string {
+  return [countOf(home.beds, "bedroom"), countOf(home.baths, "bathroom"), countOf(home.parking, "garage"), home.area].join(" • ");
+}
+
 function phoneLocation(property: PropertyRecord): string {
   return property.city?.replace(/\s*\(.*\)$/, "") || property.location;
 }
@@ -93,6 +98,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
   // Derived here, before `go`: React Compiler treats a call that receives
   // `active` after the useCallback as a possible mutation of `slides`.
   const activePhoneLocation = active ? phoneLocation(active) : "";
+  const activeSpecs = active ? specLine(active) : "";
 
   const go = useCallback(
     (next: number, manual = false) => {
@@ -229,7 +235,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
               className="card-link"
               aria-label={`${active.title}, ${active.location}, ${active.price}`}
             >
-              <span className="sr-only">View this residence</span>
+              <span className="sr-only">View home</span>
             </Link>
 
             {/* Frosted showcase bar */}
@@ -265,8 +271,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
                     {active.title}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-300">
-                    {active.beds} Bedrooms • {active.baths} Bathrooms • {active.parking} Garages •{" "}
-                    {active.area}
+                    {activeSpecs}
                   </p>
                 </div>
 
@@ -277,7 +282,7 @@ export default function HomeSpotlight({ properties }: { properties: PropertyReco
                     aria-hidden="true"
                     className="whitespace-nowrap rounded-2xl border border-emerald-400/30 bg-gradient-to-r from-[#0b4d4e] to-[#07393a] px-6 py-3 text-center text-xs font-bold text-white shadow-lg transition-all group-hover:scale-102 group-hover:from-[#0d595b] group-hover:to-[#094344] sm:text-sm dark:bg-gradient-to-r dark:from-emerald-700 dark:to-emerald-800 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_20px_rgba(16,185,129,0.4)] dark:group-hover:from-emerald-800 dark:group-hover:to-emerald-900"
                   >
-                    View this residence →
+                    View home
                   </span>
                 </div>
               </div>

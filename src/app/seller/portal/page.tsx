@@ -5,8 +5,10 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
+import { AgeChip, listingStatusTone, PageHeading, panelClass, primaryButtonClass, SummaryStrip } from "@/components/dashboard-ui";
 import RoleGuard from "@/components/role-guard";
 import { auth } from "@/lib/firebase";
+import { countOf } from "@/lib/formatters";
 import { ACTIVE_CATALOGUE_STATUSES, PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import { CLOSED_LISTING_STATUSES, getSellerListings, type SellerListing } from "@/lib/seller-listings";
 import { lastDays, sumStats } from "@/lib/listing-stats";
@@ -89,44 +91,26 @@ export default function SellerPortal() {
       allowAnySignedIn
       featureName="Seller Portal"
     >
-      <main className="min-h-screen bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white">
-      <div className="mx-auto max-w-[1500px]">
+      <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
+      <div className="mx-auto max-w-[1440px]">
         {/* No page bar: it held only Home / Search / Seller portal links, which
             SiteHeader (lg+) and MobileAppBar carry on every page. */}
-        <section className="mb-6 rounded-panel border border-white/45 bg-[linear-gradient(135deg,rgba(255,255,255,0.6),rgba(220,238,244,0.72))] dark:bg-none dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)] p-5 shadow-[0_20px_45px_rgba(15,23,42,0.08)] backdrop-blur-xl md:p-7">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              {/* Was the slogan "Sell smarter, faster, and with more
-                  confidence." under a "Seller portal" eyebrow. */}
-              <h1 className="text-3xl font-semibold tracking-[-0.04em] text-slate-900 md:text-4xl dark:text-white">
-                Seller portal
-              </h1>
-              {user ? (
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Listings owned by {user.email}</p>
-              ) : null}
-            </div>
-
-            <Link href="/seller/listings/new" className="pill-lg bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] hover:opacity-95 text-sm font-semibold shadow-lg transition-all self-start sm:self-auto">
+        <PageHeading
+          title="Seller portal"
+          description="Your listings and the enquiries on them."
+          action={
+            <Link href="/seller/listings/new" className={primaryButtonClass}>
               List a home
             </Link>
-          </div>
-        </section>
+          }
+        />
 
-        <section aria-label="Totals" className="mb-6 grid gap-4 grid-cols-2 lg:grid-cols-4">
-          {cards.map((card) => (
-            <div key={card.label} className="rounded-card border border-white/45 bg-white/40 p-4 sm:p-5 shadow-[0_18px_35px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-              <p className="text-xs uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 font-bold">{card.label}</p>
-              <p className="mt-3 text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
-                {card.ready ? card.value : "–"}
-              </p>
-            </div>
-          ))}
-        </section>
+        <SummaryStrip label="Totals" items={cards.map((card) => ({ label: card.label, value: card.ready ? card.value : null }))} />
 
-        <section className="rounded-panel border border-white/45 bg-white/40 p-5 shadow-[0_20px_45px_rgba(15,23,42,0.08)] backdrop-blur-xl md:p-6 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
+        <section className={panelClass}>
           {/* No "Manage" button: it opened the new-listing form, the same
               place as "List a home" above. There is no edit screen yet. */}
-          <h2 className="mb-4 text-2xl font-semibold text-slate-900 dark:text-white">Your listings</h2>
+          <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">Your listings</h2>
 
           {loadState === "loading" && (
             <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Loading your listings…</p>
@@ -146,7 +130,7 @@ export default function SellerPortal() {
               </p>
               <Link
                 href="/seller/listings/new"
-                className="pill mt-4 inline-flex bg-slate-900 font-semibold text-white hover:bg-slate-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill mt-4 inline-flex bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 List a home
               </Link>
@@ -165,13 +149,11 @@ export default function SellerPortal() {
                       <p className="truncate font-semibold text-slate-900 dark:text-white">{item.title}</p>
                       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 font-medium">
                         {item.price}
-                        {views ? ` · ${views.get(item.id) ?? 0} views in 30 days` : ""}
+                        {views ? ` · ${countOf(views.get(item.id) ?? 0, "view")} in 30 days` : ""}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-xs uppercase tracking-[0.14em] text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40 font-bold">
-                        {item.status}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <AgeChip label={item.status} tone={listingStatusTone(item.status)} />
                       <Link
                         href={`/seller/listings/${item.id}`}
                         className="tap-44 relative text-sm font-semibold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-300"
@@ -208,10 +190,10 @@ export default function SellerPortal() {
             owner read it). */}
         <section
           aria-labelledby="enquiries-heading"
-          className="mt-6 rounded-panel border border-white/45 bg-white/40 p-5 shadow-[0_20px_45px_rgba(15,23,42,0.08)] backdrop-blur-xl md:p-6 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]"
+          className={`mt-6 ${panelClass}`}
         >
           <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="enquiries-heading" className="text-2xl font-semibold text-slate-900 dark:text-white">
+            <h2 id="enquiries-heading" className="text-lg font-semibold text-slate-900 dark:text-white">
               Enquiries
             </h2>
             {inbox.state === "ready" && newInquiries > 0 ? (
@@ -220,7 +202,7 @@ export default function SellerPortal() {
           </div>
           {/* Honest about the gap: nothing emails or texts the seller yet. */}
           <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
-            Messages and viewing requests from buyers. We don&rsquo;t send email or SMS alerts yet, so check back here.
+            Messages and viewing requests from buyers. We don&rsquo;t send e-mail or SMS alerts yet, so check back here.
           </p>
 
           <EnquiryList {...inbox} emptyMessage="No enquiries yet. When a buyer messages you or asks to view one of your homes, it shows here." />

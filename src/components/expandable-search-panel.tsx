@@ -29,6 +29,7 @@ import {
 } from "@/components/icons";
 import CustomSelect from "@/components/custom-select";
 import { matchProvinceName, southAfricanProvinces } from "@/lib/property-data";
+import { rememberIntent, useRememberedIntent } from "@/lib/search-intent";
 import { getAllCitiesAlphabetical, searchCities } from "@/lib/location-data";
 
 export type SearchFilters = {
@@ -48,6 +49,12 @@ export type SearchFilters = {
 
 interface ExpandableSearchPanelProps {
   defaultIntent?: "rent" | "buy";
+  /**
+   * Start from, and write back to, the visitor's remembered For Sale / To
+   * Rent choice (lib/search-intent.ts). The home hero sets it; /search does
+   * not, because there the URL decides and is passed as `defaultIntent`.
+   */
+  followRememberedIntent?: boolean;
   initialLocations?: string[];
   initialCategory?: "Residential" | "Commercial" | "Farms" | "Developments";
   initialTypes?: string[];
@@ -73,7 +80,7 @@ interface ExpandableSearchPanelProps {
 }
 
 const rentMinPriceOptions = [
-  { label: "No Min", value: 0 },
+  { label: "No min", value: 0 },
   { label: "R 5,000 / mo", value: 5000 },
   { label: "R 8,000 / mo", value: 8000 },
   { label: "R 12,000 / mo", value: 12000 },
@@ -85,7 +92,7 @@ const rentMinPriceOptions = [
 ];
 
 const rentMaxPriceOptions = [
-  { label: "No Max", value: 0 },
+  { label: "No max", value: 0 },
   { label: "R 12,000 / mo", value: 12000 },
   { label: "R 18,000 / mo", value: 18000 },
   { label: "R 25,000 / mo", value: 25000 },
@@ -97,7 +104,7 @@ const rentMaxPriceOptions = [
 ];
 
 const buyMinPriceOptions = [
-  { label: "No Min", value: 0 },
+  { label: "No min", value: 0 },
   { label: "R 800,000", value: 800000 },
   { label: "R 1,500,000", value: 1500000 },
   { label: "R 2,500,000", value: 2500000 },
@@ -108,7 +115,7 @@ const buyMinPriceOptions = [
 ];
 
 const buyMaxPriceOptions = [
-  { label: "No Max", value: 0 },
+  { label: "No max", value: 0 },
   { label: "R 2,000,000", value: 2000000 },
   { label: "R 3,500,000", value: 3500000 },
   { label: "R 5,000,000", value: 5000000 },
@@ -126,31 +133,31 @@ const parkingOptions = ["Any", "1+", "2+", "3+"];
 const POPULAR_AREAS = ["Johannesburg", "Cape Town", "Pretoria", "Durban", "Sandton", "Stellenbosch"];
 
 const propertyTypeOptions = [
-  { label: "All Types", value: "All types" },
+  { label: "All types", value: "All types" },
   { label: "House", value: "House" },
-  { label: "Apartment / Flat", value: "Apartment" },
-  { label: "Townhouse / Cluster", value: "Townhouse" },
-  { label: "Estate Home / Villa", value: "Estate Home" },
+  { label: "Apartment / flat", value: "Apartment" },
+  { label: "Townhouse / cluster", value: "Townhouse" },
+  { label: "Estate home / villa", value: "Estate Home" },
   { label: "Penthouse", value: "Penthouse" },
-  { label: "Land / Plot", value: "Land" },
+  { label: "Land / plot", value: "Land" },
 ];
 
 const furnishedOptions = [
   { label: "Any", value: "Any" },
-  { label: "Fully Furnished", value: "Fully Furnished" },
+  { label: "Fully furnished", value: "Fully Furnished" },
   { label: "Semi-Furnished", value: "Semi-Furnished" },
   { label: "Unfurnished", value: "Unfurnished" },
 ];
 
 const lifestyleFeatureOptions = [
-  { id: "pet_friendly", label: "Pet Friendly" },
-  { id: "solar_system", label: "Solar & Inverter" },
-  { id: "security_estate", label: "Security Estate / 24h Guard" },
-  { id: "swimming_pool", label: "Swimming Pool" },
-  { id: "garden", label: "Private Garden" },
-  { id: "borehole_water", label: "Borehole / Water Backup" },
-  { id: "fibre_ready", label: "Fibre Ready" },
-  { id: "braai_area", label: "Braai Area / Patio" },
+  { id: "pet_friendly", label: "Pet friendly" },
+  { id: "solar_system", label: "Solar and inverter" },
+  { id: "security_estate", label: "Security estate / 24h guard" },
+  { id: "swimming_pool", label: "Swimming pool" },
+  { id: "garden", label: "Private garden" },
+  { id: "borehole_water", label: "Borehole / water backup" },
+  { id: "fibre_ready", label: "Fibre ready" },
+  { id: "braai_area", label: "Braai area / patio" },
 ];
 
 /**
@@ -188,6 +195,7 @@ export default function ExpandableSearchPanel({
   // For Sale unless a caller says otherwise. /search overrides this from the
   // URL, so a rental search still opens on To Rent.
   defaultIntent = "buy",
+  followRememberedIntent = false,
   initialLocations = [],
   initialCategory = "Residential",
   initialTypes = ["All types"],
@@ -352,7 +360,9 @@ export default function ExpandableSearchPanel({
   }, [isOpen, closing]);
 
   // Filter States
-  const [intent, setIntent] = useState<"rent" | "buy">(defaultIntent);
+  const rememberedIntent = useRememberedIntent();
+  const [localIntent, setIntent] = useState<"rent" | "buy">(defaultIntent);
+  const intent = followRememberedIntent ? (rememberedIntent ?? defaultIntent) : localIntent;
   const [locations, setLocations] = useState<string[]>(initialLocations);
   const [locationInput, setLocationInput] = useState("");
 
@@ -488,9 +498,9 @@ export default function ExpandableSearchPanel({
     setIntent(newIntent);
     setMinPrice(0);
     setMaxPrice(0);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("dynasty:intent-change", { detail: newIntent }));
-    }
+    // Remembers it for the rest of the site and tells the other switches on
+    // the page (the home listings) through `dynasty:intent-change`.
+    rememberIntent(newIntent);
   }
 
   function addLocationTag(tag: string) {
@@ -715,6 +725,7 @@ export default function ExpandableSearchPanel({
             />
             <button
               type="button"
+              aria-pressed={intent === "buy"}
               onClick={() => handleIntentChange("buy")}
               className={`relative z-10 py-1.5 text-xs font-bold transition-all cursor-pointer text-center rounded-full select-none ${
                 intent === "buy"
@@ -726,6 +737,7 @@ export default function ExpandableSearchPanel({
             </button>
             <button
               type="button"
+              aria-pressed={intent === "rent"}
               onClick={() => handleIntentChange("rent")}
               className={`relative z-10 py-1.5 text-xs font-bold transition-all cursor-pointer text-center rounded-full select-none ${
                 intent === "rent"
@@ -811,6 +823,7 @@ export default function ExpandableSearchPanel({
                     removeLocationTag(locations[locations.length - 1]);
                   }
                 }}
+                aria-label="Suburb or city"
                 placeholder={
                   locations.length === 0
                     ? (placeholder || "Suburb or city")
@@ -996,6 +1009,7 @@ export default function ExpandableSearchPanel({
                           removeLocationTag(locations[locations.length - 1]);
                         }
                       }}
+                      aria-label="Suburb, city or province"
                       placeholder={
                         locations.length === 0
                           ? (placeholder || "Suburb, city or province")
@@ -1159,7 +1173,8 @@ export default function ExpandableSearchPanel({
                 />
                 <button
                   type="button"
-                  onClick={() => handleIntentChange("buy")}
+                  aria-pressed={intent === "buy"}
+              onClick={() => handleIntentChange("buy")}
                   className={`relative z-10 py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer text-center rounded-full select-none ${
                     intent === "buy"
                       ? "text-white"
@@ -1170,7 +1185,8 @@ export default function ExpandableSearchPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleIntentChange("rent")}
+                  aria-pressed={intent === "rent"}
+              onClick={() => handleIntentChange("rent")}
                   className={`relative z-10 py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer text-center rounded-full select-none ${
                     intent === "rent"
                       ? "text-white"
@@ -1222,7 +1238,7 @@ export default function ExpandableSearchPanel({
                 {[
                   { id: "Residential", label: "Residential", desc: "Homes & Villas", icon: ResidentialIcon },
                   { id: "Commercial", label: "Commercial", desc: "Offices & Retail", icon: CommercialIcon },
-                  { id: "Farms", label: "Farms & Wine", desc: "Agricultural Land", icon: FarmsIcon },
+                  { id: "Farms", label: "Farms and wine", desc: "Agricultural Land", icon: FarmsIcon },
                   { id: "Developments", label: "Developments", desc: "Off-Plan & New", icon: DevelopmentsIcon },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -1251,7 +1267,7 @@ export default function ExpandableSearchPanel({
             {/* Property Types */}
             <div>
               <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1.5">
-                Property Types
+                Property types
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
                 {propertyTypeOptions.map((item) => {
@@ -1293,7 +1309,7 @@ export default function ExpandableSearchPanel({
                   value={minPrice}
                   onChange={(val) => setMinPrice(Number(val))}
                   options={minPriceOptions}
-                  placeholder="No Min"
+                  placeholder="No min"
                   ariaLabel="Minimum price"
                 />
 
@@ -1303,7 +1319,7 @@ export default function ExpandableSearchPanel({
                   value={maxPrice}
                   onChange={(val) => setMaxPrice(Number(val))}
                   options={maxPriceOptions}
-                  placeholder="No Max"
+                  placeholder="No max"
                   ariaLabel="Maximum price"
                 />
               </div>
@@ -1321,12 +1337,12 @@ export default function ExpandableSearchPanel({
                   value={beds}
                   onChange={(val) => setBeds(val)}
                   options={[
-                    { value: "Any", label: "Any Bedrooms" },
-                    { value: "1+", label: "1+ Bedroom" },
-                    { value: "2+", label: "2+ Bedrooms" },
-                    { value: "3+", label: "3+ Bedrooms" },
-                    { value: "4+", label: "4+ Bedrooms" },
-                    { value: "5+", label: "5+ Bedrooms" },
+                    { value: "Any", label: "Any bedrooms" },
+                    { value: "1+", label: "1+ bedroom" },
+                    { value: "2+", label: "2+ bedrooms" },
+                    { value: "3+", label: "3+ bedrooms" },
+                    { value: "4+", label: "4+ bedrooms" },
+                    { value: "5+", label: "5+ bedrooms" },
                   ]}
                   ariaLabel="Bedrooms"
                 />
@@ -1342,11 +1358,11 @@ export default function ExpandableSearchPanel({
                   value={baths}
                   onChange={(val) => setBaths(val)}
                   options={[
-                    { value: "Any", label: "Any Bathrooms" },
-                    { value: "1+", label: "1+ Bathroom" },
-                    { value: "2+", label: "2+ Bathrooms" },
-                    { value: "3+", label: "3+ Bathrooms" },
-                    { value: "4+", label: "4+ Bathrooms" },
+                    { value: "Any", label: "Any bathrooms" },
+                    { value: "1+", label: "1+ bathroom" },
+                    { value: "2+", label: "2+ bathrooms" },
+                    { value: "3+", label: "3+ bathrooms" },
+                    { value: "4+", label: "4+ bathrooms" },
                   ]}
                   ariaLabel="Bathrooms"
                 />
@@ -1356,18 +1372,18 @@ export default function ExpandableSearchPanel({
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white mb-1.5">
                   <CarIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Garages / Parking</span>
+                  <span>Garages / parking</span>
                 </label>
                 <CustomSelect
                   value={parking}
                   onChange={(val) => setParking(val)}
                   options={[
-                    { value: "Any", label: "Any Parking" },
-                    { value: "1+", label: "1+ Garage / Bay" },
-                    { value: "2+", label: "2+ Garages / Bays" },
-                    { value: "3+", label: "3+ Garages / Bays" },
+                    { value: "Any", label: "Any parking" },
+                    { value: "1+", label: "1+ garage / bay" },
+                    { value: "2+", label: "2+ garages / bays" },
+                    { value: "3+", label: "3+ garages / bays" },
                   ]}
-                  ariaLabel="Garages and Parking"
+                  ariaLabel="Garages and parking"
                 />
               </div>
 
@@ -1376,18 +1392,18 @@ export default function ExpandableSearchPanel({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white mb-1.5">
                     <HomeIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Furnished Status</span>
+                    <span>Furnished status</span>
                   </label>
                   <CustomSelect
                     value={furnishedStatus}
                     onChange={(val) => setFurnishedStatus(val)}
                     options={[
-                      { value: "Any", label: "Any Status" },
-                      { value: "Fully Furnished", label: "Fully Furnished" },
+                      { value: "Any", label: "Any status" },
+                      { value: "Fully Furnished", label: "Fully furnished" },
                       { value: "Semi-Furnished", label: "Semi-Furnished" },
                       { value: "Unfurnished", label: "Unfurnished" },
                     ]}
-                    ariaLabel="Furnished Status"
+                    ariaLabel="Furnished status"
                   />
                 </div>
               )}
@@ -1402,9 +1418,9 @@ export default function ExpandableSearchPanel({
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <span>Show Days & Weekend Viewings</span>
+                      <span>Show days and weekend viewings</span>
                       <span className="rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-extrabold px-2 py-0.5">
-                        On Show
+                        On show
                       </span>
                     </p>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -1475,7 +1491,7 @@ export default function ExpandableSearchPanel({
                 onClick={() => handleExecuteSearch()}
                 className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 hover:from-[#0d595b] hover:to-[#094344] dark:hover:from-emerald-800 dark:hover:to-emerald-900 border border-emerald-400/30 dark:border-emerald-400/50 px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-950/20 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:border-emerald-400 transition-all cursor-pointer hover:scale-102 sm:min-h-0 sm:flex-initial"
               >
-                <span>Search Properties</span>
+                <span>Search properties</span>
                 {activeFilterCount > 0 && (
                   <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-xs font-extrabold sm:hidden">
                     {activeFilterCount}
