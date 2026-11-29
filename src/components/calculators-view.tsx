@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import {
-  ArrowLeftIcon,
   BuildingLibraryIcon,
   ChartBarIcon,
   InfoCircleIcon,
@@ -23,6 +22,7 @@ import {
   transferDutyBracket,
   VAT_RATE,
 } from "@/lib/finance";
+import { PageHeading } from "@/components/dashboard-ui";
 import { formatNumber } from "@/lib/formatters";
 
 export type CalculatorTab =
@@ -98,17 +98,17 @@ export default function CalculatorsView({
 
   // Tab 2 Calculations: Affordability
   const { maxMonthlyBond, maxPurchasePrice } = useMemo(() => {
-    const maxInstallmentByIncome = grossIncome * 0.3; // Standard 30% DTI guideline
+    const maxInstalmentByIncome = grossIncome * 0.3; // Standard 30% DTI guideline
     const netDisposable = Math.max(0, grossIncome - monthlyExpenses);
-    const maxInstallment = Math.max(0, Math.min(maxInstallmentByIncome, netDisposable));
+    const maxInstalment = Math.max(0, Math.min(maxInstalmentByIncome, netDisposable));
 
-    const maxLoan = maxLoanForRepayment(maxInstallment, interestRate, loanYears);
+    const maxLoan = maxLoanForRepayment(maxInstalment, interestRate, loanYears);
 
     // Assuming a 10% deposit, max purchase price is maxLoan / 0.9
     const maxPrice = Math.round(maxLoan / 0.9);
 
     return {
-      maxMonthlyBond: Math.round(maxInstallment),
+      maxMonthlyBond: Math.round(maxInstalment),
       maxPurchasePrice: maxPrice,
     };
   }, [grossIncome, monthlyExpenses, interestRate, loanYears]);
@@ -248,27 +248,9 @@ export default function CalculatorsView({
   }, [amortLoan, amortRate, amortYears, amortExtraMonthly]);
 
   return (
-    <main className="min-h-screen bg-transparent px-3 py-4 text-slate-900 dark:text-slate-100 md:px-8 transition-colors duration-300">
+    <main className="min-h-screen bg-transparent px-4 py-8 text-slate-900 dark:text-slate-100 md:px-8 transition-colors duration-300">
       <div className="mx-auto max-w-5xl">
-        {/* Navigation Header */}
-        <div className="mb-6 flex items-center justify-between rounded-card border border-white/75 dark:border-white/10 bg-white/45 dark:bg-surface-panel/80 px-3.5 sm:px-5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-600 font-bold dark:text-slate-400">Property Finance</p>
-              <h1 className="text-xs sm:text-sm font-semibold tracking-wide text-slate-900 dark:text-white">
-                <span className="hidden sm:inline">South African Financial </span>Calculators
-              </h1>
-            </div>
-          </div>
-          <Link
-            href="/search"
-            className="pill gap-1.5 border border-slate-300/80 dark:border-white/10 bg-white/60 dark:bg-surface-ink/60 font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-surface-panel dark:hover:border-emerald-500/40 dark:hover:text-emerald-300 transition-all"
-          >
-            <ArrowLeftIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Browse Properties</span>
-            <span className="sm:hidden">Catalogue</span>
-          </Link>
-        </div>
+        <PageHeading title="Property calculators" description="What a home costs each month, what you can afford, and the fees of buying." />
 
         {/* Tab Switcher.
 
@@ -285,10 +267,10 @@ export default function CalculatorsView({
         <div className="mb-6 flex flex-wrap gap-2">
           {[
             { id: "true-cost", label: "True Cost™", Icon: ChartBarIcon },
-            { id: "affordability", label: "Bond Affordability", Icon: TagIcon },
+            { id: "affordability", label: "Bond affordability", Icon: TagIcon },
             { id: "conveyancing", label: "Conveyancing", Icon: BuildingLibraryIcon },
-            { id: "amortization", label: "Extra Payments", Icon: SparklesIcon },
-            { id: "transfer-duty", label: "Transfer Duty", Icon: BuildingLibraryIcon },
+            { id: "amortization", label: "Extra payments", Icon: SparklesIcon },
+            { id: "transfer-duty", label: "Transfer duty", Icon: BuildingLibraryIcon },
           ].map((tab) => {
             const TabIcon = tab.Icon;
             return (
@@ -297,7 +279,7 @@ export default function CalculatorsView({
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
                 className={`flex items-center gap-2 rounded-2xl px-3.5 sm:px-4 py-2.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === tab.id
-                    ? "bg-slate-950 dark:bg-emerald-700 text-white shadow-md border border-emerald-400/40 dark:border-emerald-500/50 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+                    ? "bg-[var(--brand-teal-deep)] dark:bg-emerald-700 text-white shadow-md border border-emerald-400/40 dark:border-emerald-500/50 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
                     : "border border-white/70 dark:border-white/10 bg-white/45 dark:bg-surface-panel/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10"
                 }`}
               >
@@ -312,12 +294,12 @@ export default function CalculatorsView({
         {activeTab === "true-cost" && (
           <section className="grid gap-6 md:grid-cols-[1.1fr_0.9fr]">
             <div className="rounded-panel border border-white/80 bg-white/55 p-5 sm:p-6 shadow-sm backdrop-blur-xl space-y-4 text-xs dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-              <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">Purchase Assumptions</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">Purchase assumptions</h2>
 
               {/* Property Asking Price */}
               <div>
                 <div className="flex justify-between font-semibold mb-1">
-                  <label htmlFor={priceId}>Property Asking Price (ZAR)</label>
+                  <label htmlFor={priceId}>Asking price</label>
                   <span className="font-bold text-slate-900 text-sm dark:text-white">R {formatNumber(purchasePrice)}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -356,7 +338,7 @@ export default function CalculatorsView({
                       key={val}
                       type="button"
                       onClick={() => setPurchasePrice(val)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === val ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === val ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       R {(val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 2)}M
                     </button>
@@ -406,7 +388,7 @@ export default function CalculatorsView({
                       key={pct}
                       type="button"
                       onClick={() => setDepositPct(pct)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ depositPct === pct ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ depositPct === pct ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       {pct === 0 ? "0% (100% Bond)" : `${pct}%`}
                     </button>
@@ -417,7 +399,7 @@ export default function CalculatorsView({
               {/* Interest Rate */}
               <div>
                 <div className="flex justify-between font-semibold mb-1">
-                  <label htmlFor={rateId}>Interest Rate ({interestRate.toFixed(2)}%)</label>
+                  <label htmlFor={rateId}>Interest rate ({interestRate.toFixed(2)}%)</label>
                   <span className="text-slate-600 font-medium text-xs dark:text-slate-400">Prime rate: 11.75%</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -460,7 +442,7 @@ export default function CalculatorsView({
                       key={chip.label}
                       type="button"
                       onClick={() => setInterestRate(chip.val)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ Math.abs(interestRate - chip.val) < 0.01 ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ Math.abs(interestRate - chip.val) < 0.01 ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       {chip.label}
                     </button>
@@ -471,7 +453,7 @@ export default function CalculatorsView({
               {/* Levies & Rates */}
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div>
-                  <label htmlFor={levyId} className="font-semibold block mb-1">Body Corporate Levy</label>
+                  <label htmlFor={levyId} className="font-semibold block mb-1">Body corporate levy</label>
                   <input
                     id={levyId}
                     type="number"
@@ -483,7 +465,7 @@ export default function CalculatorsView({
                   />
                 </div>
                 <div>
-                  <label htmlFor={ratesId} className="font-semibold block mb-1">Municipal Rates & Taxes</label>
+                  <label htmlFor={ratesId} className="font-semibold block mb-1">Municipal rates and taxes</label>
                   <input
                     id={ratesId}
                     type="number"
@@ -498,7 +480,7 @@ export default function CalculatorsView({
 
               {/* Loan Tenure */}
               <div>
-                <span className="font-semibold block mb-1">Loan Duration</span>
+                <span className="font-semibold block mb-1">Loan duration</span>
                 <div className="grid grid-cols-4 gap-2">
                   {[15, 20, 25, 30].map((yr) => (
                     <button
@@ -507,7 +489,7 @@ export default function CalculatorsView({
                       onClick={() => setLoanYears(yr)}
                       className={`rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
                         loanYears === yr
-                          ? "bg-slate-950 text-white shadow-sm dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_14px_rgba(16,185,129,0.35)]"
+                          ? "bg-[var(--brand-teal-deep)] text-white shadow-sm dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_14px_rgba(16,185,129,0.35)]"
                           : "border border-slate-300 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40"
                       }`}
                     >
@@ -522,30 +504,30 @@ export default function CalculatorsView({
             <div className="rounded-panel border border-white/80 bg-white/70 p-5 sm:p-6 shadow-md backdrop-blur-xl flex flex-col justify-between dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
               <div>
                 <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                  Total Monthly Outlay
+                  Total monthly outlay
                 </span>
                 <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-emerald-800 dark:text-emerald-400 dark:drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                   R {formatNumber(totalMonthly)}
                 </p>
                 <p className="text-xs text-slate-600 mt-1 dark:text-slate-400">
-                  Includes bond installment, municipal taxes, and body corporate levies.
+                  Includes bond instalment, municipal taxes, and body corporate levies.
                 </p>
 
                 <div className="mt-6 space-y-2 border-t border-slate-200/80 dark:border-white/10 pt-4 text-xs text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between py-1">
-                    <span>Monthly Bond Installment:</span>
+                    <span>Monthly bond instalment:</span>
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(monthlyBond)}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span>Monthly Municipal Rates:</span>
+                    <span>Monthly municipal rates:</span>
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(rates)}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span>Monthly Levies:</span>
+                    <span>Monthly levies:</span>
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(levy)}</span>
                   </div>
                   <div className="flex justify-between py-2 border-t border-slate-200 dark:border-white/10 font-bold text-slate-900 dark:text-white">
-                    <span>Upfront SARS Transfer Duty:</span>
+                    <span>Transfer duty, paid once:</span>
                     <span className="text-emerald-800 dark:text-emerald-400">
                       {transferDuty === 0 ? `None (up to R ${formatNumber(TRANSFER_DUTY_THRESHOLD)})` : `R ${formatNumber(transferDuty)}`}
                     </span>
@@ -555,9 +537,9 @@ export default function CalculatorsView({
 
               <Link
                 href={`/search?type=House`}
-                className="mt-6 block w-full rounded-2xl bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_25px_rgba(16,185,129,0.35)] py-3 text-center text-xs font-bold text-white shadow-lg hover:bg-slate-800 transition-all cursor-pointer"
+                className="mt-6 block w-full rounded-full bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_25px_rgba(16,185,129,0.35)] py-3 text-center text-xs font-bold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer"
               >
-                Find Homes Within This Budget →
+                Find homes in this budget
               </Link>
             </div>
           </section>
@@ -567,12 +549,12 @@ export default function CalculatorsView({
         {activeTab === "affordability" && (
           <section className="grid gap-6 md:grid-cols-[1.1fr_0.9fr]">
             <div className="rounded-panel border border-white/80 bg-white/55 p-5 sm:p-6 shadow-sm backdrop-blur-xl space-y-4 text-xs dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-              <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">Income & Debt Profile</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">Income and debt profile</h2>
 
               {/* Combined Gross Monthly Income */}
               <div>
                 <div className="flex justify-between font-semibold mb-1">
-                  <label htmlFor={incomeId}>Combined Gross Monthly Income</label>
+                  <label htmlFor={incomeId}>Combined gross monthly income</label>
                   <span className="font-bold text-slate-900 text-sm dark:text-white">R {formatNumber(grossIncome)}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -611,7 +593,7 @@ export default function CalculatorsView({
                       key={val}
                       type="button"
                       onClick={() => setGrossIncome(val)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ grossIncome === val ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ grossIncome === val ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       R {(val / 1000).toFixed(0)}k
                     </button>
@@ -622,7 +604,7 @@ export default function CalculatorsView({
               {/* Monthly Living Expenses & Debt */}
               <div>
                 <div className="flex justify-between font-semibold mb-1">
-                  <label htmlFor={expenseId}>Total Monthly Living Expenses & Debt Repayments</label>
+                  <label htmlFor={expenseId}>Total monthly living expenses and debt repayments</label>
                   <span className="font-bold text-slate-900 text-sm dark:text-white">R {formatNumber(monthlyExpenses)}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -661,7 +643,7 @@ export default function CalculatorsView({
                       key={val}
                       type="button"
                       onClick={() => setMonthlyExpenses(val)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ monthlyExpenses === val ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ monthlyExpenses === val ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       R {(val / 1000).toFixed(0)}k
                     </button>
@@ -671,14 +653,14 @@ export default function CalculatorsView({
 
               <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white/70 p-4 text-xs text-slate-600 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
                 <InfoCircleIcon className="h-4 w-4 shrink-0 text-slate-600 mt-0.5 dark:text-slate-400" />
-                <span>Major South African commercial banks (Standard Bank, FNB, Nedbank, ABSA) evaluate bond applications against the 30% gross income installment ratio and National Credit Act (NCA) debt affordability limits.</span>
+                <span>Major South African commercial banks (Standard Bank, FNB, Nedbank, ABSA) evaluate bond applications against the 30% gross income instalment ratio and National Credit Act (NCA) debt affordability limits.</span>
               </div>
             </div>
 
             <div className="rounded-panel border border-white/80 bg-white/70 p-5 sm:p-6 shadow-md backdrop-blur-xl flex flex-col justify-between dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
               <div>
                 <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                  Estimated Qualified Purchase Price
+                  Estimated qualified purchase price
                 </span>
                 <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-emerald-800 dark:text-emerald-400 dark:drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                   R {formatNumber(maxPurchasePrice)}
@@ -689,15 +671,15 @@ export default function CalculatorsView({
 
                 <div className="mt-6 space-y-2 border-t border-slate-200/80 dark:border-white/10 pt-4 text-xs text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between py-1">
-                    <span>Maximum Monthly Installment:</span>
+                    <span>Maximum monthly instalment:</span>
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(maxMonthlyBond)}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span>Assumed Benchmark Rate:</span>
+                    <span>Assumed benchmark rate:</span>
                     <span className="font-bold text-slate-900 dark:text-white">{interestRate}% (Prime)</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span>Loan Duration:</span>
+                    <span>Loan duration:</span>
                     <span className="font-bold text-slate-900 dark:text-white">{loanYears} Years</span>
                   </div>
                 </div>
@@ -705,9 +687,9 @@ export default function CalculatorsView({
 
               <Link
                 href={`/search`}
-                className="mt-6 block w-full rounded-2xl bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_25px_rgba(16,185,129,0.35)] py-3 text-center text-xs font-bold text-white shadow-lg hover:bg-slate-800 transition-all cursor-pointer"
+                className="mt-6 block w-full rounded-full bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_25px_rgba(16,185,129,0.35)] py-3 text-center text-xs font-bold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer"
               >
-                Search Qualified Properties →
+                Find homes in this budget
               </Link>
             </div>
           </section>
@@ -780,7 +762,7 @@ export default function CalculatorsView({
                       key={p}
                       type="button"
                       onClick={() => setCustomTransferPrice(p)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ customTransferPrice === p ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ customTransferPrice === p ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       R {(p / 1000000).toFixed(p % 1000000 === 0 ? 0 : 1)}M
                     </button>
@@ -789,7 +771,7 @@ export default function CalculatorsView({
               </div>
 
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-300">
-                <span className="font-bold">Applicable Bracket Formula: </span>
+                <span className="font-bold">Applicable bracket formula: </span>
                 <span>{customDutyCalc.bracketDesc}</span>
               </div>
             </div>
@@ -806,8 +788,8 @@ export default function CalculatorsView({
                   <caption className="caption-bottom px-4 py-2 text-left text-xs text-slate-600 dark:text-slate-400">{TRANSFER_DUTY_TABLE_LABEL}.</caption>
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase font-bold text-slate-600 dark:border-white/10 dark:bg-surface-ink/90 dark:text-slate-300">
                     <tr>
-                      <th className="py-3 px-4">Property Value Range</th>
-                      <th className="py-3 px-4">Rate of Tax</th>
+                      <th className="py-3 px-4">Property value range</th>
+                      <th className="py-3 px-4">Rate of tax</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-white/10 text-slate-700 dark:text-slate-300">
@@ -837,7 +819,7 @@ export default function CalculatorsView({
                     Legal Practice Council (LSSA) Fee Guidelines
                   </span>
                   <h2 className="text-lg font-bold text-slate-950 mt-1 dark:text-white">
-                    Conveyancing & Bond Legal Cost Estimator
+                    Conveyancing and bond legal cost estimator
                   </h2>
                   <p className="text-slate-600 mt-0.5 dark:text-slate-400">
                     Calculates statutory conveyancer fees, bond registration fees, deeds office levies, and bank initiation costs.
@@ -892,7 +874,7 @@ export default function CalculatorsView({
                           setConveyPrice(val);
                           setConveyBond(Math.round(val * 0.9));
                         }}
-                        className={`pill-sm font-semibold transition-all cursor-pointer ${ conveyPrice === val ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                        className={`pill-sm font-semibold transition-all cursor-pointer ${ conveyPrice === val ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                       >
                         R {(val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 1)}M
                       </button>
@@ -939,9 +921,9 @@ export default function CalculatorsView({
                   {/* Quick Bond % Chips */}
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {[
-                      { label: "100% Bond", pct: 1.0 },
-                      { label: "90% Bond", pct: 0.9 },
-                      { label: "80% Bond", pct: 0.8 },
+                      { label: "100% bond", pct: 1.0 },
+                      { label: "90% bond", pct: 0.9 },
+                      { label: "80% bond", pct: 0.8 },
                       { label: "Cash (0%)", pct: 0 },
                     ].map((b) => {
                       const targetVal = Math.round(conveyPrice * b.pct);
@@ -950,7 +932,7 @@ export default function CalculatorsView({
                           key={b.label}
                           type="button"
                           onClick={() => setConveyBond(targetVal)}
-                          className={`pill-sm font-semibold transition-all cursor-pointer ${ conveyBond === targetVal ? "bg-slate-900 text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                          className={`pill-sm font-semibold transition-all cursor-pointer ${ conveyBond === targetVal ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                         >
                           {b.label}
                         </button>
@@ -962,7 +944,7 @@ export default function CalculatorsView({
                 <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
                   <InfoCircleIcon className="h-4 w-4 shrink-0 text-slate-600 mt-0.5 dark:text-slate-400" />
                   <span>
-                    In South Africa, you pay two independent sets of attorneys: the <strong>Transfer Attorney</strong> (appointed by seller, paid by buyer) and the <strong>Bond Attorney</strong> (appointed by bank, paid by buyer).
+                    In South Africa, you pay two independent sets of attorneys: the <strong>Transfer attorney</strong> (appointed by seller, paid by buyer) and the <strong>Bond attorney</strong> (appointed by bank, paid by buyer).
                   </span>
                 </div>
               </div>
@@ -971,7 +953,7 @@ export default function CalculatorsView({
               <div className="rounded-panel border border-white/80 bg-white/70 p-5 sm:p-6 shadow-md backdrop-blur-xl flex flex-col justify-between dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                    Total Upfront Cash Required
+                    Total upfront cash required
                   </span>
                   <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-emerald-800 dark:text-emerald-400 dark:drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                     R {formatNumber(conveyancingSchedule.totalCashUpfront)}
@@ -982,14 +964,14 @@ export default function CalculatorsView({
 
                   <div className="mt-6 space-y-3 border-t border-slate-200/80 dark:border-white/10 pt-4 text-xs">
                     <div className="flex justify-between font-bold text-slate-900 border-b border-slate-100 dark:border-white/10 pb-1 dark:text-white">
-                      <span>Buyer Cash Deposit:</span>
+                      <span>Buyer cash deposit:</span>
                       <span>R {formatNumber(conveyancingSchedule.depositAmount)}</span>
                     </div>
 
                     {/* Transfer Attorney Schedule */}
                     <div className="space-y-1 text-slate-600 dark:text-slate-300">
                       <div className="flex justify-between font-semibold text-slate-900 dark:text-white">
-                        <span>Transfer Costs (Conveyancer):</span>
+                        <span>Transfer costs (conveyancer):</span>
                         <span>R {formatNumber(conveyancingSchedule.totalTransferCosts)}</span>
                       </div>
                       <div className="flex justify-between pl-3 text-xs">
@@ -1016,7 +998,7 @@ export default function CalculatorsView({
                     {conveyBond > 0 && (
                       <div className="space-y-1 text-slate-600 border-t border-slate-100 dark:border-white/10 pt-2 dark:text-slate-300">
                         <div className="flex justify-between font-semibold text-slate-900 dark:text-white">
-                          <span>Bond Registration Costs:</span>
+                          <span>Bond registration costs:</span>
                           <span>R {formatNumber(conveyancingSchedule.totalBondCosts)}</span>
                         </div>
                         <div className="flex justify-between pl-3 text-xs">
@@ -1042,9 +1024,9 @@ export default function CalculatorsView({
 
                 <Link
                   href="/search"
-                  className="mt-6 block w-full rounded-2xl bg-slate-950 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_25px_rgba(16,185,129,0.35)] py-3 text-center text-xs font-bold text-white shadow-lg hover:bg-slate-800 transition-all cursor-pointer"
+                  className="mt-6 block w-full rounded-full bg-[var(--brand-teal-deep)] dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_25px_rgba(16,185,129,0.35)] py-3 text-center text-xs font-bold text-white shadow-lg hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer"
                 >
-                  Explore Properties in Budget →
+                  Find homes in this budget
                 </Link>
               </div>
             </div>
@@ -1059,10 +1041,10 @@ export default function CalculatorsView({
               <div className="rounded-panel border border-white/80 dark:border-white/10 bg-white/70 dark:bg-surface-panel/80 p-5 sm:p-6 shadow-md dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)] backdrop-blur-xl space-y-5 text-xs">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                    Wealth Accelerator Simulator
+                    Wealth accelerator simulator
                   </span>
                   <h2 className="text-lg font-bold text-slate-950 dark:text-white mt-1">
-                    Extra Monthly Bond Savings Calculator
+                    Extra monthly bond savings calculator
                   </h2>
                   <p className="text-slate-600 dark:text-slate-400 mt-0.5">
                     See how paying even a small additional amount into your South African home loan slashes compound interest and accelerates debt freedom.
@@ -1108,7 +1090,7 @@ export default function CalculatorsView({
                 {/* Interest Rate & Term */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor={amortRateId} className="block font-semibold mb-1">Interest Rate (% Prime)</label>
+                    <label htmlFor={amortRateId} className="block font-semibold mb-1">Interest rate (%)</label>
                     <input
                       id={amortRateId}
                       type="number"
@@ -1121,15 +1103,15 @@ export default function CalculatorsView({
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Original Loan Term</label>
+                    <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Original loan term</label>
                     <CustomSelect
                       value={amortYears}
                       onChange={(val) => setAmortYears(Number(val))}
                       options={[
-                        { value: 20, label: "20 Years (Standard)" },
-                        { value: 25, label: "25 Years" },
-                        { value: 30, label: "30 Years" },
-                        { value: 15, label: "15 Years" },
+                        { value: 20, label: "20 years (standard)" },
+                        { value: 25, label: "25 years" },
+                        { value: 30, label: "30 years" },
+                        { value: 15, label: "15 years" },
                       ]}
                       ariaLabel="Original loan term"
                     />
@@ -1192,7 +1174,7 @@ export default function CalculatorsView({
               <div className="rounded-panel border border-white/80 dark:border-white/10 bg-white/70 dark:bg-surface-panel/80 p-5 sm:p-6 shadow-md dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)] backdrop-blur-xl flex flex-col justify-between">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                    Compound Interest Saved
+                    Compound interest saved
                   </span>
                   <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-emerald-800 dark:text-emerald-400 dark:drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                     R {formatNumber(amortizationSchedule.interestSaved)}
@@ -1203,32 +1185,32 @@ export default function CalculatorsView({
 
                   <div className="mt-6 space-y-3 border-t border-slate-200/80 pt-4 text-xs dark:border-white/10">
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center justify-between font-bold text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-300">
-                      <span>Time Shaved Off Bond:</span>
+                      <span>Time shaved off bond:</span>
                       <span className="text-sm text-emerald-800 dark:text-emerald-400">
                         {amortizationSchedule.yearsSaved} Years Early ({amortizationSchedule.monthsSaved} mo)
                       </span>
                     </div>
 
                     <div className="flex justify-between py-1 border-b border-slate-100 dark:border-white/10">
-                      <span className="text-slate-600 dark:text-slate-300">Standard Monthly Repayment:</span>
+                      <span className="text-slate-600 dark:text-slate-300">Standard monthly repayment:</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         R {formatNumber(amortizationSchedule.standardMonthly)}
                       </span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-100 dark:border-white/10">
-                      <span className="text-slate-600 dark:text-slate-300">Accelerated Monthly Payment:</span>
+                      <span className="text-slate-600 dark:text-slate-300">Accelerated monthly payment:</span>
                       <span className="font-bold text-emerald-800 dark:text-emerald-400">
                         R {formatNumber(amortizationSchedule.acceleratedMonthly)}
                       </span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-100 dark:border-white/10">
-                      <span className="text-slate-600 dark:text-slate-300">New Loan Payoff Horizon:</span>
+                      <span className="text-slate-600 dark:text-slate-300">New loan payoff horizon:</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         {amortizationSchedule.newYears} Years (was {amortYears} yrs)
                       </span>
                     </div>
                     <div className="flex justify-between py-1 text-slate-600 dark:text-slate-300">
-                      <span>Original Total Interest:</span>
+                      <span>Original total interest:</span>
                       <span className="line-through text-slate-600 dark:text-slate-400">
                         R {formatNumber(amortizationSchedule.originalTotalInterest)}
                       </span>

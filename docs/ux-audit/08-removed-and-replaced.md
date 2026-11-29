@@ -523,3 +523,35 @@ Nothing visible changed.
 
 - **Replaced - "Loading search engine..." then a browser-side Firestore query** with results rendered on the server. The catalogue is cached for 5 minutes (like the home page), so a listing published, sold or removed can take up to 5 minutes to show or drop off /search.
 - **Kept**: filtering, sorting and view switching still happen in the browser; if the server can't load the catalogue the browser tries once more and shows the error as before.
+
+## Home hero: full-width photo (25 Nov, owner)
+
+- **Replaced - the frosted hero panel** (rounded glass card, no picture) with a full-width photo hero: our own 3D render of a coastal living room opening onto a pool and the sea. It runs under the floating header from `lg`, starts under the phone bar below `lg`, and has no caption or place name because it is not a listing.
+- **Added - the low fade**: the page colour rises from the bottom behind the headline and search and ends in solid page colour, plus a light band at the top for the header. Dark mode dims the photo.
+- **Removed - "Popular in SA" chips** (Johannesburg, Cape Town, Pretoria East, Solar & Inverter, Security Estate) under the search bar, at the owner's request. The same places are one search away; the filters panel keeps Solar and Security.
+- **Changed - Spotlight first slide** is no longer preloaded; the hero photo is now the page's largest paint.
+- **Unchanged**: headline (HeroHeadline), the search panel and its For Sale default, header and menus (checked: Sell, Tools and Profile menus and the filters dialog all open above the hero and take clicks).
+- **Not done**: live PageSpeed (after merge); the scroll-driven camera move (concept A) is parked.
+
+## UI consistency audit, every page and role (28-29 Nov, owner)
+
+- **Replaced - black primary buttons** (green in dark mode) with the brand teal in both, as pills; the dashboards' primary button too. Tooltips and map overlays stay dark.
+- **Replaced - the old mini header** (14px title, label above it, link back to the catalogue) on agents, AI search, collections, compare, saved, enquiries, privacy, insights and calculators with the shared PageHeading. Seller portal and Agency now use it as well.
+- **Removed - hub labels and claims** on the For Sale / To Rent pages ("National Property Hub", "Verified Metro Catalogue", "verified luxury rentals", "1-click digital tenancy applications"). Page <title>s unchanged (SEO).
+- **Replaced - eleven names for the catalogue** with "Browse homes", and six for opening a listing with "View home". Arrows and emoji removed from labels. Labels in sentence case. "e-mail" and "enquiry" spelled one way.
+- **Removed - home counts** (catalogue, landing pages, province cards, map, split map, AI search, agent cards) while the catalogue is new. Screen readers still hear the number on /search. Bring back when there are enough listings.
+- **Fixed - invented facts**: Compare printed "Solar + Inverter Ready" and five security stars for every home; listings without features were given "security estate"; rentals without a lease, deposit or furnishing were shown "12 Months", "1.5 Months", "Unfurnished"; an enquiry with no message was stored as "Requesting property prospectus".
+- **Replaced - the view switch** on /search with the shared ViewSwitch; "Quick filters" label removed.
+- **Not touched**: developer console; lines other branches already changed (plain-words, plain-words-2, site-footer, titles-404).
+- **Not done**: the move-in cost figures (R 1,500, R 750, 1.5x deposit, R 1,450) and /insights are still sample numbers; areas have no thousands separator ("15000 m²"); the Enquiries pages say no e-mail alerts are sent while /alerts offers them.
+
+## Listing facts and the phone pass on signed-in pages (29 Nov, owner's audit)
+
+- **Removed - the listing wizard's pre-filled answers**: a new listing started as a rental apartment with 3 beds, 2 baths, 2 garages, 850 m² of land, 380 m² of floor, a 12-month lease, "Unfurnished", Gauteng, and solar, a manned security estate and a garden ticked. Everything is empty now (For Sale is the starting side) and sending for review needs the city, province, type, bedrooms and bathrooms. Drafts still save without them.
+- **Fixed - "Floor area" showed the land size** on listing pages, Compare, cards and in the data for Google (which fell back to an invented 350 m²). Floor area and land size are separate, with thousands separators; a size that was not given is not shown, or says so.
+- **Fixed - the "Under Review" badge on live homes**: it was stored when a home was filed and nothing replaced it. No longer stored, and hidden where it already is. "Featured", "Pretoria", "2 garages" and a stock description are no longer filled in for a listing that lacks them.
+- **Replaced - rebuilt copies on the province and city pages** with the listings themselves (the copies dropped sold and example details and guessed sizes).
+- **Fixed - the wizard's draft notice** appeared for the form being typed, and its Discard deleted that form. It is read once, on arrival.
+- **Replaced - the dark quality panel** in the wizard (its heading was unreadable in light mode) with a light one in plain words; the score counts the suburb and city. Steps open at their top.
+- **Phones**: the agent bar says Dashboard and List (was Console and Mandate); the current tab scrolls into view; the enquiry stage is full width; amounts on the price snapshot no longer break after "R"; its median label stays inside the card.
+- **Not done**: stored listings were not changed. A listing filed before this may still carry the wizard's old answers.

@@ -120,11 +120,13 @@ export default function ListingDetail({
         </div>
       </div>
 
-      {/* Under offer ↔ back on the market (S1-8, lib/listing-status.ts). */}
-      <ListingMarketStatus listing={listing} onChanged={listings.reload} />
-
-      {/* Mark as sold / rented, or the recorded sale (lib/sales.ts). */}
-      <ListingSale listing={listing} onChanged={listings.reload} />
+      {/* Under offer ↔ back on the market (S1-8, lib/listing-status.ts), and
+          mark as sold / rented or the recorded sale (lib/sales.ts). As buttons
+          they share a row; as panels each takes the full width. */}
+      <div className="flex flex-wrap items-start gap-x-2 [&>section]:w-full">
+        <ListingMarketStatus listing={listing} onChanged={listings.reload} />
+        <ListingSale listing={listing} onChanged={listings.reload} />
+      </div>
 
       <div role="tablist" aria-label="Listing sections" className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--dash-line-2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (

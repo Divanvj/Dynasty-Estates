@@ -22,13 +22,16 @@ export function PriceStrip({
   const span = max - min || 1;
   // Keep dots off the very ends so they are not clipped.
   const at = (n: number) => `${4 + ((n - min) / span) * 92}%`;
+  // Near either end the label hangs inwards, so it stays inside the card.
+  const share = (median - min) / span;
+  const labelShift = share < 0.2 ? "-translate-x-[18%]" : share > 0.8 ? "-translate-x-[82%]" : "-translate-x-1/2";
   return (
     <figure className="m-0">
       <figcaption className="sr-only">{label}</figcaption>
       <div aria-hidden="true" className="relative h-24">
         {/* Median label above its marker. */}
         <span
-          className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--dash-accent-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--dash-accent-ink)]"
+          className={`absolute top-0 ${labelShift} whitespace-nowrap rounded-full bg-[var(--dash-accent-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--dash-accent-ink)]`}
           style={{ left: at(median) }}
         >
           Median {format(median)}
