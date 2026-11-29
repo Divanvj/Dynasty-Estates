@@ -52,7 +52,7 @@ const NAV: Record<UserRole, NavItem[]> = {
     ACCOUNT,
   ],
   Seller: [
-    { href: "/seller/portal", label: "Portal", icon: HomeIcon },
+    { href: "/seller/portal", label: "Dashboard", icon: HomeIcon },
     { href: "/seller/listings/new", label: "List", icon: BriefcaseIcon },
     { href: "/search", label: "Browse", icon: SearchIcon, match: ["/property", "/for-sale", "/to-rent"] },
     ACCOUNT,
