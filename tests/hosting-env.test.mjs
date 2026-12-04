@@ -10,9 +10,10 @@ import { adminCredentialSource, buildCommitSha, buildEnvName } from "../src/lib/
 // A key in the environment wins everywhere, so Vercel keeps working unchanged.
 assert.equal(adminCredentialSource({ FIREBASE_SERVICE_ACCOUNT: '{"type":"service_account"}' }), "inline");
 assert.equal(adminCredentialSource({ FIREBASE_SERVICE_ACCOUNT: "e30=", K_SERVICE: "dynasty-estates" }), "inline");
-// A key file is the local route.
-assert.equal(adminCredentialSource({ FIREBASE_SERVICE_ACCOUNT_PATH: "./key.json" }), "file");
-// Inline beats the file when both are set (same order as before).
+// A path to a key file is no longer read (audit item 2.12): on its own it is no
+// credential, and on App Hosting the backend's own account is used instead.
+assert.equal(adminCredentialSource({ FIREBASE_SERVICE_ACCOUNT_PATH: "./key.json" }), null);
+assert.equal(adminCredentialSource({ FIREBASE_SERVICE_ACCOUNT_PATH: "./key.json", K_SERVICE: "dynasty-estates" }), "google-cloud");
 assert.equal(adminCredentialSource({ FIREBASE_SERVICE_ACCOUNT: "e30=", FIREBASE_SERVICE_ACCOUNT_PATH: "./key.json" }), "inline");
 // App Hosting runs on Cloud Run, which sets K_SERVICE: no key needed, the
 // backend's own service account is used.

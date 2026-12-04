@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { applicationDefault, cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
@@ -15,10 +12,15 @@ import { adminCredentialSource } from "@/lib/hosting-env";
  * uses it must decide for itself who may call it — see console-auth.ts.
  *
  * Credentials, in order (adminCredentialSource in lib/hosting-env.ts):
- *   FIREBASE_SERVICE_ACCOUNT       the key JSON itself, raw or base64 (Vercel)
- *   FIREBASE_SERVICE_ACCOUNT_PATH  a path to the key file (local .env.local)
+ *   FIREBASE_SERVICE_ACCOUNT  the key JSON itself, raw or base64, wherever a key
+ *                             is needed (`node scripts/key-to-env.mjs <key.json>`
+ *                             prints the .env.local line)
  *   neither, on Firebase App Hosting: the backend's own service account
  *   (Application Default Credentials), so no key is stored anywhere
+ * A key *file* named by a path in the environment (FIREBASE_SERVICE_ACCOUNT_PATH)
+ * is no longer read: the bundler then packed the whole project folder into every
+ * server function, since it could not tell which file was meant (audit item
+ * 2.12). The scripts in scripts/ still take --key <file>.
  *
  * Nothing is thrown at import time. A deployment without a key still serves the
  * site; the console reports "not connected" instead of a 500 on every page.
@@ -30,15 +32,9 @@ type KeyFile = ServiceAccount & { project_id?: string; client_email?: string; pr
 
 function readServiceAccount(): KeyFile | null {
   const inline = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
-  if (inline) {
-    const json = inline.startsWith("{") ? inline : Buffer.from(inline, "base64").toString("utf8");
-    return JSON.parse(json) as KeyFile;
-  }
-  const file = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim();
-  if (file) {
-    return JSON.parse(readFileSync(path.resolve(process.cwd(), file), "utf8")) as KeyFile;
-  }
-  return null;
+  if (!inline) return null;
+  const json = inline.startsWith("{") ? inline : Buffer.from(inline, "base64").toString("utf8");
+  return JSON.parse(json) as KeyFile;
 }
 
 let cached: App | null | undefined;
@@ -60,8 +56,9 @@ export function adminApp(): App | null {
     }
     const key = source ? readServiceAccount() : null;
     if (!key) {
-      configError =
-        "No admin credentials. Set FIREBASE_SERVICE_ACCOUNT (the key JSON) or FIREBASE_SERVICE_ACCOUNT_PATH (a key file); on Firebase App Hosting the backend's own service account is used.";
+      configError = process.env.FIREBASE_SERVICE_ACCOUNT_PATH
+        ? "FIREBASE_SERVICE_ACCOUNT_PATH is no longer read. Put the key itself in FIREBASE_SERVICE_ACCOUNT (node scripts/key-to-env.mjs <key.json> prints the line)."
+        : "No admin credentials. Set FIREBASE_SERVICE_ACCOUNT (the key JSON, raw or base64); on Firebase App Hosting the backend's own service account is used.";
       cached = null;
       return null;
     }

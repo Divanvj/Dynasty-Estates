@@ -14,15 +14,15 @@ const set = (value: string | undefined): value is string => typeof value === "st
 
 /**
  * Where firebase-admin gets its credentials, in order:
- *   "inline"        FIREBASE_SERVICE_ACCOUNT, the key JSON (raw or base64) — Vercel
- *   "file"          FIREBASE_SERVICE_ACCOUNT_PATH, a key file — a developer's machine
+ *   "inline"        FIREBASE_SERVICE_ACCOUNT, the key JSON (raw or base64) — Vercel,
+ *                   a developer's .env.local
  *   "google-cloud"  no key, running on Cloud Run (K_SERVICE is set) — Firebase App
  *                   Hosting, which signs in as the backend's own service account
  *   null            none: the server has no admin access and says so
+ * FIREBASE_SERVICE_ACCOUNT_PATH (a key file) is no longer read (audit item 2.12).
  */
-export function adminCredentialSource(env: Env): "inline" | "file" | "google-cloud" | null {
+export function adminCredentialSource(env: Env): "inline" | "google-cloud" | null {
   if (set(env.FIREBASE_SERVICE_ACCOUNT)) return "inline";
-  if (set(env.FIREBASE_SERVICE_ACCOUNT_PATH)) return "file";
   if (set(env.K_SERVICE)) return "google-cloud";
   return null;
 }
