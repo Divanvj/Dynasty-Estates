@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { countOf } from "@/lib/formatters";
 import type { ReactNode } from "react";
 import { describeShow } from "@/lib/on-show";
 
@@ -54,10 +55,6 @@ export default function PropertyGridCard({
   overlayBadge,
   children,
 }: Props) {
-  // Both derived rather than passed. The six copies set them by hand to match
-  // the route they sat on, which meant a rental appearing in a sale grid would
-  // have been labelled "View Property Details". The listing itself knows.
-  const isRental = property.listingType === "rent";
   const Heading = headingLevel;
 
   return (
@@ -124,15 +121,15 @@ export default function PropertyGridCard({
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/10 pt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <div className="flex items-center gap-1">
             <BedIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-            <span>{property.beds} Beds</span>
+            <span>{countOf(property.beds, "bed")}</span>
           </div>
           <div className="flex items-center gap-1">
             <BathIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-            <span>{property.baths} Baths</span>
+            <span>{countOf(property.baths, "bath")}</span>
           </div>
           <div className="flex items-center gap-1">
             <CarIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-            <span>{property.parking} Garages</span>
+            <span>{countOf(property.parking, "garage")}</span>
           </div>
         </div>
 
@@ -149,10 +146,9 @@ export default function PropertyGridCard({
             Private Property puts a button on a feed tile. */}
         <span
           aria-hidden="true"
-          className="mt-4 hidden md:flex items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white shadow-sm group-hover:bg-slate-800 dark:bg-gradient-to-r dark:from-emerald-700 dark:to-emerald-800 dark:text-white dark:border dark:border-emerald-500/30 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:group-hover:from-emerald-800 dark:group-hover:to-emerald-900 transition-all"
+          className="mt-4 hidden md:flex items-center justify-center gap-1.5 rounded-full bg-[var(--brand-teal-deep)] px-4 py-2.5 text-xs font-bold text-white shadow-sm group-hover:bg-[var(--brand-teal-hover)] dark:bg-gradient-to-r dark:from-emerald-700 dark:to-emerald-800 dark:text-white dark:border dark:border-emerald-500/30 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:group-hover:from-emerald-800 dark:group-hover:to-emerald-900 transition-all"
         >
-          <span>{isRental ? "View Rental Details" : "View Property Details"}</span>
-          <span>→</span>
+          View home
         </span>
       </div>
     </article>

@@ -110,7 +110,9 @@ const ROLE_TO_PERSONA: Record<string, PersonaRole> = {
   agent: "Agent",
   agency_admin: "Admin",
   admin: "Admin",
-  moderator: "Admin",
+  // Its own persona since item 1.3: a moderator reviews listings and nothing
+  // else, so it must not be shown the admin screens the rules would refuse.
+  moderator: "Moderator",
   developer: "Developer",
 };
 
@@ -119,6 +121,7 @@ const ROLE_LANDING: Record<PersonaRole, string> = {
   Seller: "/seller/portal",
   Agent: "/agent/dashboard",
   Admin: "/admin",
+  Moderator: "/admin/moderation",
   Developer: "/console",
 };
 
@@ -179,7 +182,7 @@ export async function resolveAccount(
  */
 export async function switchTestRole(
   user: User,
-  role: "buyer" | "seller" | "agent" | "admin" | "developer",
+  role: "buyer" | "seller" | "agent" | "moderator" | "admin" | "developer",
 ): Promise<{ role: PersonaRole; landing: string }> {
   const token = await user.getIdToken();
   const response = await fetch("/api/console/test-role", {
@@ -442,15 +445,15 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
   const err = error as { code?: string; message?: string };
   switch (err.code) {
     case "auth/invalid-email":
-      return "Please enter a valid email address.";
+      return "Please enter a valid e-mail address.";
     case "auth/user-disabled":
       return "This account has been disabled. Please contact support.";
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-credential":
-      return "Incorrect email or password. Please try again.";
+      return "Incorrect e-mail or password. Please try again.";
     case "auth/email-already-in-use":
-      return "An account with this email already exists. Try signing in instead.";
+      return "An account with this e-mail already exists. Try signing in instead.";
     case "auth/weak-password":
       return "Password is too weak. Please use at least 6 characters with letters and numbers.";
     case "auth/popup-closed-by-user":

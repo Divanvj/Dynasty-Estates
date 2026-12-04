@@ -1,7 +1,15 @@
+// Server code only (audit item 3.2): importing this from a Client Component
+// fails the build, so nothing here (keys, Admin SDK) can reach the browser.
+import "server-only";
+
 import { FieldValue } from "firebase-admin/firestore";
 
 import { AdminUnavailableError, adminApp, adminAuth, adminDb } from "./firebase-admin";
 import {
+  bandAmount,
+  bandDays,
+  bandRatio,
+  countBand,
   DATE_PATTERN,
   median,
   MIN_SALES,
@@ -38,7 +46,10 @@ export async function saleCaller(request: Request): Promise<Caller> {
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new SaleError("Sign in first.", 401);
   try {
-    const decoded = await adminAuth().verifyIdToken(token);
+    // checkRevoked: a disabled account, a signed-out one, or an admin whose
+    // role was just removed loses these routes at once, not within the hour
+    // its ID token still claims the old role (audit finding S9).
+    const decoded = await adminAuth().verifyIdToken(token, true);
     return { uid: decoded.uid, admin: decoded.role === "admin", email: typeof decoded.email === "string" ? decoded.email : null };
   } catch (error) {
     if (error instanceof AdminUnavailableError) throw new SaleError("The server isn't connected right now. Try again in a moment.", 503);
@@ -189,7 +200,8 @@ const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
 /**
  * Area figures from recorded sales over the last SALES_MONTHS. `area` matches
  * the sale's suburb or city. Anyone may read these: prices that weren't agreed
- * to be shown only ever appear inside a median of MIN_SALES or more.
+ * to be shown only ever appear inside a median of MIN_SALES or more, rounded
+ * into bands, and the number of sales only as a band (audit item 2.10).
  */
 export async function salesSummary(filter: { kind: SaleKind; area?: string; type?: string; now?: number }): Promise<SalesSummary> {
   const now = filter.now ?? Date.now();
@@ -223,13 +235,14 @@ export async function salesSummary(filter: { kind: SaleKind; area?: string; type
 
   return {
     kind: filter.kind,
-    count: rows.length,
+    hasSales: rows.length > 0,
+    countBand: countBand(rows.length),
     figures: enough
       ? {
-          medianPrice: Math.round(median(rows.map((d) => Number(d.price)))!),
-          medianRatio: ratios.length >= MIN_SALES ? median(ratios) : null,
-          medianDays: days.length >= MIN_SALES ? Math.round(median(days)!) : null,
-          medianPerSqm: perSqm.length >= MIN_SALES ? Math.round(median(perSqm)!) : null,
+          medianPrice: bandAmount(median(rows.map((d) => Number(d.price)))!),
+          medianRatio: ratios.length >= MIN_SALES ? bandRatio(median(ratios)!) : null,
+          medianDays: days.length >= MIN_SALES ? bandDays(median(days)!) : null,
+          medianPerSqm: perSqm.length >= MIN_SALES ? bandAmount(median(perSqm)!) : null,
         }
       : null,
     publicSales,

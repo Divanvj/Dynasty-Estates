@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeftIcon, ShieldIcon, SunIcon } from "@/components/icons";
+import { PageHeading } from "@/components/dashboard-ui";
+import { ShieldIcon, SunIcon } from "@/components/icons";
 
 const marketMetrics = [
   { region: "Pretoria East (Waterkloof & Silver Lakes)", growth: "+7.8%", avgPrice: "R 5.2M", daysOnMarket: 38, driver: "High diplomatic & security estate demand with solar resilience" },
@@ -70,29 +71,9 @@ export default function InsightsPage() {
   const [selectedNode, setSelectedNode] = useState<string>("Sandton & Bryanston");
   const activeNodeData = deedsRecordsByNode[selectedNode] || deedsRecordsByNode["Sandton & Bryanston"];
   return (
-    <main className="min-h-screen bg-[var(--background)] px-3 py-4 text-slate-900 md:px-8 dark:text-white">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-5xl">
-        {/* Header */}
-        <div className="relative z-50 mb-6 flex items-center justify-between rounded-card border border-white/75 bg-white/45 px-3.5 sm:px-5 py-3 shadow-[0_12px_28px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-600 font-bold hidden sm:block dark:text-emerald-400">Market Intelligence</p>
-              <h1 className="text-xs sm:text-sm font-semibold tracking-wide text-slate-900 dark:text-white">
-                <span className="hidden sm:inline">South African PropTech </span>Market Pulse
-              </h1>
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-2 sm:gap-3">
-            <Link
-              href="/search"
-              className="pill gap-1.5 border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white transition-all dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40"
-            >
-              <ArrowLeftIcon className="h-3.5 w-3.5 sm:hidden" />
-              <span className="hidden sm:inline">← View Catalogue</span>
-              <span className="sm:hidden">Catalogue</span>
-            </Link>
-          </div>
-        </div>
+        <PageHeading title="Market insights" description="Prices, growth and time on the market in four metros." />
 
         {/*
           Every figure on this page is hardcoded in this file: the regional
@@ -132,23 +113,23 @@ export default function InsightsPage() {
 
         {/* Regional Market Matrix Table */}
         <section className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-sm backdrop-blur-xl mb-6 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <h3 className="text-lg font-bold text-slate-950 mb-4 dark:text-white">Metro Growth & Velocity Benchmarks</h3>
+          <h3 className="text-lg font-bold text-slate-950 mb-4 dark:text-white">Metro growth and velocity benchmarks</h3>
           <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 shadow-sm dark:bg-surface-ink/60 dark:border-white/10">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase font-bold text-slate-600 dark:border-white/10 dark:bg-surface-ink/90 dark:text-slate-300">
                 <tr>
-                  <th className="py-3 px-4">Market Node</th>
-                  <th className="py-3 px-4">12-Mo Growth</th>
-                  <th className="py-3 px-4">Avg Asking</th>
-                  <th className="py-3 px-4">Days on Market</th>
-                  <th className="py-3 px-4">Primary Value Catalyst</th>
+                  <th className="py-3 px-4">Market node</th>
+                  <th className="py-3 px-4">12-Mo growth</th>
+                  <th className="py-3 px-4">Avg asking</th>
+                  <th className="py-3 px-4">Days on market</th>
+                  <th className="py-3 px-4">Primary value catalyst</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-slate-700 dark:divide-white/5 dark:text-slate-300">
                 {marketMetrics.map((row) => (
                   <tr key={row.region} className="hover:bg-white/40 dark:hover:bg-surface-ink/60 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white">{row.region}</td>
-                    <td className="py-3.5 px-4 font-extrabold text-emerald-800 dark:text-emerald-400 dark:drop-shadow-[0_0_10px_rgba(16,185,129,0.3)]">{row.growth}</td>
+                    <td className="py-3.5 px-4 font-extrabold text-emerald-800 dark:text-emerald-400">{row.growth}</td>
                     <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-white">{row.avgPrice}</td>
                     <td className="py-3.5 px-4">{row.daysOnMarket} days</td>
                     <td className="py-3.5 px-4 text-slate-600 text-xs dark:text-slate-300">{row.driver}</td>
@@ -163,11 +144,11 @@ export default function InsightsPage() {
         <section className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-sm backdrop-blur-xl mb-6 dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <span className="rounded-full bg-slate-900 px-3 py-0.5 text-xs font-extrabold uppercase tracking-widest text-white dark:bg-emerald-950/70 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
+              <span className="rounded-full bg-[var(--brand-teal-deep)] px-3 py-0.5 text-xs font-extrabold uppercase tracking-widest text-white dark:bg-emerald-950/70 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
                 Sample data
               </span>
               <h3 className="text-lg font-bold text-slate-950 mt-1 dark:text-white">
-                Suburb Historical Sold Prices & Demographic Trends
+                Suburb historical sold prices and demographic trends
               </h3>
             </div>
             <span className="text-xs text-slate-600 font-medium dark:text-slate-400">
@@ -182,7 +163,7 @@ export default function InsightsPage() {
                 key={node}
                 type="button"
                 onClick={() => setSelectedNode(node)}
-                className={`pill-sm font-bold transition-all cursor-pointer ${ selectedNode === node ? "bg-slate-900 text-white shadow-sm dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                className={`pill-sm font-bold transition-all cursor-pointer ${ selectedNode === node ? "bg-[var(--brand-teal-deep)] text-white shadow-sm dark:bg-emerald-700 dark:text-white dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
               >
                 {node}
               </button>
@@ -193,16 +174,16 @@ export default function InsightsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
             <div className="rounded-2xl border border-white/80 bg-white/80 p-4 shadow-2xs dark:bg-surface-ink/70 dark:border-white/10 dark:shadow-inner">
               <span className="text-xs uppercase tracking-wider text-slate-600 font-bold dark:text-slate-400">
-                5-Year Capital Appreciation
+                5-Year capital appreciation
               </span>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-800 dark:text-emerald-400 dark:drop-shadow-[0_0_12px_rgba(16,185,129,0.3)]">
+              <p className="mt-1 text-2xl font-extrabold text-emerald-800 dark:text-emerald-400">
                 {activeNodeData.fiveYearAppreciation}
               </p>
               <p className="text-xs text-slate-600 mt-0.5 dark:text-slate-400">Compound value trajectory</p>
             </div>
             <div className="rounded-2xl border border-white/80 bg-white/80 p-4 shadow-2xs dark:bg-surface-ink/70 dark:border-white/10 dark:shadow-inner">
               <span className="text-xs uppercase tracking-wider text-slate-600 font-bold dark:text-slate-400">
-                Median Period of Ownership
+                Median period of ownership
               </span>
               <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
                 {activeNodeData.avgOwnershipYears}
@@ -211,7 +192,7 @@ export default function InsightsPage() {
             </div>
             <div className="rounded-2xl border border-white/80 bg-white/80 p-4 shadow-2xs dark:bg-surface-ink/70 dark:border-white/10 dark:shadow-inner">
               <span className="text-xs uppercase tracking-wider text-slate-600 font-bold dark:text-slate-400">
-                Buyer Age Demographic
+                Buyer age demographic
               </span>
               <div className="mt-2 flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-300">
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs dark:bg-surface-ink/80 dark:border dark:border-white/10 dark:text-slate-300">
@@ -240,10 +221,10 @@ export default function InsightsPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-white text-xs uppercase font-bold text-slate-600 dark:border-white/10 dark:bg-surface-ink/90 dark:text-slate-300">
                 <tr>
-                  <th className="py-2.5 px-4">Street & Complex</th>
-                  <th className="py-2.5 px-4">Property Type</th>
-                  <th className="py-2.5 px-4">Registered Price</th>
-                  <th className="py-2.5 px-4">Transfer Date</th>
+                  <th className="py-2.5 px-4">Street and complex</th>
+                  <th className="py-2.5 px-4">Property type</th>
+                  <th className="py-2.5 px-4">Registered price</th>
+                  <th className="py-2.5 px-4">Transfer date</th>
                   <th className="py-2.5 px-4">Rate / m²</th>
                 </tr>
               </thead>
@@ -254,7 +235,7 @@ export default function InsightsPage() {
                     <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{sale.type}</td>
                     <td className="py-3 px-4 font-extrabold text-slate-900 dark:text-white">{sale.price}</td>
                     <td className="py-3 px-4 text-slate-600 dark:text-slate-400">{sale.date}</td>
-                    <td className="py-3 px-4 text-emerald-800 font-bold dark:text-emerald-400 dark:drop-shadow-[0_0_8px_rgba(16,185,129,0.25)]">{sale.ratePerM2}</td>
+                    <td className="py-3 px-4 text-emerald-800 font-bold dark:text-emerald-400">{sale.ratePerM2}</td>
                   </tr>
                 ))}
               </tbody>
@@ -268,7 +249,7 @@ export default function InsightsPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 mb-3 dark:bg-amber-500/20 dark:text-amber-400 dark:border dark:border-amber-500/30">
               <SunIcon className="h-5 w-5" />
             </div>
-            <h4 className="text-sm font-bold text-slate-950 dark:text-white">The Solar Valuation Premium</h4>
+            <h4 className="text-sm font-bold text-slate-950 dark:text-white">The solar valuation premium</h4>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed dark:text-slate-300">
               Properties equipped with Tier-1 lithium-iron-phosphate (LiFePO4) storage and solar generation command an estimated R250,000 to R450,000 capital uplift over unequipped counterparts.
             </p>
@@ -276,7 +257,7 @@ export default function InsightsPage() {
               href="/search?q=solar"
               className="mt-3 inline-block text-xs font-bold text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
             >
-              Browse Solar-Ready Homes →
+              Homes with solar
             </Link>
           </div>
 
@@ -284,7 +265,7 @@ export default function InsightsPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-800 mb-3 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border dark:border-emerald-500/30">
               <ShieldIcon className="h-5 w-5" />
             </div>
-            <h4 className="text-sm font-bold text-slate-950 dark:text-white">Security Estate Demand Shift</h4>
+            <h4 className="text-sm font-bold text-slate-950 dark:text-white">Security estate demand shift</h4>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed dark:text-slate-300">
               Enclosed security villages and 24h manned estates in Waterkloof, Silver Lakes, and Bryanston maintain over 92% occupancy rates, sustaining robust rental yields between 8.4% and 9.1%.
             </p>
@@ -292,7 +273,7 @@ export default function InsightsPage() {
               href="/search?q=security"
               className="mt-3 inline-block text-xs font-bold text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
             >
-              Browse Security Estate Homes →
+              Homes in security estates
             </Link>
           </div>
         </div>

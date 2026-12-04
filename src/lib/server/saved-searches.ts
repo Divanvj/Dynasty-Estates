@@ -1,3 +1,9 @@
+// Server code only (audit item 3.2): importing this from a Client Component
+// fails the build, so nothing here (keys, Admin SDK) can reach the browser.
+import "server-only";
+
+import { isVerifiedRecipient } from "@/lib/notify-limits";
+
 import { adminAuth, adminDb } from "./firebase-admin";
 import { optOutLink, searchStopPageUrl } from "./email-prefs";
 import { sendMail, type MailResult } from "./mail";
@@ -198,8 +204,10 @@ export async function runSavedSearchAlerts(options: { onlyUid?: string; maxEmail
         continue;
       }
       const user = await adminAuth().getUser(uid).catch(() => null);
-      let result: MailResult = { status: "skipped", reason: "The account has no e-mail address or is disabled." };
-      if (user?.email && !user.disabled) {
+      let result: MailResult = { status: "skipped", reason: "The account has no confirmed e-mail address or is disabled." };
+      // Only to an address the person has confirmed (item 2.8), so an account
+      // opened with a stranger's address cannot e-mail the stranger nightly.
+      if (user?.email && !user.disabled && isVerifiedRecipient(user)) {
         const mail = savedSearchEmail({ searches: blocks, optOut: optOutLink(uid, "savedSearchAlerts") });
         result = await sendMail({
           kind: "saved_search",

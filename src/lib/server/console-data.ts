@@ -1,3 +1,7 @@
+// Server code only (audit item 3.2): importing this from a Client Component
+// fails the build, so nothing here (keys, Admin SDK) can reach the browser.
+import "server-only";
+
 import type { UserRecord } from "firebase-admin/auth";
 
 import { RETIRED_SAMPLE_LISTING_IDS } from "@/lib/property-data";
@@ -706,7 +710,8 @@ export async function runIntegrityScan(): Promise<{ ranAt: string; findings: Int
 
 // ---------------------------------------------------------------- users
 
-export const ASSIGNABLE_ROLES = ["buyer", "seller", "agent", "admin", "developer"] as const;
+// "moderator" reviews listings and reads the audit trail, nothing else (item 1.3).
+export const ASSIGNABLE_ROLES = ["buyer", "seller", "agent", "moderator", "admin", "developer"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 /**

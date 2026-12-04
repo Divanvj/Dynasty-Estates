@@ -212,7 +212,7 @@ export function EnquiryList({
                     </a>
                   ) : null}
                   {stages === "pipeline" ? (
-                    <div className="ml-auto flex items-center gap-2">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
                       {savingId === item.id ? (
                         <span role="status" className="text-xs text-slate-600 dark:text-slate-400">Saving…</span>
                       ) : null}
@@ -224,7 +224,7 @@ export function EnquiryList({
                         options={INQUIRY_STAGES.map((value) => ({ value, label: STAGE_LABEL[value] }))}
                         label="Stage"
                         align="right"
-                        className="w-44"
+                        className="w-full sm:w-44"
                       />
                     </div>
                   ) : (

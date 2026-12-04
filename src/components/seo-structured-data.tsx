@@ -2,6 +2,7 @@ import React from "react";
 import { featureLabel } from "@/lib/feature-labels";
 import { PropertyRecord } from "@/lib/property-data";
 import { SITE_URL } from "@/lib/site-url";
+import { jsonLd } from "@/lib/json-ld";
 
 interface SeoStructuredDataProps {
   property: PropertyRecord;
@@ -90,8 +91,8 @@ export default function SeoStructuredData({
       address: {
         "@type": "PostalAddress",
         streetAddress: property.location || "",
-        addressLocality: property.city || "Johannesburg",
-        addressRegion: property.province || "Gauteng",
+        addressLocality: property.city || undefined,
+        addressRegion: property.province || undefined,
         addressCountry: "ZA",
       },
     },
@@ -100,11 +101,16 @@ export default function SeoStructuredData({
       name: property.title,
       numberOfBedrooms: property.beds,
       numberOfBathroomsTotal: property.baths,
-      floorSize: {
-        "@type": "QuantitativeValue",
-        value: parseInt(property.area.replace(/[^0-9]/g, ""), 10) || 350,
-        unitCode: "MTK", // Square meters
-      },
+      // Only a stated floor size; this used to fall back to 350 m².
+      ...(/[0-9]/.test(property.area)
+        ? {
+            floorSize: {
+              "@type": "QuantitativeValue",
+              value: parseInt(property.area.replace(/[^0-9]/g, ""), 10),
+              unitCode: "MTK", // Square meters
+            },
+          }
+        : {}),
       amenityFeature: property.features.map((f) => ({
         "@type": "LocationFeatureSpecification",
         name: featureLabel(f),
@@ -117,11 +123,11 @@ export default function SeoStructuredData({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbsSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(realEstateListingSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(realEstateListingSchema) }}
       />
     </>
   );

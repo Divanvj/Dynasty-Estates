@@ -12,6 +12,7 @@
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint",
     "test:rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-dynasty-rules \"node tests/firestore-rules.test.mjs\"",
+    "test:storage-rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only storage --project demo-dynasty-rules \"node tests/storage-rules.test.mjs\"",
     "firebase:config": "npx --yes firebase-tools@15.37.0 apps:sdkconfig WEB --project dynasty-estates",
     "firebase:deploy:rules": "node scripts/firebase-deploy.mjs rules",
     "firebase:deploy:indexes": "node scripts/firebase-deploy.mjs indexes",
@@ -22,7 +23,7 @@
     "firebase-admin": "^14.4.0",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
-    "next": "16.3.4",
+    "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
@@ -34,7 +35,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.4",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

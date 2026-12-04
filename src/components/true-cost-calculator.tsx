@@ -11,15 +11,8 @@ import {
   XMarkIcon,
 } from "@/components/icons";
 import TenantApplicationModal from "@/components/tenant-application-modal";
+import { monthlyRepayment, TRANSFER_DUTY_THRESHOLD, transferDuty as dutyFor } from "@/lib/finance";
 import { formatNumber } from "@/lib/formatters";
-
-export function calculateSARSTransferDuty(price: number): number {
-  if (price <= 1100000) return 0;
-  if (price <= 1512500) return Math.round((price - 1100000) * 0.03);
-  if (price <= 2722500) return Math.round(25250 + (price - 1512500) * 0.08);
-  if (price <= 12100000) return Math.round(98250 + (price - 2722500) * 0.11);
-  return Math.round(1129775 + (price - 12100000) * 0.13);
-}
 
 export default function TrueCostCalculator({
   askingPriceZAR,
@@ -31,6 +24,7 @@ export default function TrueCostCalculator({
   furnishedStatus,
   propertyId,
   propertyTitle,
+  ownerId,
 }: {
   askingPriceZAR: number;
   monthlyLevy?: number;
@@ -42,6 +36,8 @@ export default function TrueCostCalculator({
   /** When given, "Apply to Lease" opens the real tenancy application for this listing. */
   propertyId?: string;
   propertyTitle?: string;
+  /** The listing's owner, who receives a tenancy application. */
+  ownerId?: string;
 }) {
   const [purchasePrice, setPurchasePrice] = useState<number>(askingPriceZAR);
   const [depositPercent, setDepositPercent] = useState<number>(10);
@@ -123,18 +119,10 @@ export default function TrueCostCalculator({
   } = useMemo(() => {
     const dep = Math.round((purchasePrice * depositPercent) / 100);
     const loan = Math.max(0, purchasePrice - dep);
-    const monthlyRate = interestRate / 100 / 12;
-    const numMonths = tenureYears * 12;
+    // One copy of the loan formula and the SARS table (src/lib/finance.ts, item 2.3).
+    const bond = monthlyRepayment(loan, interestRate, tenureYears);
 
-    let bond = 0;
-    if (loan > 0 && monthlyRate > 0) {
-      bond = Math.round(
-        (loan * (monthlyRate * Math.pow(1 + monthlyRate, numMonths))) /
-          (Math.pow(1 + monthlyRate, numMonths) - 1)
-      );
-    }
-
-    const duty = calculateSARSTransferDuty(purchasePrice);
+    const duty = dutyFor(purchasePrice);
     const legalConveyancing =
       purchasePrice > 0 ? Math.round(18000 + Math.min(purchasePrice, 10000000) * 0.0055) : 0;
     const legalBond =
@@ -193,7 +181,7 @@ export default function TrueCostCalculator({
               </span>
             </div>
             <h2 className="mt-0.5 text-lg sm:text-xl font-bold text-slate-950 dark:text-white">
-              Estimated Total Monthly Cost
+              Estimated monthly cost
             </h2>
           </div>
           <div className="text-left sm:text-right">
@@ -201,7 +189,7 @@ export default function TrueCostCalculator({
               R {formatNumber(totalMonthlyRentalCost)}
             </span>
             <span className="block text-xs text-slate-600 uppercase tracking-wider dark:text-slate-400">
-              Rent + Utilities / month
+              a month, with utilities
             </span>
           </div>
         </div>
@@ -210,7 +198,7 @@ export default function TrueCostCalculator({
         <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
           <div className="rounded-xl border border-white/80 bg-white/70 p-2 sm:p-2.5 shadow-sm dark:bg-surface-ink/60 dark:border-white/10 dark:shadow-none">
             <p className="text-xs uppercase tracking-wider text-slate-600 font-semibold dark:text-slate-400">
-              Monthly Rent
+              Monthly rent
             </p>
             <p className="mt-1 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
               R {formatNumber(monthlyRent)}
@@ -218,7 +206,7 @@ export default function TrueCostCalculator({
           </div>
           <div className="rounded-xl border border-white/80 bg-white/70 p-2 sm:p-2.5 shadow-sm dark:bg-surface-ink/60 dark:border-white/10 dark:shadow-none">
             <p className="text-xs uppercase tracking-wider text-slate-600 font-semibold dark:text-slate-400">
-              Est. Utilities
+              Est. utilities
             </p>
             <p className="mt-1 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
               R {formatNumber(utilities)}
@@ -278,16 +266,16 @@ export default function TrueCostCalculator({
           {/* Security Deposit Selection */}
           <div>
             <div className="flex items-center justify-between font-semibold mb-1.5">
-              <span>Security Deposit Term</span>
+              <span>Security deposit term</span>
               <span className="text-slate-950 font-bold text-xs dark:text-white">
                 {depositMultiple}x month (R {formatNumber(depositZAR)})
               </span>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {[
-                { label: "1 Month", value: 1 },
-                { label: "1.5 Months", value: 1.5 },
-                { label: "2 Months", value: 2 },
+                { label: "1 month", value: 1 },
+                { label: "1.5 months", value: 1.5 },
+                { label: "2 months", value: 2 },
               ].map((item) => (
                 <button
                   key={item.label}
@@ -295,7 +283,7 @@ export default function TrueCostCalculator({
                   onClick={() => setDepositMultiple(item.value)}
                   className={`rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
                     depositMultiple === item.value
-                      ? "bg-slate-950 text-white shadow-sm dark:bg-amber-600 dark:text-white dark:shadow-[0_0_12px_rgba(217,119,6,0.3)]"
+                      ? "bg-[var(--brand-teal-deep)] text-white shadow-sm dark:bg-emerald-700 dark:text-white"
                       : "border border-slate-200 bg-white/70 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
                   }`}
                 >
@@ -309,7 +297,7 @@ export default function TrueCostCalculator({
           <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/60 p-3.5 shadow-sm dark:border-white/10 dark:bg-surface-ink/60">
             <div className="flex items-center justify-between">
               <label htmlFor={utilitiesInputId} className="font-semibold text-slate-800 text-xs dark:text-slate-300">
-                Estimated Water & Electricity:
+                Estimated water and electricity:
               </label>
               <div className="flex items-center gap-1.5">
                 <button
@@ -340,7 +328,7 @@ export default function TrueCostCalculator({
                 className="h-4 w-4 rounded border-slate-300 text-slate-900 accent-slate-900 cursor-pointer dark:accent-amber-400"
               />
               <span className="text-xs text-slate-700 font-medium dark:text-slate-300">
-                Include Tenant Contents & Liability Insurance (+R 350/mo)
+                Include tenant contents and liability insurance (+R 350/mo)
               </span>
             </label>
           </div>
@@ -350,7 +338,7 @@ export default function TrueCostCalculator({
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs uppercase tracking-wider font-bold text-amber-900 dark:text-amber-400">
-                  Total Move-In Cash Required
+                  Total move-in cash required
                 </span>
                 <p className="text-lg font-extrabold text-amber-950 dark:text-amber-200">
                   R {formatNumber(totalMoveInCash)}
@@ -361,7 +349,7 @@ export default function TrueCostCalculator({
                 onClick={() => setShowUpfrontModal(true)}
                 className="rounded-xl border border-amber-600/30 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-50 transition-all cursor-pointer shadow-sm dark:bg-amber-900/40 dark:border-amber-500/30 dark:text-amber-200 dark:hover:bg-amber-900/60"
               >
-                Breakdown →
+                See breakdown
               </button>
             </div>
             <p className="mt-1 text-xs text-amber-800/80 dark:text-amber-300/70">
@@ -374,10 +362,10 @@ export default function TrueCostCalculator({
             <button
               type="button"
               onClick={() => setShowPreApprovalModal(true)}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-slate-950 py-3 text-xs font-bold text-white shadow-md hover:bg-slate-800 transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.25)]"
+              className="flex items-center justify-center gap-2 rounded-full bg-[var(--brand-teal-deep)] py-3 text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.25)]"
             >
               <SparklesIcon className="h-4 w-4 text-amber-400 dark:text-white" />
-              <span>Check Tenant Qualification & Affordability</span>
+              <span>Check tenant qualification and affordability</span>
             </button>
 
             <div className="flex items-center justify-between pt-1">
@@ -386,7 +374,7 @@ export default function TrueCostCalculator({
                 onClick={handleRentalReset}
                 className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer dark:text-slate-400 dark:hover:text-white"
               >
-                Reset to Listing Defaults
+                Reset to listing defaults
               </button>
               <Link
                 href="/calculators"
@@ -397,7 +385,7 @@ export default function TrueCostCalculator({
                     Financial Hub" here, "Detailed Affordability Hub" in the
                     modal below and "Calculators" everywhere else — three names
                     for one page, two of them inside this file. */}
-                <span>All Calculators</span>
+                <span>All calculators</span>
                 <ArrowRightIcon className="h-3 w-3" />
               </Link>
             </div>
@@ -411,10 +399,10 @@ export default function TrueCostCalculator({
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
                 <div>
                   <span className="text-xs uppercase font-bold tracking-widest text-amber-700 dark:text-amber-400">
-                    Tenant Move-In Requirements
+                    Tenant move-in requirements
                   </span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Upfront Cash Outlay
+                    Upfront cash outlay
                   </h3>
                 </div>
                 <button
@@ -439,11 +427,11 @@ export default function TrueCostCalculator({
                   <span className="font-bold text-amber-900 dark:text-amber-400">R {formatNumber(depositZAR)}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
-                  <span>Lease Agreement & Vetting Fee:</span>
+                  <span>Lease agreement and vetting fee:</span>
                   <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(leaseAdminFee)}</span>
                 </div>
                 <div className="flex justify-between py-2 border-t-2 border-slate-900 text-sm font-extrabold text-slate-950 dark:border-white/20 dark:text-white">
-                  <span>Total Due Prior to Key Handover:</span>
+                  <span>Total due prior to key handover:</span>
                   <span className="text-amber-900 dark:text-amber-400">R {formatNumber(totalMoveInCash)}</span>
                 </div>
               </div>
@@ -455,7 +443,7 @@ export default function TrueCostCalculator({
               <button
                 type="button"
                 onClick={() => setShowUpfrontModal(false)}
-                className="w-full rounded-2xl bg-slate-950 py-3 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="w-full rounded-full bg-[var(--brand-teal-deep)] py-3 text-xs font-bold text-white hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 Done
               </button>
@@ -474,10 +462,10 @@ export default function TrueCostCalculator({
                   </div>
                   <div>
                     <span className="text-xs uppercase font-bold tracking-widest text-amber-700 dark:text-amber-400">
-                      Tenant Vetting Guideline
+                      Tenant vetting guideline
                     </span>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                      Income Affordability
+                      Income affordability
                     </h3>
                   </div>
                 </div>
@@ -493,7 +481,7 @@ export default function TrueCostCalculator({
               <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
                 <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 dark:border-amber-500/25 dark:bg-amber-950/25">
                   <p className="text-xs uppercase font-bold text-amber-900 tracking-wider dark:text-amber-400">
-                    Recommended Monthly Gross Income (30% Rule)
+                    Recommended monthly gross income (30% rule)
                   </p>
                   <p className="mt-1 text-2xl font-extrabold text-amber-950 dark:text-amber-200">
                     R {formatNumber(recommendedGrossIncome)}
@@ -505,20 +493,20 @@ export default function TrueCostCalculator({
 
                 <div className="space-y-1.5 border-t border-slate-100 pt-2 text-xs dark:border-white/10">
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-600 dark:text-slate-400">Monthly Rent:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Monthly rent:</span>
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(monthlyRent)}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-600 dark:text-slate-400">Utilities Allowance:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Utilities allowance:</span>
                     <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(utilities)}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-600 dark:text-slate-400">Lease Term:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Lease term:</span>
                     <span className="font-bold text-slate-900 dark:text-white">{leaseTerm}</span>
                   </div>
                   {furnishedStatus && (
                     <div className="flex justify-between py-1">
-                      <span className="text-slate-600 dark:text-slate-400">Furnished Status:</span>
+                      <span className="text-slate-600 dark:text-slate-400">Furnished status:</span>
                       <span className="font-bold text-slate-900 dark:text-white">{furnishedStatus}</span>
                     </div>
                   )}
@@ -545,9 +533,9 @@ export default function TrueCostCalculator({
                       setShowPreApprovalModal(false);
                       setShowTenantApplication(true);
                     }}
-                    className="pill-lg flex-1 bg-slate-950 font-bold text-white hover:bg-slate-800 cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                    className="pill-lg flex-1 bg-[var(--brand-teal-deep)] font-bold text-white hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
                   >
-                    Apply to Lease
+                    Apply to lease
                   </button>
                 ) : null}
               </div>
@@ -561,6 +549,7 @@ export default function TrueCostCalculator({
             onClose={() => setShowTenantApplication(false)}
             propertyId={propertyId}
             propertyTitle={propertyTitle}
+            ownerId={ownerId}
             monthlyRentZAR={monthlyRent}
             depositZAR={depositZAR}
           />
@@ -580,7 +569,7 @@ export default function TrueCostCalculator({
             </span>
           </div>
           <h2 className="mt-0.5 text-lg sm:text-xl font-bold text-slate-950 dark:text-white">
-            Estimated Total Monthly Cost
+            Estimated monthly cost
           </h2>
         </div>
         <div className="text-left sm:text-right">
@@ -588,7 +577,7 @@ export default function TrueCostCalculator({
             R {formatNumber(totalMonthlyCost)}
           </span>
           <span className="block text-xs text-slate-600 uppercase tracking-wider dark:text-slate-400">
-            Total All-Inclusive / month
+            a month
           </span>
         </div>
       </div>
@@ -613,7 +602,7 @@ export default function TrueCostCalculator({
         </div>
         <div className="rounded-xl border border-white/80 bg-white/70 p-2 sm:p-2.5 shadow-sm dark:bg-surface-ink/60 dark:border-white/10 dark:shadow-none">
           <p className="text-xs uppercase tracking-wider text-slate-600 font-semibold dark:text-slate-400">
-            Rates & Taxes
+            Rates and taxes
           </p>
           <p className="mt-1 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
             R {formatNumber(rates)}
@@ -645,10 +634,10 @@ export default function TrueCostCalculator({
               "R" and "1,925,000" onto separate lines (owner's review, 20 Nov). */}
           <div className="flex items-center justify-between gap-3 font-semibold mb-1">
             <label htmlFor={priceId} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-              <span>Purchase / Offer Price</span>
+              <span>Purchase / offer price</span>
               {purchasePrice !== askingPriceZAR && (
                 <span className="whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 dark:border dark:border-amber-500/30">
-                  Custom Offer
+                  Custom offer
                 </span>
               )}
             </label>
@@ -694,23 +683,23 @@ export default function TrueCostCalculator({
             <button
               type="button"
               onClick={() => setPurchasePrice(Math.round(askingPriceZAR * 0.95))}
-              className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === Math.round(askingPriceZAR * 0.95) ? "bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
+              className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === Math.round(askingPriceZAR * 0.95) ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
             >
-              -5% Offer
+              -5% offer
             </button>
             <button
               type="button"
               onClick={() => setPurchasePrice(askingPriceZAR)}
-              className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === askingPriceZAR ? "bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
+              className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === askingPriceZAR ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
             >
               Asking Price (R {(askingPriceZAR / 1000000).toFixed(2)}M)
             </button>
             <button
               type="button"
               onClick={() => setPurchasePrice(Math.round(askingPriceZAR * 1.05))}
-              className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === Math.round(askingPriceZAR * 1.05) ? "bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
+              className={`pill-sm font-semibold transition-all cursor-pointer ${ purchasePrice === Math.round(askingPriceZAR * 1.05) ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
             >
-              +5% Compete
+              +5% compete
             </button>
           </div>
         </div>
@@ -765,7 +754,7 @@ export default function TrueCostCalculator({
                 key={pct}
                 type="button"
                 onClick={() => setDepositPercent(pct)}
-                className={`pill-sm font-semibold transition-all cursor-pointer ${ depositPercent === pct ? "bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
+                className={`pill-sm font-semibold transition-all cursor-pointer ${ depositPercent === pct ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
               >
                 {pct === 0 ? "0% (100% Bond)" : `${pct}%`}
               </button>
@@ -827,7 +816,7 @@ export default function TrueCostCalculator({
                 key={chip.label}
                 type="button"
                 onClick={() => setInterestRate(chip.value)}
-                className={`pill-sm font-semibold transition-all cursor-pointer ${ Math.abs(interestRate - chip.value) < 0.01 ? "bg-slate-900 text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
+                className={`pill-sm font-semibold transition-all cursor-pointer ${ Math.abs(interestRate - chip.value) < 0.01 ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white" }`}
               >
                 {chip.label}
               </button>
@@ -838,7 +827,7 @@ export default function TrueCostCalculator({
         {/* Loan Term Selection */}
         <div>
           <label id={tenureId} className="font-semibold block mb-1">
-            Loan Duration
+            Loan duration
           </label>
           <div className="grid grid-cols-4 gap-1.5">
             {[15, 20, 25, 30].map((years) => (
@@ -848,7 +837,7 @@ export default function TrueCostCalculator({
                 onClick={() => setTenureYears(years)}
                 className={`rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
                   tenureYears === years
-                    ? "bg-slate-950 text-white shadow-sm dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]"
+                    ? "bg-[var(--brand-teal-deep)] text-white shadow-sm dark:bg-emerald-700 dark:text-white dark:shadow-[0_0_12px_rgba(16,185,129,0.3)]"
                     : "border border-slate-200 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
                 }`}
               >
@@ -890,7 +879,7 @@ export default function TrueCostCalculator({
             onClick={() => setShowCustomSettings(!showCustomSettings)}
             className="flex w-full items-center justify-between py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 cursor-pointer dark:text-slate-300 dark:hover:text-white"
           >
-            <span>Custom Levies & Municipal Taxes</span>
+            <span>Custom levies and municipal taxes</span>
             <ChevronDownIcon
               className={`h-4 w-4 transition-transform duration-200 ${
                 showCustomSettings ? "rotate-180" : ""
@@ -902,7 +891,7 @@ export default function TrueCostCalculator({
             <div className="mt-2 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-white/70 p-3 dark:border-white/10 dark:bg-surface-ink/60">
               <div>
                 <label className="block text-xs uppercase tracking-wider font-bold text-slate-600 mb-1 dark:text-slate-400">
-                  Monthly Levy (HOA)
+                  Monthly levy (HOA)
                 </label>
                 <div className="relative">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-semibold text-slate-600 text-xs dark:text-slate-400">
@@ -920,7 +909,7 @@ export default function TrueCostCalculator({
               </div>
               <div>
                 <label className="block text-xs uppercase tracking-wider font-bold text-slate-600 mb-1 dark:text-slate-400">
-                  Municipal Rates
+                  Municipal rates
                 </label>
                 <div className="relative">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-semibold text-slate-600 text-xs dark:text-slate-400">
@@ -945,7 +934,7 @@ export default function TrueCostCalculator({
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs uppercase font-bold tracking-wider text-emerald-900 dark:text-emerald-400">
-                Upfront Cash Required
+                Upfront cash required
               </span>
               <p className="text-lg font-extrabold text-emerald-900 dark:text-emerald-200">
                 R {formatNumber(totalUpfrontCash)}
@@ -956,7 +945,7 @@ export default function TrueCostCalculator({
               onClick={() => setShowUpfrontModal(true)}
               className="rounded-xl border border-emerald-600/30 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-50 transition-all cursor-pointer shadow-sm dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/30 dark:shadow-[0_0_12px_rgba(16,185,129,0.2)]"
             >
-              Breakdown →
+              See breakdown
             </button>
           </div>
           <p className="mt-1 text-xs text-emerald-800/80 dark:text-emerald-300/70">
@@ -969,10 +958,10 @@ export default function TrueCostCalculator({
           <button
             type="button"
             onClick={() => setShowPreApprovalModal(true)}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-slate-950 py-3 text-xs font-bold text-white shadow-md hover:bg-slate-800 transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.25)]"
+            className="flex items-center justify-center gap-2 rounded-full bg-[var(--brand-teal-deep)] py-3 text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.25)]"
           >
             <SparklesIcon className="h-4 w-4 text-emerald-400 dark:text-white" />
-            <span>Check Bond Affordability</span>
+            <span>Check bond affordability</span>
           </button>
 
           <div className="flex items-center justify-between pt-1">
@@ -981,13 +970,13 @@ export default function TrueCostCalculator({
               onClick={handleReset}
               className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer dark:text-slate-400 dark:hover:text-white"
             >
-              Reset to Listing Defaults
+              Reset to listing defaults
             </button>
             <Link
               href="/calculators"
               className="no-print text-xs font-semibold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 dark:text-emerald-400 dark:hover:text-emerald-300"
             >
-              <span>All Calculators</span>
+              <span>All calculators</span>
               <ArrowRightIcon className="h-3 w-3" />
             </Link>
           </div>
@@ -1001,10 +990,10 @@ export default function TrueCostCalculator({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
               <div>
                 <span className="text-xs uppercase font-bold tracking-widest text-emerald-700 dark:text-emerald-400">
-                  Transaction Cash Outlay
+                  Transaction cash outlay
                 </span>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Upfront Purchasing Requirements
+                  Upfront purchasing requirements
                 </h3>
               </div>
               <button
@@ -1018,7 +1007,7 @@ export default function TrueCostCalculator({
 
             <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
-                <span>Purchase Price:</span>
+                <span>Purchase price:</span>
                 <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(purchasePrice)}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
@@ -1031,19 +1020,19 @@ export default function TrueCostCalculator({
                   <InfoCircleIcon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                 </div>
                 <span className="font-bold text-slate-900 dark:text-white">
-                  {transferDuty === 0 ? "EXEMPT (Under R1.1M)" : `R ${formatNumber(transferDuty)}`}
+                  {transferDuty === 0 ? `None (up to R ${formatNumber(TRANSFER_DUTY_THRESHOLD)})` : `R ${formatNumber(transferDuty)}`}
                 </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
-                <span>Conveyancing Attorney Fees (Est):</span>
+                <span>Conveyancing attorney fees (est):</span>
                 <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(conveyancingFee)}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
-                <span>Bond Registration Legal Fees (Est):</span>
+                <span>Bond registration legal fees (est):</span>
                 <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(bondRegFee)}</span>
               </div>
               <div className="flex justify-between py-2 border-t-2 border-slate-900 text-sm font-extrabold text-slate-950 dark:border-white/20 dark:text-white">
-                <span>Total Cash Needed Upfront:</span>
+                <span>Total cash needed upfront:</span>
                 <span className="text-emerald-800 dark:text-emerald-400">R {formatNumber(totalUpfrontCash)}</span>
               </div>
             </div>
@@ -1055,7 +1044,7 @@ export default function TrueCostCalculator({
             <button
               type="button"
               onClick={() => setShowUpfrontModal(false)}
-              className="w-full rounded-2xl bg-slate-950 py-3 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
+              className="w-full rounded-full bg-[var(--brand-teal-deep)] py-3 text-xs font-bold text-white hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
             >
               Done
             </button>
@@ -1074,10 +1063,10 @@ export default function TrueCostCalculator({
                 </div>
                 <div>
                   <span className="text-xs uppercase font-bold tracking-widest text-emerald-700 dark:text-emerald-400">
-                    Bond Qualification Check
+                    Bond qualification check
                   </span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Affordability Snapshot
+                    Affordability snapshot
                   </h3>
                 </div>
               </div>
@@ -1093,7 +1082,7 @@ export default function TrueCostCalculator({
             <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 dark:border-emerald-500/25 dark:bg-emerald-950/25">
                 <p className="text-xs uppercase font-bold text-emerald-900 tracking-wider dark:text-emerald-400">
-                  Required Monthly Gross Income (30% Rule)
+                  Required monthly gross income (30% rule)
                 </p>
                 <p className="mt-1 text-2xl font-extrabold text-emerald-900 dark:text-emerald-200">
                   R {formatNumber(Math.round(monthlyBond / 0.3))}
@@ -1105,15 +1094,15 @@ export default function TrueCostCalculator({
 
               <div className="space-y-1.5 border-t border-slate-100 pt-2 text-xs dark:border-white/10">
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-600 dark:text-slate-400">Loan Amount (Principal):</span>
+                  <span className="text-slate-600 dark:text-slate-400">Loan amount (principal):</span>
                   <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(principal)}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-600 dark:text-slate-400">Monthly Installment:</span>
+                  <span className="text-slate-600 dark:text-slate-400">Monthly instalment:</span>
                   <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(monthlyBond)}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-600 dark:text-slate-400">Benchmark Rate:</span>
+                  <span className="text-slate-600 dark:text-slate-400">Benchmark rate:</span>
                   <span className="font-bold text-slate-900 dark:text-white">{interestRate.toFixed(2)}% ({tenureYears} yrs)</span>
                 </div>
               </div>
@@ -1125,7 +1114,7 @@ export default function TrueCostCalculator({
                 onClick={() => setShowPreApprovalModal(false)}
                 className="pill-lg flex-1 border border-slate-300 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
               >
-                All Calculators
+                All calculators
               </Link>
               {/* Was "Request Pre-Approval": an alert claimed a partner bond
                   originator would be in touch, but no request was stored and
@@ -1134,7 +1123,7 @@ export default function TrueCostCalculator({
               <button
                 type="button"
                 onClick={() => setShowPreApprovalModal(false)}
-                className="pill-lg flex-1 bg-slate-950 font-bold text-white hover:bg-slate-800 cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                className="pill-lg flex-1 bg-[var(--brand-teal-deep)] font-bold text-white hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800"
               >
                 Done
               </button>

@@ -1,3 +1,9 @@
+// Server code only (audit item 3.2): importing this from a Client Component
+// fails the build, so nothing here (keys, Admin SDK) can reach the browser.
+import "server-only";
+
+import { isVerifiedRecipient } from "@/lib/notify-limits";
+
 import { adminAuth, adminDb } from "./firebase-admin";
 import { optOutLink, readEmailPrefs } from "./email-prefs";
 import { sendMail } from "./mail";
@@ -171,7 +177,8 @@ export async function runPriceDropAlerts(options: { maxEmails?: number } = {}): 
       const user = await adminAuth()
         .getUser(uid)
         .catch(() => null);
-      if (!user?.email || user.disabled) {
+      // Only to an address the person has confirmed (item 2.8).
+      if (!user?.email || user.disabled || !isVerifiedRecipient(user)) {
         run.skipped++;
         continue;
       }

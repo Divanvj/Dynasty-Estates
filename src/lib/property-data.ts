@@ -3,8 +3,8 @@ import { showDateLabel } from "./on-show";
 import { parseTourUrl } from "./virtual-tour";
 
 import { db, isFirebaseConfigured } from "./firebase";
-import { formatListingPrice } from "./formatters";
-import { ACTIVE_CATALOGUE_STATUSES, PUBLIC_LISTING_STATUSES } from "./types/domain";
+import { formatNumber, formatListingPrice } from "./formatters";
+import { PUBLIC_LISTING_STATUSES } from "./types/domain";
 export * from "./types/domain";
 
 export type PropertyType =
@@ -370,10 +370,19 @@ const publicStatuses: readonly string[] = PUBLIC_LISTING_STATUSES;
  * long time, so plenty of records carry a tag that is really a transaction
  * label. Guarding at the display layer means it stays fixed regardless of what
  * any individual record holds.
+ *
+ * Review and lifecycle states are never shown either: where a listing stands in
+ * review is its `status`, shown to its owner in their own portal, and a public
+ * card has nothing to say about it. New listings no longer store a tag, but
+ * older records still carry these.
  */
+const LIFECYCLE_TAGS: ReadonlySet<string> = new Set(["under review", "new listing", "submitted", "pending review", "needs changes", "draft"]);
+
 export function getDisplayTag(property: Pick<PropertyRecord, "tag" | "listingType">): string | null {
   const tag = property.tag?.trim();
-  if (!tag) return null;
+  // Lifecycle leftovers: the wizard stored these when a home was filed and
+  // nothing ever replaced them, so an approved home still said "Under Review".
+  if (!tag || LIFECYCLE_TAGS.has(tag.toLowerCase())) return null;
   const transactionLabel = property.listingType === "rent" ? "to rent" : "for sale";
   return tag.toLowerCase() === transactionLabel ? null : tag;
 }
@@ -410,7 +419,9 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
       const data = docSnap.data();
       const rawPrice = data.price ?? "0";
       const cleanNum = Number(String(rawPrice).replace(/[^0-9.]/g, "")) || 0;
-      const features = Array.isArray(data.features) ? data.features : ["security_estate"];
+      const features = Array.isArray(data.features) ? data.features : [];
+      const floor = Number(data.floorSizeSqm) || 0;
+      const erf = Number(data.erfSizeSqm) || 0;
 
       return {
         id: docSnap.id,
@@ -420,8 +431,8 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
         title: data.title ?? "Untitled property",
         location: data.location ?? "South Africa",
         suburb: data.suburb ?? "",
-        city: data.city ?? "Pretoria",
-        province: data.province ?? "Gauteng",
+        city: data.city ?? "",
+        province: data.province ?? "",
         price: formatListingPrice(data.price, data.listingType),
         numericPrice: cleanNum,
         type: (data.type as PropertyType) ?? "House",
@@ -431,12 +442,15 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
         furnishedStatus: data.furnishedStatus,
         beds: Number(data.beds ?? 0),
         baths: Number(data.baths ?? 0),
-        tag: data.tag ?? "Featured",
+        tag: data.tag ?? "",
         image: typeof data.image === "string" && data.image ? data.image : NO_PHOTO_IMAGE,
-        category: data.category ?? "Premium home",
-        description: data.description ?? "A beautiful property from Dynasty Estates.",
-        area: data.area ?? (data.erfSizeSqm ? `${data.erfSizeSqm} m²` : "Available on request"),
-        parking: Number(data.parking ?? 2),
+        category: data.category ?? "",
+        description: data.description ?? "",
+        // The floor. The wizard's stored `area` is the land (erf) size, which
+        // listing pages and Compare showed as "Floor area".
+        area: floor ? `${formatNumber(floor)} m²` : erf || !data.area ? "Size not given" : String(data.area),
+        erfSize: erf ? `${formatNumber(erf)} m²` : undefined,
+        parking: Number(data.parking ?? 0),
         rating: Number(data.rating ?? 4.8),
         status: data.status ?? "Published",
         sale:

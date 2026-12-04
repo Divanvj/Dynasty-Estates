@@ -10,12 +10,25 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
-| DESKTOP-1R37EBU | `DESKTOP-1R37EBU/photo-hero` | `app/page.tsx` hero section, new `components/home-hero-photo.tsx`, `public/hero/`, `home-spotlight.tsx` preload — full-width photo hero (not `.hh-*`) | 2026-11-25 |
+| LEADEPC346 | `LEADEPC346/go-live-plan`, then `LEADEPC346/app-hosting-ready` | Move to Firebase App Hosting + dynastyestates.co.za: `apphosting.yaml`, `firebase.json`, `vercel.json`, `next.config.ts`, `src/lib/server/firebase-admin.ts`, deploy docs (plan: `docs/superpowers/plans/2026-12-04-phase-0-3-execution-plan.md`) | 2026-12-04 |
+| LEADEPC346 | `LEADEPC346/rules-tests-2.14` (#25), `LEADEPC346/email-abuse-2.8` (#26) | `firestore.rules` (users, inquiries), `tests/firestore-rules.test.mjs`, `src/lib/server/notify.ts`, alert jobs, enquiry form limits | 2026-12-04 |
 
 ## Recently merged
 
 Leave a line here when you merge something the other agent should know about
 before they start, then delete it after a few days.
+
+- 2026-11-29 — `DESKTOP-1R37EBU/listing-truth` merged (owner). The listing wizard starts **empty**; `beds` / `baths` / `parking` may be stored as `null` (a draft, not answered). `PropertyRecord.area` is the **floor** size and `erfSize` the land size (`area` used to be the land). `tag` "Under Review" / "New listing" is no longer stored or shown. Province and city pages use `getRecordsByLocation()`. Agent phone bar: Dashboard, List. **plain-words** also edits `mobile-nav.tsx` and `admin/support/page.tsx` (wording only).
+- 2026-11-29 — `DESKTOP-1R37EBU/ui-audit` merged (owner). 61 files of small copy and control fixes. Use `<PageHeading>` for page titles (no label above it), brand teal for main buttons (no black), "Browse homes" / "View home", sentence case, `countOf(n, "bed")` for counts. **No visible home counts** until there are more listings (owner). Never fill in a missing listing detail with a default. **plain-words** will conflict in `property-split-map-view.tsx`; **plain-words-2** in `agents/page.tsx` and `agents/[slug]/page.tsx` (wording only).
+- 2026-11-28 — `DESKTOP-1R37EBU/header-glass` merged (owner). Desktop header keeps one frosted look (`site-header.tsx`; nav text in `site-navigation.tsx` is a step darker: **plain-words also edits that file**). Home listings: type pills replaced by a dropdown beside the view switch, level with the heading. New `<ViewSwitch>` (Grid/List/Map/Table); `CustomSelect` has an optional `active` (green) look.
+- 2026-11-28 — `DESKTOP-1R37EBU/intent-memory` merged (owner). The For Sale / To Rent choice follows the visitor for the tab (`lib/search-intent.ts`). `/search` without `?intent` opens on it, else **For Sale** (was To Rent). Link back to the catalogue with `<CatalogueLink fallback=…>`, not a bare `/search`; new switches call `rememberIntent()`.
+- 2026-11-26 — `DESKTOP-1R37EBU/hero-phone-smooth` merged (owner). Phones load all 36 hero frames (`public/hero/frames/p/`, 648 KB) and glide for 45 ms.
+- 2026-11-26 — `DESKTOP-1R37EBU/hero-glide` merged (owner). Hero scroll move glides to the scroll position and cross-fades between frames (`home-hero-scene.tsx`).
+- 2026-11-26 — `DESKTOP-1R37EBU/hero-speed` merged (owner). Hero photo preloaded per screen size from the head; phone scroll frames wait for the first touch/scroll or 3 s; frames decoded with `createImageBitmap`.
+- 2026-11-25 — `DESKTOP-1R37EBU/photo-hero` merged (owner). **Home hero** is a full-width photo (our Blender render) with a scroll-driven camera move:
+  `home-hero-photo.tsx` + `home-hero-scene.tsx` (canvas over the still; frames in `public/hero/frames/`; desktop hero held sticky via a `motion-safe:lg:h-[…]` on #discover in `app/page.tsx`).
+  **Desktop header is now sticky** (`site-header-reveal.tsx`): hides on scroll down, returns on a small scroll up. Page bars that pin to `top-0` on desktop will sit under it when shown.
+  Home listings default to **List** again (owner). "Popular in SA" chips under the hero search removed.
 
 - 2026-11-24 — `DESKTOP-1R37EBU/search-ssr` merged. **`src/app/search/page.tsx` is now a server page**; the old client page moved to
   `search/search-content.tsx` (default export `SearchContent`, prop `initialProperties`). Edit the search UI there. The catalogue is cached 5 minutes

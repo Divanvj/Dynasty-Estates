@@ -22,10 +22,13 @@ import {
   collection,
   connectFirestoreEmulator,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
   getFirestore,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -130,6 +133,10 @@ const principal = as("principal1", { role: "agent", email: "principal1@example.t
 const member = as("member1", { role: "agent", email: "member1@example.test" });
 const invitee = as("invitee1", { role: "agent", email: "invitee1@example.test" });
 const admin = as("admin1", { role: "admin", email: "admin1@example.test" });
+// Reviews listings and reads the audit trail; nothing else (item 1.3).
+const moderator = as("mod1", { role: "moderator", email: "mod1@example.test" });
+// agentA on a developer account, so it may start a listing (paid packages).
+const devAgent = as("agentA", { role: "agent", developer: true, email: "agenta@example.test" });
 // A role claim the app never issues: it must not count as anything.
 const fakeRole = as("faker1", { role: "superuser", email: "faker1@example.test" });
 
@@ -150,7 +157,10 @@ await seed("physical_properties/phys1", { ownerId: "seller1", bedrooms: 3 });
 await seed("users/buyer1", { displayName: "Buyer One" });
 await seed("users/buyer1/savedProperties/pub1", { propertyId: "pub1" });
 
-await seed("applications/app1", { applicantId: "buyer1", propertyId: "pub1", creditConsent: true, status: "submitted", idNumber: "test-only" });
+await seed("applications/app1", { applicantId: "buyer1", propertyId: "pub1", ownerId: "seller1", creditConsent: true, status: "submitted", idNumber: "test-only" });
+// On a member agent's listing, so the agency principal can read it.
+await seed("applications/appMember", { applicantId: "buyer1", propertyId: "memberPub", ownerId: "member1", creditConsent: true, status: "submitted", idNumber: "test-only" });
+await seed("applications/appWithdrawn", { applicantId: "buyer1", propertyId: "pub1", ownerId: "seller1", creditConsent: true, status: "withdrawn", idNumber: "test-only" });
 
 const enq = (ownerId, status, extra = {}) => ({ userId: "buyer1", userEmail: "buyer1@example.test", ownerId, propertyId: "pub1", status, notes: "Hello", ...extra });
 await seed("inquiries/sellerNew", enq("seller1", "new"));
@@ -191,7 +201,11 @@ await check("anyone reads a published listing", true, () => getDoc(doc(stranger,
 await check("signed-out visitor reads a draft", false, () => getDoc(doc(stranger, "properties/draft1")));
 await check("another seller reads someone's draft", false, () => getDoc(doc(seller2, "properties/draft1")));
 await check("owner reads their own draft", true, () => getDoc(doc(seller, "properties/draft1")));
-await check("agent reads a submitted listing (moderation)", true, () => getDoc(doc(agent, "properties/sub1")));
+await check("agent reads someone else's submitted listing", false, () => getDoc(doc(agent, "properties/sub1")));
+await check("moderator reads a submitted listing", true, () => getDoc(doc(moderator, "properties/sub1")));
+await check("admin reads a submitted listing", true, () => getDoc(doc(admin, "properties/sub1")));
+await check("moderator lists the review queue", true, () => getDocs(query(collection(moderator, "properties"), where("status", "==", "Submitted"))));
+await check("agent lists the review queue", false, () => getDocs(query(collection(agent, "properties"), where("status", "==", "Submitted"))));
 await check("made-up role reads a draft", false, () => getDoc(doc(fakeRole, "properties/draft1")));
 await check("catalogue query on Published", true, () => getDocs(query(collection(stranger, "properties"), where("status", "==", "Published"))));
 await check("signed-out query over every listing", false, () => getDocs(collection(stranger, "properties")));
@@ -199,6 +213,14 @@ await check("signed-out query over every listing", false, () => getDocs(collecti
 await check("seller files a listing for review", true, () => setDoc(doc(devSeller, "properties/new1"), { ownerId: "seller1", status: "Submitted", title: "New" }));
 await check("seller publishes their own listing directly", false, () => setDoc(doc(devSeller, "properties/new2"), { ownerId: "seller1", status: "Published", title: "Sneaky" }));
 await check("seller files a listing under someone else", false, () => setDoc(doc(devSeller, "properties/new3"), { ownerId: "seller2", status: "Submitted" }));
+// ---- item 1.5: no owner e-mail address on a listing
+// Filed before item 1.5, so it still carries the owner's e-mail address.
+await seed("properties/oldWithEmail", { ownerId: "seller1", status: "Draft", title: "Old listing", ownerEmail: "seller1@example.test" });
+await check("seller files a listing carrying their e-mail address", false, () => setDoc(doc(devSeller, "properties/newEmail"), { ownerId: "seller1", status: "Submitted", title: "New", ownerEmail: "seller1@example.test" }));
+await check("seller edits an old listing without touching its address", true, () => updateDoc(doc(seller, "properties/oldWithEmail"), { title: "Old listing, edited" }));
+await check("seller changes the address on an old listing", false, () => updateDoc(doc(seller, "properties/oldWithEmail"), { ownerEmail: "someone@example.test" }));
+await check("agent adds an address to a listing", false, () => updateDoc(doc(agent, "properties/pub1"), { ownerEmail: "seller1@example.test" }));
+await check("seller's edit removes the old address", true, () => updateDoc(doc(seller, "properties/oldWithEmail"), { ownerEmail: deleteField(), title: "Old listing" }));
 await check("buyer starts a listing without a paid package", false, () => setDoc(doc(buyer, "properties/paywall1"), { ownerId: "buyer1", status: "Submitted", agentId: "buyer1" }));
 await check("seller starts a listing without a paid package", false, () => setDoc(doc(seller, "properties/paywall2"), { ownerId: "seller1", status: "Submitted", agentId: "seller1" }));
 await check("agent starts a listing without a paid package", false, () => setDoc(doc(agent, "properties/paywall3"), { ownerId: "agentA", status: "Submitted" }));
@@ -209,7 +231,10 @@ await check("seller pauses their own listing", true, () => updateDoc(doc(seller,
 await check("seller hands their listing to another owner", false, () => updateDoc(doc(seller, "properties/draft1"), { ownerId: "seller2" }));
 await check("another seller edits someone's listing", false, () => updateDoc(doc(seller2, "properties/draft1"), { title: "Hijacked" }));
 await check("another seller deletes someone's listing", false, () => deleteDoc(doc(seller2, "properties/sub1")));
-await check("agent publishes a submitted listing", true, () => updateDoc(doc(agent, "properties/sub1"), { status: "Published" }));
+await check("agent publishes someone else's submitted listing", false, () => updateDoc(doc(agent, "properties/sub1"), { status: "Published" }));
+await check("moderator publishes from the browser (must use the server)", false, () => updateDoc(doc(moderator, "properties/sub1"), { status: "Published" }));
+await check("agent files a new listing straight into Published", false, () => setDoc(doc(devAgent, "properties/agentNew1"), { ownerId: "agentA", status: "Published", title: "Self-published" }));
+await check("agent files a new listing for review", true, () => setDoc(doc(devAgent, "properties/agentNew2"), { ownerId: "agentA", status: "Submitted", title: "For review" }));
 await check("made-up role publishes a listing", false, () => updateDoc(doc(fakeRole, "properties/draft1"), { status: "Published" }));
 await check("seller marks their own listing as a Dynasty example (example: true)", false, () => updateDoc(doc(seller, "properties/draft1"), { example: true }));
 await check("seller points their listing's contact at another agent (agentId)", false, () => updateDoc(doc(seller, "properties/draft1"), { agentId: "agentA" }));
@@ -218,12 +243,28 @@ await check("seller files a new listing as an example", false, () => setDoc(doc(
 await check("seller files a new listing with another agent as contact", false, () => setDoc(doc(devSeller, "properties/new6"), { ownerId: "seller1", status: "Submitted", agentId: "agentA" }));
 await check("seller files a listing with themselves as contact (what the app sends)", true, () => setDoc(doc(devSeller, "properties/new7"), { ownerId: "seller1", status: "Submitted", agentId: "seller1" }));
 await check("seller edits their listing's title and price", true, () => updateDoc(doc(seller, "properties/draft1"), { title: "Renamed", price: "R 2 000 000" }));
-await check("agent marks a listing as an example", true, () => updateDoc(doc(agent, "properties/agentPub"), { example: true }));
-await gap("any agent edits another agent's listing (price, title)", () => updateDoc(doc(agentB, "properties/agentPub"), { price: "R 1" }));
-await gap("any agent deletes another agent's listing", () => deleteDoc(doc(agentB, "properties/memberPub")));
+await check("agent marks their own listing as an example", false, () => updateDoc(doc(agent, "properties/agentPub"), { example: true }));
+await check("admin marks a listing as an example", true, () => updateDoc(doc(admin, "properties/agentPub"), { example: true }));
+await check("admin takes the example mark off again", true, () => updateDoc(doc(admin, "properties/agentPub"), { example: false }));
+await check("agent edits another agent's listing (price, title)", false, () => updateDoc(doc(agentB, "properties/agentPub"), { price: "R 1" }));
+await check("agent deletes another agent's listing", false, () => deleteDoc(doc(agentB, "properties/memberPub")));
+await check("agent edits their own live listing and keeps it live", true, () => updateDoc(doc(agent, "properties/agentPub"), { price: "R 2 000 000" }));
+await check("agent pauses their own live listing", true, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Paused" }));
+await check("agent puts their paused listing back live (needs review)", false, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Published" }));
+await check("agent hands their listing to another owner", false, () => updateDoc(doc(agent, "properties/agentPub"), { ownerId: "agentB" }));
+await check("principal reads a member's listing", true, () => getDoc(doc(principal, "properties/memberPub")));
+await check("principal edits a member's listing", true, () => updateDoc(doc(principal, "properties/memberPub"), { price: "R 3 000 000" }));
+await check("principal deletes a member's listing", false, () => deleteDoc(doc(principal, "properties/memberPub")));
+await check("other agent reads a member's paused listing", false, async () => {
+  await updateDoc(doc(member, "properties/memberPub"), { status: "Paused" });
+  await getDoc(doc(agentB, "properties/memberPub"));
+});
+await check("moderator edits a listing's price", false, () => updateDoc(doc(moderator, "properties/memberPub"), { price: "R 1" }));
 
 await check("anyone reads a physical property", true, () => getDoc(doc(stranger, "physical_properties/phys1")));
 await check("another seller edits someone's physical property", false, () => updateDoc(doc(seller2, "physical_properties/phys1"), { bedrooms: 9 }));
+await check("an agent edits someone's physical property", false, () => updateDoc(doc(agent, "physical_properties/phys1"), { bedrooms: 9 }));
+await check("an agent deletes someone's physical property", false, () => deleteDoc(doc(agent, "physical_properties/phys1")));
 await check("owner edits their physical property", true, () => updateDoc(doc(seller, "physical_properties/phys1"), { bedrooms: 4 }));
 
 // ================================================================= accounts
@@ -245,6 +286,21 @@ await check("application filed in someone else's name", false, () => setDoc(doc(
 await check("applicant reads their own application", true, () => getDoc(doc(buyer, "applications/app1")));
 await check("another buyer reads the application (ID data)", false, () => getDoc(doc(buyer2, "applications/app1")));
 await check("seller of a different home reads the application", false, () => getDoc(doc(seller2, "applications/app1")));
+await check("applicant files naming the listing's owner", true, () => setDoc(doc(buyer2, "applications/app6"), { applicantId: "buyer2", propertyId: "pub1", ownerId: "seller1", creditConsent: true, status: "submitted" }));
+await check("applicant files naming someone else as the owner", false, () => setDoc(doc(buyer2, "applications/app7"), { applicantId: "buyer2", propertyId: "pub1", ownerId: "seller2", creditConsent: true, status: "submitted" }));
+await check("listing owner reads an application on their home", true, () => getDoc(doc(seller, "applications/app1")));
+await check("listing owner lists the applications on their homes", true, () => getDocs(query(collection(seller, "applications"), where("ownerId", "==", "seller1"))));
+await check("another seller lists someone else's applications", false, () => getDocs(query(collection(seller2, "applications"), where("ownerId", "==", "seller1"))));
+await check("agency principal reads a member's application", true, () => getDoc(doc(principal, "applications/appMember")));
+await check("other agent reads a member's application", false, () => getDoc(doc(agentB, "applications/appMember")));
+await check("listing owner moves an application to checking", true, () => updateDoc(doc(seller, "applications/app1"), { status: "vetting", updatedAt: now() }));
+await check("listing owner edits the applicant's ID number", false, () => updateDoc(doc(seller, "applications/app1"), { idNumber: "changed", updatedAt: now() }));
+await check("listing owner sets a status that doesn't exist", false, () => updateDoc(doc(seller, "applications/app1"), { status: "shortlisted", updatedAt: now() }));
+await check("listing owner revives a withdrawn application", false, () => updateDoc(doc(seller, "applications/appWithdrawn"), { status: "approved", updatedAt: now() }));
+await check("seller of a different home changes the status", false, () => updateDoc(doc(seller2, "applications/app1"), { status: "declined", updatedAt: now() }));
+await check("applicant approves their own application", false, () => updateDoc(doc(buyer, "applications/app1"), { status: "approved", updatedAt: now() }));
+await check("applicant withdraws their application", true, () => updateDoc(doc(buyer, "applications/app1"), { status: "withdrawn", updatedAt: now() }));
+await check("applicant deletes their application", false, () => deleteDoc(doc(buyer, "applications/app1")));
 await check("applicant approves their own application", false, () => updateDoc(doc(buyer, "applications/app1"), { status: "approved" }));
 await check("admin deletes an application", false, () => deleteDoc(doc(admin, "applications/app1")));
 await check("an agent reads a tenant's application (ID data)", false, () => getDoc(doc(agentB, "applications/app1")));
@@ -261,6 +317,15 @@ await check("buyer files an enquiry already marked won", false, () => setDoc(doc
 await check("buyer files an enquiry assigned to an agent", false, () => setDoc(doc(buyer2, "inquiries/n6"), { userId: "buyer2", ownerId: "seller1", propertyId: "pub1", status: "new", assignedTo: "agentB" }));
 await check("buyer files an enquiry with a first reply", false, () => setDoc(doc(buyer2, "inquiries/n7"), { userId: "buyer2", ownerId: "seller1", propertyId: "pub1", status: "new", firstRespondedAt: now() }));
 await check("enquiry exactly as the app sends it", true, () => addDoc(collection(buyer2, "inquiries"), { userId: "buyer2", userEmail: "buyer2@example.test", propertyId: "pub1", propertyTitle: "Published home", ownerId: "seller1", contactName: "B", contactPhone: "", kind: "viewing", notes: "", status: "new", createdAt: now() }));
+// ---- item 2.8: enquiries carry only what the form sends, within limits
+const enqBase = { userId: "buyer2", userEmail: "buyer2@example.test", propertyId: "pub1", propertyTitle: "Published home", ownerId: "seller1", contactName: "B", contactPhone: "082", kind: "viewing", notes: "Hi", status: "new" };
+await check("enquiry with a field the form never sends", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, priority: "urgent" }));
+await check("enquiry of a kind the form never sends", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, kind: "newsletter" }));
+await check("enquiry message of exactly 2,000 characters", true, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, notes: "x".repeat(2000) }));
+await check("enquiry message over 2,000 characters", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, notes: "x".repeat(2001) }));
+await check("enquiry contact name over 120 characters", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, contactName: "x".repeat(121) }));
+await check("enquiry contact phone over 32 characters", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, contactPhone: "0".repeat(33) }));
+await check("enquiry from the agent directory (no listing owner, no e-mail on a phone account)", true, () => addDoc(collection(buyer2, "inquiries"), { userId: "buyer2", userEmail: null, propertyId: "agent:agentA", propertyTitle: "Message for Agent A (Agency)", contactName: "", contactPhone: "", kind: "message", notes: "Hello", status: "new", createdAt: now() }));
 
 await check("sender reads their own enquiry", true, () => getDoc(doc(buyer, "inquiries/sellerNew")));
 await check("listing owner reads the enquiry", true, () => getDoc(doc(seller, "inquiries/sellerNew")));
@@ -331,7 +396,7 @@ await check("owner files a fingerprint with their new listing (batch)", true, as
 await check("new listing as the app writes it: physical record + listing + fingerprint in one batch", true, async () => {
   const b = writeBatch(devSeller);
   b.set(doc(devSeller, "physical_properties/physNew"), { ownerId: "seller1", bedrooms: 3, bathrooms: 2, createdAt: now() });
-  b.set(doc(devSeller, "properties/withPhys"), { propertyId: "physNew", ownerId: "seller1", ownerEmail: "seller1@example.test", agentId: "seller1", status: "Submitted", title: "Batch", createdAt: now() });
+  b.set(doc(devSeller, "properties/withPhys"), { propertyId: "physNew", ownerId: "seller1", agentId: "seller1", status: "Submitted", title: "Batch", createdAt: now() });
   b.set(doc(devSeller, "photo_fingerprints/fp4"), { hash: "fedcba9876543212", bands: ["a", "b", "c", "d"], ownerId: "seller1", listingId: "withPhys", createdAt: now() });
   await b.commit();
 });
@@ -344,6 +409,8 @@ await check("a batch whose physical record names someone else writes nothing", f
 await check("…and the listing from that failed batch does not exist", false, () => getDoc(doc(admin, "properties/withPhysBad")).then((s) => { if (!s.exists()) throw Object.assign(new Error("missing"), { code: "permission-denied" }); }));
 await check("fingerprint filed against someone else's listing", false, () => setDoc(doc(seller2, "photo_fingerprints/fp3"), { hash: "fedcba9876543211", bands: ["a", "b", "c", "d"], ownerId: "seller2", listingId: "pub1", createdAt: now() }));
 await check("fingerprint edited after filing", false, () => updateDoc(doc(seller, "photo_fingerprints/fp1"), { hash: "0000000000000000" }));
+await check("an agent deletes someone's photo fingerprint", false, () => deleteDoc(doc(agent, "photo_fingerprints/fp1")));
+await check("owner deletes their own photo fingerprint", true, () => deleteDoc(doc(seller, "photo_fingerprints/fp1")));
 
 await check("owner reads their collection", true, () => getDoc(doc(buyer, "collections/col1")));
 await check("someone else reads the collection", false, () => getDoc(doc(buyer2, "collections/col1")));
@@ -360,10 +427,111 @@ await check("owner reads their listing stats", true, () => getDoc(doc(seller, "l
 await check("owner inflates their own view count", false, () => updateDoc(doc(seller, "listing_stats/pub1_20261119"), { views: 9999 }));
 await check("someone else reads the listing stats", false, () => getDoc(doc(seller2, "listing_stats/pub1_20261119")));
 
-await check("agent files an audit entry as themselves", true, () => addDoc(collection(agent, "audit_logs"), { actorId: "agentA", actorEmail: "agenta@example.test", action: "approve", resource: "sub1" }));
+await check("moderator reads the audit trail", true, () => getDoc(doc(moderator, "audit_logs/log1")));
+await check("admin reads the audit trail", true, () => getDoc(doc(admin, "audit_logs/log1")));
+await check("agent reads the audit trail", false, () => getDoc(doc(agent, "audit_logs/log1")));
+await check("admin files an audit entry from the browser (server only)", false, () => addDoc(collection(admin, "audit_logs"), { actorId: "admin1", actorEmail: "admin1@example.test", action: "approve", resource: "sub1", details: "", createdAt: now() }));
+await check("agent files an audit entry as themselves", false, () => addDoc(collection(agent, "audit_logs"), { actorId: "agentA", actorEmail: "agenta@example.test", action: "approve", resource: "sub1" }));
 await check("audit entry filed in someone else's name", false, () => addDoc(collection(agent, "audit_logs"), { actorId: "agentB", actorEmail: "x", action: "approve", resource: "sub1" }));
 await check("audit entry edited", false, () => updateDoc(doc(admin, "audit_logs/log1"), { action: "reject" }));
 await check("seller reads the audit trail", false, () => getDoc(doc(seller, "audit_logs/log1")));
+
+// ================================================================= item 2.14: account docs, deletes, the app's list queries
+//
+// users/{uid}.role and .isVerified are display mirrors of what the server
+// decides (the role claim; a verified practitioner). The app falls back to the
+// profile's role when a token has no role claim (lib/auth.ts resolveAccount),
+// so a person must not be able to write either to something they choose.
+
+const iso = () => new Date().toISOString();
+const newbie = as("newbie1", { email: "newbie1@example.test" });
+const newbie2 = as("newbie2", { email: "newbie2@example.test" });
+const phoneUser = as("phone1", { phone_number: "+27821234567" });
+await seed("users/agentA", { uid: "agentA", email: "agenta@example.test", displayName: "Agent A", role: "agent", isVerified: true, createdAt: new Date("2026-11-01T00:00:00Z") });
+
+await check("new account files its profile as a buyer (sign-up)", true, () => setDoc(doc(newbie, "users/newbie1"), { uid: "newbie1", email: "newbie1@example.test", displayName: "New Person", role: "buyer", isVerified: false, createdAt: iso() }, { merge: true }));
+await check("new account files its profile as an admin", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", email: "newbie2@example.test", displayName: "N", role: "admin", isVerified: false, createdAt: iso() }));
+await check("new account files its profile as an agent", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", role: "agent" }));
+await check("new account marks itself verified", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", role: "buyer", isVerified: true }));
+await check("profile with a field the app never writes", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", credits: 1000 }));
+await check("profile filed with someone else's e-mail address", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", email: "admin1@example.test" }));
+await check("profile filed under another account's uid", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "buyer1" }));
+await check("display name over 120 characters", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", displayName: "x".repeat(121) }));
+await check("first sign-in with no profile yet records the time", true, () => setDoc(doc(newbie2, "users/newbie2"), { lastSignInAt: iso() }, { merge: true }));
+await check("phone sign-in files its profile", true, () => setDoc(doc(phoneUser, "users/phone1"), { uid: "phone1", phone: "+27821234567", email: null, displayName: "+27821234567", role: "buyer", lastSignInAt: iso(), createdAt: iso(), isVerified: false }, { merge: true }));
+await check("phone number over 32 characters", false, () => updateDoc(doc(phoneUser, "users/phone1"), { phone: "+27".padEnd(40, "1") }));
+
+await check("sign-in records the time on an existing profile", true, () => setDoc(doc(buyer, "users/buyer1"), { lastSignInAt: iso() }, { merge: true }));
+await check("sign-in on a profile the server wrote (timestamp createdAt)", true, () => setDoc(doc(agent, "users/agentA"), { lastSignInAt: iso() }, { merge: true }));
+await check("Google sign-in rewrites the role and verified flag the server set", true, () => setDoc(doc(agent, "users/agentA"), { uid: "agentA", email: "agenta@example.test", displayName: "Agent A", role: "agent", isVerified: true, lastSignInAt: iso() }, { merge: true }));
+await check("buyer promotes their own profile to admin", false, () => updateDoc(doc(buyer, "users/buyer1"), { role: "admin" }));
+await check("agent changes their own profile role to admin", false, () => updateDoc(doc(agent, "users/agentA"), { role: "admin" }));
+await check("buyer marks their own profile verified", false, () => updateDoc(doc(buyer, "users/buyer1"), { isVerified: true }));
+await check("buyer adds a field the app never writes", false, () => updateDoc(doc(buyer, "users/buyer1"), { plan: "premium" }));
+await check("profile with no role gets the default buyer role at sign-in", true, () => setDoc(doc(buyer, "users/buyer1"), { role: "buyer" }, { merge: true }));
+await check("buyer changes their display name", true, () => updateDoc(doc(buyer, "users/buyer1"), { displayName: "Buyer Renamed", updatedAt: iso() }));
+
+// ---- deletes: who may remove what
+await seed("properties/draftDel", { ownerId: "seller1", status: "Draft", title: "To delete" });
+await seed("properties/adminDel", { ownerId: "seller2", status: "Published", title: "Admin removes" });
+await seed("physical_properties/physDel", { ownerId: "seller1", bedrooms: 2 });
+await seed("collections/colDel", { ownerId: "buyer1", title: "Old list", propertyIds: [], members: [], votes: {}, comments: [] });
+await seed("inquiries/enqDel", enq("seller1", "new"));
+await seed("agency_invites/principal1_decline@example.test", { principalUid: "principal1", agencyName: "Principal Realty", email: "decline@example.test", invitedAt: new Date() });
+await seed("agency_members/principal1_leaver1", { principalUid: "principal1", memberUid: "leaver1", name: "Leaver", email: "leaver1@example.test", joinedAt: new Date() });
+const decliner = as("decliner1", { role: "agent", email: "decline@example.test" });
+const leaver = as("leaver1", { role: "agent", email: "leaver1@example.test" });
+
+await check("signed-out visitor deletes a listing", false, () => deleteDoc(doc(stranger, "properties/pub1")));
+await check("owner deletes their own draft listing", true, () => deleteDoc(doc(seller, "properties/draftDel")));
+await check("admin deletes a listing", true, () => deleteDoc(doc(admin, "properties/adminDel")));
+await check("owner deletes their own physical property", true, () => deleteDoc(doc(seller, "physical_properties/physDel")));
+await check("someone else deletes a collection", false, () => deleteDoc(doc(buyer2, "collections/colDel")));
+await check("owner deletes their own collection", true, () => deleteDoc(doc(buyer, "collections/colDel")));
+await check("listing owner deletes an enquiry", false, () => deleteDoc(doc(seller, "inquiries/enqDel")));
+await check("admin deletes an enquiry", true, () => deleteDoc(doc(admin, "inquiries/enqDel")));
+await check("another agent deletes someone's invitation", false, () => deleteDoc(doc(agentB, "agency_invites/principal1_decline@example.test")));
+await check("invited agent declines (deletes) their invitation", true, () => deleteDoc(doc(decliner, "agency_invites/principal1_decline@example.test")));
+await check("another agent removes someone from an agency", false, () => deleteDoc(doc(agentB, "agency_members/principal1_leaver1")));
+await check("member leaves their agency", true, () => deleteDoc(doc(leaver, "agency_members/principal1_leaver1")));
+await check("sender deletes their support request", false, () => deleteDoc(doc(buyer, "support_requests/sr1")));
+await check("person removes one of their saved homes", true, () => deleteDoc(doc(buyer, "users/buyer1/savedProperties/pub1")));
+
+// ---- the list queries the app runs, as the role that runs them (and one
+// that must not). A list is refused unless the query itself guarantees every
+// result is readable, so these catch a rules change that breaks a page.
+const ACTIVE = ["Published", "Under offer", "Sold", "Rented"];
+await check("catalogue: public statuses (property-data)", true, () => getDocs(query(collection(stranger, "properties"), where("status", "in", ACTIVE))));
+await check("seller portal: own listings (seller-listings)", true, () => getDocs(query(collection(seller, "properties"), where("ownerId", "==", "seller1"))));
+await check("another seller lists someone's listings, drafts included", false, () => getDocs(query(collection(seller2, "properties"), where("ownerId", "==", "seller1"))));
+await check("moderation queue, newest first (moderation)", true, () => getDocs(query(collection(moderator, "properties"), where("status", "==", "Submitted"), orderBy("createdAt", "desc"), limit(50))));
+await check("admin overview: active listings (admin-overview)", true, () => getDocs(query(collection(admin, "properties"), where("status", "in", ACTIVE))));
+await check("admin overview: recent enquiries (admin-overview)", true, () => getDocs(query(collection(admin, "inquiries"), where("createdAt", ">=", past))));
+await check("agent runs the admin's recent-enquiries query", false, () => getDocs(query(collection(agent, "inquiries"), where("createdAt", ">=", past))));
+await check("owner's enquiry inbox (seller-inquiries)", true, () => getDocs(query(collection(seller, "inquiries"), where("ownerId", "==", "seller1"))));
+await check("enquiries assigned to me (seller-inquiries)", true, () => getDocs(query(collection(member, "inquiries"), where("assignedTo", "==", "member1"))));
+await check("my sent enquiries (user-inquiries)", true, () => getDocs(query(collection(buyer, "inquiries"), where("userId", "==", "buyer1"))));
+await check("someone else's sent enquiries", false, () => getDocs(query(collection(buyer2, "inquiries"), where("userId", "==", "buyer1"))));
+await check("my applications, newest first (tenant-applications)", true, () => getDocs(query(collection(buyer, "applications"), where("applicantId", "==", "buyer1"), orderBy("createdAt", "desc"))));
+await check("someone else's applications by applicant", false, () => getDocs(query(collection(buyer2, "applications"), where("applicantId", "==", "buyer1"))));
+await check("my collections (collections)", true, () => getDocs(query(collection(buyer, "collections"), where("ownerId", "==", "buyer1"))));
+await check("someone else's collections", false, () => getDocs(query(collection(buyer2, "collections"), where("ownerId", "==", "buyer1"))));
+await check("my listing stats since a day (listing-stats-client)", true, () => getDocs(query(collection(seller, "listing_stats"), where("ownerId", "==", "seller1"), where("date", ">=", "2026-11-01"))));
+await check("one listing's stats (listing-stats-client)", true, () => getDocs(query(collection(seller, "listing_stats"), where("ownerId", "==", "seller1"), where("listingId", "==", "pub1"), where("date", ">=", "2026-11-01"))));
+await check("someone else's listing stats", false, () => getDocs(query(collection(seller2, "listing_stats"), where("ownerId", "==", "seller1"))));
+await check("a listing's photo fingerprints (seller-listings)", true, () => getDocs(query(collection(seller, "photo_fingerprints"), where("listingId", "==", "pub1"))));
+await check("duplicate-photo lookup (photo-intake)", true, () => getDocs(query(collection(seller, "photo_fingerprints"), where("bands", "array-contains-any", ["a", "z"]), limit(50))));
+await check("signed-out duplicate-photo lookup", false, () => getDocs(query(collection(stranger, "photo_fingerprints"), where("bands", "array-contains-any", ["a"]))));
+await check("principal's members (agency)", true, () => getDocs(query(collection(principal, "agency_members"), where("principalUid", "==", "principal1"))));
+await check("my agency memberships (agency)", true, () => getDocs(query(collection(member, "agency_members"), where("memberUid", "==", "member1"))));
+await check("another agent lists a principal's members", false, () => getDocs(query(collection(agentB, "agency_members"), where("principalUid", "==", "principal1"))));
+await check("principal's sent invitations (agency)", true, () => getDocs(query(collection(principal, "agency_invites"), where("principalUid", "==", "principal1"))));
+await check("invitations to my address (agency)", true, () => getDocs(query(collection(invitee, "agency_invites"), where("email", "==", "invitee1@example.test"))));
+await check("invitations to someone else's address", false, () => getDocs(query(collection(agentB, "agency_invites"), where("email", "==", "invitee1@example.test"))));
+await check("support inbox, newest 50 (support-requests)", true, () => getDocs(query(collection(admin, "support_requests"), orderBy("createdAt", "desc"), limit(50))));
+await check("non-admin runs the support inbox query", false, () => getDocs(query(collection(buyer, "support_requests"), orderBy("createdAt", "desc"), limit(50))));
+await check("audit trail, newest first (moderation)", true, () => getDocs(query(collection(moderator, "audit_logs"), orderBy("createdAt", "desc"), limit(20))));
+await check("agent runs the audit trail query", false, () => getDocs(query(collection(agent, "audit_logs"), orderBy("createdAt", "desc"), limit(20))));
 
 // ================================================================= server-only collections
 

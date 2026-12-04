@@ -1,3 +1,7 @@
+// Server code only (audit item 3.2): importing this from a Client Component
+// fails the build, so nothing here (keys, Admin SDK) can reach the browser.
+import "server-only";
+
 /**
  * How a role is stored on a Firebase Auth account.
  *
@@ -15,7 +19,7 @@
 export type ClaimSet = Record<string, unknown> | undefined | null;
 
 /** Roles a developer account can switch itself into for testing. */
-export const TEST_ROLES = ["buyer", "seller", "agent", "admin", "developer"] as const;
+export const TEST_ROLES = ["buyer", "seller", "agent", "moderator", "admin", "developer"] as const;
 export type TestRole = (typeof TEST_ROLES)[number];
 
 export function isDeveloperAccount(claims: ClaimSet): boolean {

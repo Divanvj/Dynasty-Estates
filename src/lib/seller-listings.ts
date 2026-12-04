@@ -67,7 +67,6 @@ export const MANDATE_LABEL: Record<MandateType, string> = { sole: "Sole mandate"
 
 export type ListingFormData = {
   ownerId: string;
-  ownerEmail: string | null;
   title: string;
   location: string;
   suburb?: string;
@@ -79,8 +78,9 @@ export type ListingFormData = {
   leaseTerm?: string;
   depositRequired?: string;
   furnishedStatus?: string;
-  beds: number;
-  baths: number;
+  /** Undefined until answered; a typed 0 (a farm, a studio) is an answer. */
+  beds?: number;
+  baths?: number;
   parking?: number;
   erfSizeSqm?: number;
   floorSizeSqm?: number;
@@ -109,25 +109,25 @@ export function calculateListingQualityScore(data: Partial<ListingFormData>): {
   const recommendations: string[] = [];
 
   if (data.title && data.title.length > 8) score += 15;
-  else recommendations.push("Add a descriptive property headline");
+  else recommendations.push("Add a headline");
 
   if (data.location && data.location.length > 4) score += 15;
-  else recommendations.push("Specify exact suburb and city");
+  else recommendations.push("Add the suburb and city");
 
   if (data.price) score += 15;
-  else recommendations.push("Provide asking price or rental amount");
+  else recommendations.push("Add the price or rent");
 
-  if (data.beds && data.baths) score += 10;
-  else recommendations.push("Provide bedroom and bathroom counts");
+  if (data.beds != null && data.baths != null) score += 10;
+  else recommendations.push("Add the bedrooms and bathrooms");
 
   if (data.description && data.description.length > 60) score += 20;
-  else recommendations.push("Write a comprehensive description (> 60 characters)");
+  else recommendations.push("Write more than 60 characters about the home");
 
   if (data.image && data.image.startsWith("http")) score += 15;
-  else recommendations.push("Upload at least one high-resolution photograph");
+  else recommendations.push("Add at least one photo");
 
   if (data.features && data.features.length >= 3) score += 10;
-  else recommendations.push("Select at least 3 amenities (e.g. Solar, Inverter, Security)");
+  else recommendations.push("Tick at least 3 features");
 
   return { score: Math.min(score, 100), recommendations };
 }
@@ -219,15 +219,17 @@ function editableListingFields(formData: ListingFormData, status: ListingLifecyc
     province: formData.province ?? "",
     price: formData.price,
     listingType: formData.listingType ?? "sale",
-    leaseTerm: formData.leaseTerm ?? "",
-    depositRequired: formData.depositRequired ?? "",
-    furnishedStatus: formData.furnishedStatus ?? "",
+    // Rental terms belong to rentals only.
+    leaseTerm: formData.listingType === "rent" ? formData.leaseTerm ?? "" : "",
+    depositRequired: formData.listingType === "rent" ? formData.depositRequired ?? "" : "",
+    furnishedStatus: formData.listingType === "rent" ? formData.furnishedStatus ?? "" : "",
     monthlyLevy: formData.monthlyLevy ?? "",
     ratesAndTaxes: formData.ratesAndTaxes ?? "",
     type: formData.type,
-    beds: formData.beds,
-    baths: formData.baths,
-    parking: formData.parking ?? 0,
+    // null = not answered yet (a draft), which is not the same as none.
+    beds: formData.beds ?? null,
+    baths: formData.baths ?? null,
+    parking: formData.parking ?? null,
     erfSizeSqm: formData.erfSizeSqm ?? 0,
     floorSizeSqm: formData.floorSizeSqm ?? 0,
     features: formData.features ?? [],
@@ -246,12 +248,12 @@ function editableListingFields(formData: ListingFormData, status: ListingLifecyc
       : null,
     // What each photo measured when it passed the checks, for moderators.
     photoChecks: photos.map((photo) => ({ url: photo.url, width: photo.width, height: photo.height, ...photo.checks })),
-    category: `${formData.type} listing`,
+    category: formData.type ? `${formData.type} listing` : "",
     // `tag` is the marketing label shown on a card; `status` is the lifecycle.
-    // These used to be the same string, which is how display labels ended up in
-    // the rules' status list.
-    tag: status === "Submitted" ? "Under Review" : "New listing",
-    area: formData.erfSizeSqm ? `${formData.erfSizeSqm} m²` : "Available on request",
+    // It used to be "Under Review" / "New listing" here, which nothing replaced
+    // once the home was approved, so buyers saw it on live homes.
+    tag: "",
+    area: formData.floorSizeSqm ? `${formData.floorSizeSqm} m²` : "",
     qualityScore,
     status,
   };
@@ -266,7 +268,7 @@ export async function createSellerListing(formData: ListingFormData): Promise<st
   const image = photos[0]?.url ?? formData.image;
   const status = formData.status ?? "Submitted";
   if (status === "Submitted" && !image) {
-    throw new Error("Add at least one photo before submitting for moderation.");
+    throw new Error("Add at least one photo before sending it for review.");
   }
 
   // The physical property (size, rooms, location) and the listing that points
@@ -281,13 +283,13 @@ export async function createSellerListing(formData: ListingFormData): Promise<st
     ownerId: formData.ownerId,
     erfSizeSqm: formData.erfSizeSqm ?? 0,
     floorSizeSqm: formData.floorSizeSqm ?? 0,
-    bedrooms: formData.beds,
-    bathrooms: formData.baths,
-    parkingSpaces: formData.parking ?? 0,
+    bedrooms: formData.beds ?? null,
+    bathrooms: formData.baths ?? null,
+    parkingSpaces: formData.parking ?? null,
     propertyType: formData.type,
     location: formData.location,
     city: formData.city ?? "",
-    province: formData.province ?? "Gauteng",
+    province: formData.province ?? "",
     createdAt: serverTimestamp(),
   });
 
@@ -298,7 +300,10 @@ export async function createSellerListing(formData: ListingFormData): Promise<st
   batch.set(listing, {
     propertyId: physicalPropertyRef.id,
     ownerId: formData.ownerId,
-    ownerEmail: formData.ownerEmail,
+    // No ownerEmail (audit item 1.5): a published listing is readable by
+    // anyone, so the owner's address must not be on it. Buyers reach the owner
+    // through the enquiry buttons, which the server e-mails; admins see the
+    // address through /api/admin/listing-seller.
     // Who a buyer contacts about this listing. The creator is the contact, so
     // it starts as the owner. It only resolves to a callable practitioner once
     // that account is a registered agent — a private seller's listing correctly
@@ -399,21 +404,20 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
     moderationFeedback: typeof data.moderationFeedback === "string" && data.moderationFeedback ? data.moderationFeedback : undefined,
     form: {
       ownerId: uid,
-      ownerEmail: data.ownerEmail ?? null,
       title: data.title ?? "",
       location: data.location ?? "",
       suburb,
       city: data.city ?? "",
       province: data.province ?? "",
       price: data.price ?? "",
-      type: data.type ?? "House",
+      type: data.type ?? "",
       listingType: data.listingType === "rent" ? "rent" : "sale",
-      leaseTerm: data.leaseTerm || "12 Months",
+      leaseTerm: data.leaseTerm ?? "",
       depositRequired: data.depositRequired ?? "",
-      furnishedStatus: data.furnishedStatus || "Unfurnished",
-      beds: Number(data.beds ?? 0),
-      baths: Number(data.baths ?? 0),
-      parking: Number(data.parking ?? 0),
+      furnishedStatus: data.furnishedStatus ?? "",
+      beds: data.beds == null ? undefined : Number(data.beds),
+      baths: data.baths == null ? undefined : Number(data.baths),
+      parking: data.parking == null ? undefined : Number(data.parking),
       erfSizeSqm: data.erfSizeSqm ? Number(data.erfSizeSqm) : undefined,
       floorSizeSqm: data.floorSizeSqm ? Number(data.floorSizeSqm) : undefined,
       monthlyLevy: data.monthlyLevy ?? "",
@@ -455,7 +459,7 @@ export async function updateSellerListing(
   if (!isFirebaseConfigured || !db) throw new Error("Firebase database is not configured.");
   const photos = formData.photos ?? [];
   if (status === "Submitted" && photos.length === 0) {
-    throw new Error("Add at least one photo before submitting for moderation.");
+    throw new Error("Add at least one photo before sending it for review.");
   }
 
   const batch = writeBatch(db);
@@ -463,6 +467,9 @@ export async function updateSellerListing(
     ...editableListingFields(formData, status),
     // A fresh submission is reviewed on its own merits, not against old notes.
     ...(status === "Submitted" ? { moderationFeedback: deleteField() } : {}),
+    // Listings filed before item 1.5 carry the owner's e-mail address in
+    // public view; the next edit removes it.
+    ownerEmail: deleteField(),
     updatedAt: serverTimestamp(),
   });
   const known = new Set(edit.existingPhotoIds);
@@ -491,9 +498,9 @@ export async function updateSellerListing(
       await updateDoc(doc(db, "physical_properties", edit.physicalPropertyId), {
         erfSizeSqm: formData.erfSizeSqm ?? 0,
         floorSizeSqm: formData.floorSizeSqm ?? 0,
-        bedrooms: formData.beds,
-        bathrooms: formData.baths,
-        parkingSpaces: formData.parking ?? 0,
+        bedrooms: formData.beds ?? null,
+        bathrooms: formData.baths ?? null,
+        parkingSpaces: formData.parking ?? null,
         propertyType: formData.type,
         location: formData.location,
         city: formData.city ?? "",

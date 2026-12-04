@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main, master ]
 
+# CI only reads the code (audit item 1.9): the workflow token cannot push,
+# change settings or write to the repository.
+permissions:
+  contents: read
+
 jobs:
   validate:
     name: Lint, Typecheck & Automated Domain Tests
@@ -30,6 +35,12 @@ jobs:
       - name: Run TypeScript typecheck
         run: npx tsc --noEmit
 
+      # The production build, as Vercel runs it (audit item 1.9). Catches
+      # what the type check cannot: config, route and bundling errors.
+      # No secrets: without Firebase settings the build still completes.
+      - name: Build the production app
+        run: npm run build
+
       - name: Run automated domain test suite
         run: node tests/domain.test.mjs
 
@@ -39,20 +50,43 @@ jobs:
       - name: Run automated duplicate detection test suite
         run: node tests/duplicate-detector.test.mjs
 
+      # Photo checks (format, sharpness, screenshots, perceptual-hash
+      # duplicates): 14 tests on the real code, not run in CI until now.
+      - name: Run photo-analysis tests
+        run: node --test tests/photo-analysis.test.mjs
+
       - name: Run sign-in return-path tests
         run: node tests/return-path.test.mjs
+
+      - name: Run sales-figure banding tests
+        run: node tests/sales-figures.test.mjs
 
       - name: Run listing market-status tests
         run: node tests/listing-status.test.mjs
 
+      - name: Run finance tests (SARS transfer duty, loan repayments)
+        run: node tests/finance.test.mjs
+
       - name: Run certificate-reminder tests
         run: node tests/ffc-reminders.test.mjs
+
+      - name: Run file clean-up guard tests
+        run: node tests/cleanup-guard.test.mjs
 
       - name: Run price-drop tests
         run: node tests/price-drops.test.mjs
 
       - name: Run unsubscribe-token tests
         run: node tests/unsubscribe-token.test.mjs
+
+      - name: Run structured-data escaping tests
+        run: node tests/json-ld.test.mjs
+
+      - name: Run e-mail abuse limit tests (verified senders, daily caps, re-send window)
+        run: node tests/notify-limits.test.mjs
+
+      - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
+        run: node tests/hosting-env.test.mjs
 
       # Firestore security rules (S1-4): every role and collection against the
       # local emulator, which needs Java. No secrets: the demo- project id keeps
@@ -65,5 +99,10 @@ jobs:
 
       - name: Run Firestore security-rule tests
         run: npm run test:rules
+
+      # Storage security rules (audit item 1.6): uploads, reads, folder
+      # listing and deletes against the local Storage emulator.
+      - name: Run Storage security-rule tests
+        run: npm run test:storage-rules
 
 

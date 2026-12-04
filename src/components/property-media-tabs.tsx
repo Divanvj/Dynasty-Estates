@@ -71,7 +71,7 @@ export default function PropertyMediaTabs({
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              Floor Plan
+              Floor plan
             </button>
           )}
           {tour && (
@@ -139,7 +139,7 @@ export default function PropertyMediaTabs({
               href={floorPlanImage}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-slate-900 px-3.5 py-1.5 font-bold text-white hover:bg-slate-800 transition-colors shrink-0 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
+              className="rounded-full bg-[var(--brand-teal-deep)] px-3.5 py-1.5 font-bold text-white hover:bg-[var(--brand-teal-hover)] transition-colors shrink-0 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
             >
               Open floor plan ↗
             </a>
@@ -173,7 +173,7 @@ export default function PropertyMediaTabs({
               href={tour.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-slate-900 px-3.5 py-1.5 font-bold text-white hover:bg-slate-800 transition-colors shrink-0 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+              className="rounded-full bg-[var(--brand-teal-deep)] px-3.5 py-1.5 font-bold text-white hover:bg-[var(--brand-teal-hover)] transition-colors shrink-0 dark:bg-emerald-700 dark:hover:bg-emerald-800"
             >
               Open tour ↗
             </a>
@@ -222,7 +222,7 @@ export default function PropertyMediaTabs({
                 href={`https://www.google.com/maps/search/?api=1&query=${streetViewQuery}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl bg-slate-900 dark:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-colors"
+                className="rounded-full bg-[var(--brand-teal-deep)] dark:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-teal-hover)] dark:hover:bg-emerald-800 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-colors"
               >
                 Open in Google Maps ↗
               </a>

@@ -190,7 +190,7 @@ export default function SiteNavigation() {
     <nav
       ref={navRef}
       aria-label="Main Navigation"
-      className="hidden items-center gap-1.5 md:gap-2.5 lg:gap-4 xl:gap-6 text-xs font-semibold text-slate-700 dark:text-slate-200 lg:flex"
+      className="hidden items-center gap-1.5 md:gap-2.5 lg:gap-4 xl:gap-6 text-xs font-semibold text-slate-900 dark:text-slate-200 lg:flex"
     >
       {/*
         "Home" used to sit here. The logo to the left of this bar already links
@@ -382,7 +382,7 @@ export default function SiteNavigation() {
                 <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-300">
                   Map Search
                 </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">Geospatial interactive exploration</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">Browse homes on a map</p>
               </div>
             </Link>
 
@@ -408,7 +408,7 @@ export default function SiteNavigation() {
                 <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-300">
                   Calculators
                 </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">Bond repayments, transfer duty & SARS</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">Bond repayments and transfer duty</p>
               </div>
             </Link>
 
@@ -440,7 +440,7 @@ export default function SiteNavigation() {
                     registration route. /agency/register, /register-agency and
                     /agency all 404, and the flow needs the agency_applications
                     collection, which is blocked on the Firestore rules deploy. */}
-                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">PPRA verified practitioner directory</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">Browse agents by area</p>
               </div>
             </Link>
 
@@ -454,8 +454,8 @@ export default function SiteNavigation() {
                 +
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold">Add a Listing (Sell / Rent)</p>
-                <p className="text-xs text-emerald-700 dark:text-emerald-300/80 truncate">6-Step configuration wizard</p>
+                <p className="text-xs font-bold">List a home to sell or rent</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300/80 truncate">Six short steps, saved as you go</p>
               </div>
             </Link>
           </div>
@@ -482,7 +482,7 @@ export default function SiteNavigation() {
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold text-xs transition-all ${
           isAiActive
             ? "bg-emerald-900 text-white dark:bg-emerald-400/20 dark:text-emerald-300 border border-emerald-400/50 shadow-xs"
-            : "text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-200 hover:bg-emerald-500/10 border border-emerald-500/30 dark:border-emerald-500/20"
+            : "text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200 hover:bg-emerald-500/10 border border-emerald-500/30 dark:border-emerald-500/20"
         }`}
       >
         <SparklesIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />

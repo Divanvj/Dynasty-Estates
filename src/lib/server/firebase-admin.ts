@@ -1,19 +1,26 @@
-import { cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
+import { applicationDefault, cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getSecurityRules } from "firebase-admin/security-rules";
+import "server-only";
+
+import { adminCredentialSource } from "@/lib/hosting-env";
 
 /**
  * The Admin SDK, for server route handlers only (the developer console and the
  * telemetry endpoints). It bypasses Firestore rules entirely, so every route that
  * uses it must decide for itself who may call it — see console-auth.ts.
  *
- * Credentials: FIREBASE_SERVICE_ACCOUNT, the key JSON itself, raw or base64,
- * on Vercel and in .env.local alike (`node scripts/key-to-env.mjs <key.json>`
- * prints the line). Reading a key *file* by a path from the environment
- * (FIREBASE_SERVICE_ACCOUNT_PATH) made the bundler pack the whole project
- * folder into every server function, since it could not tell which file was
- * meant (audit item 2.12); the scripts in scripts/ still take --key <file>.
+ * Credentials, in order (adminCredentialSource in lib/hosting-env.ts):
+ *   FIREBASE_SERVICE_ACCOUNT  the key JSON itself, raw or base64, wherever a key
+ *                             is needed (`node scripts/key-to-env.mjs <key.json>`
+ *                             prints the .env.local line)
+ *   neither, on Firebase App Hosting: the backend's own service account
+ *   (Application Default Credentials), so no key is stored anywhere
+ * A key *file* named by a path in the environment (FIREBASE_SERVICE_ACCOUNT_PATH)
+ * is no longer read: the bundler then packed the whole project folder into every
+ * server function, since it could not tell which file was meant (audit item
+ * 2.12). The scripts in scripts/ still take --key <file>.
  *
  * Nothing is thrown at import time. A deployment without a key still serves the
  * site; the console reports "not connected" instead of a 500 on every page.
@@ -33,34 +40,41 @@ function readServiceAccount(): KeyFile | null {
 let cached: App | null | undefined;
 let configError: string | null = null;
 
-/** The admin app, or null when no key is configured or the key is unreadable. */
+/** The admin app, or null when no credentials are available or the key is unreadable. */
 export function adminApp(): App | null {
   if (cached !== undefined) return cached;
+  const name = "dynasty-console";
   try {
-    const key = readServiceAccount();
+    if (getApps().some((a) => a.name === name)) {
+      cached = getApp(name);
+      return cached;
+    }
+    const source = adminCredentialSource(process.env);
+    if (source === "google-cloud") {
+      cached = initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID }, name);
+      return cached;
+    }
+    const key = source ? readServiceAccount() : null;
     if (!key) {
       configError = process.env.FIREBASE_SERVICE_ACCOUNT_PATH
         ? "FIREBASE_SERVICE_ACCOUNT_PATH is no longer read. Put the key itself in FIREBASE_SERVICE_ACCOUNT (node scripts/key-to-env.mjs <key.json> prints the line)."
-        : "No service-account key. Set FIREBASE_SERVICE_ACCOUNT (the key JSON, raw or base64) on Vercel and in .env.local.";
+        : "No admin credentials. Set FIREBASE_SERVICE_ACCOUNT (the key JSON, raw or base64); on Firebase App Hosting the backend's own service account is used.";
       cached = null;
       return null;
     }
-    const name = "dynasty-console";
-    cached = getApps().some((a) => a.name === name)
-      ? getApp(name)
-      : initializeApp(
-          {
-            credential: cert({
-              projectId: key.project_id ?? key.projectId,
-              clientEmail: key.client_email ?? key.clientEmail,
-              privateKey: (key.private_key ?? key.privateKey)?.replace(/\\n/g, "\n"),
-            }),
-            projectId: key.project_id ?? PROJECT_ID,
-          },
-          name,
-        );
+    cached = initializeApp(
+      {
+        credential: cert({
+          projectId: key.project_id ?? key.projectId,
+          clientEmail: key.client_email ?? key.clientEmail,
+          privateKey: (key.private_key ?? key.privateKey)?.replace(/\\n/g, "\n"),
+        }),
+        projectId: key.project_id ?? PROJECT_ID,
+      },
+      name,
+    );
   } catch (error) {
-    configError = `Service-account key could not be read: ${error instanceof Error ? error.message : String(error)}`;
+    configError = `Admin credentials could not be read: ${error instanceof Error ? error.message : String(error)}`;
     cached = null;
   }
   return cached;
