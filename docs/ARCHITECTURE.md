@@ -82,7 +82,7 @@ A summary of `firestore.rules`. The file is the authority.
 | `photo_fingerprints` | Any signed-in account | Filed once, by the listing's owner. Agents and admins may delete. |
 | `listing_stats` | The listing owner, their agency principal, admins | Server only (`/api/track`). |
 | `audit_logs` | Agents, admins | Agents and admins append entries as themselves. Never edited or deleted. |
-| Everything else: `sales`, `saved_searches`, `price_watch`, `email_prefs`, `email_verification`, `mail_log`, `console_events`, `app_errors`, `app_error_groups`, `web_vitals`, `platform_config` | No client access (no rule matches) | Server only, through `firebase-admin`. |
+| Everything else: `sales`, `saved_searches`, `price_watch`, `email_prefs`, `email_verification`, `notify_quota`, `invite_sends`, `mail_log`, `console_events`, `app_errors`, `app_error_groups`, `web_vitals`, `platform_config` | No client access (no rule matches) | Server only, through `firebase-admin`. |
 
 `storage.rules`: `listing-photos/{ownerId}/...` and `floor-plans/{ownerId}/...`
 are public to read. Only the owner may upload, once per file name (no

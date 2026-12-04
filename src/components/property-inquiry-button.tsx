@@ -177,6 +177,7 @@ export default function PropertyInquiryButton({
                       id="inquiry-name"
                       type="text"
                       required
+                      maxLength={120}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Johan van der Merwe"
@@ -191,6 +192,7 @@ export default function PropertyInquiryButton({
                       id="inquiry-phone"
                       type="tel"
                       required
+                      maxLength={32}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="e.g. 082 123 4567"
@@ -207,6 +209,7 @@ export default function PropertyInquiryButton({
                     id="inquiry-email"
                     type="email"
                     required
+                    maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="e.g. johan@example.co.za"
@@ -279,6 +282,7 @@ export default function PropertyInquiryButton({
                   <textarea
                     id="inquiry-notes"
                     rows={2}
+                    maxLength={1800}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="e.g. Please confirm inverter battery capacity and body corporate rules for pets."

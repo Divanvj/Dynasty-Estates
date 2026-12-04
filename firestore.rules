@@ -247,7 +247,21 @@ service cloud.firestore {
       // A new enquiry starts at "new", unassigned and unanswered: the sender
       // may not file one as won, assign it to an agent (who could then read
       // it) or give it a first reply.
+      // Only what the enquiry forms send (lib/inquiries.ts), within limits
+      // (item 2.8): the owner's inbox and the e-mail show this text.
+      function enquiryText(key, max) {
+        return request.resource.data.get(key, null) == null
+          || (request.resource.data[key] is string && request.resource.data[key].size() <= max);
+      }
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'userEmail', 'propertyId', 'propertyTitle', 'ownerId', 'contactName', 'contactPhone', 'kind', 'notes', 'status', 'createdAt'])
+        && request.resource.data.get('kind', 'message') in ['tour', 'viewing', 'message']
+        && enquiryText('notes', 2000)
+        && enquiryText('contactName', 120)
+        && enquiryText('contactPhone', 32)
+        && enquiryText('userEmail', 254)
+        && enquiryText('propertyTitle', 300)
+        && enquiryText('propertyId', 200)
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.get('status', 'new') == 'new'
         && !request.resource.data.keys().hasAny(['assignedTo', 'firstRespondedAt', 'updatedAt'])
