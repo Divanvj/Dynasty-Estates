@@ -33,7 +33,7 @@ function RatingText({ value, t }: { value: number | null | undefined; t: Thresho
     <span
       className={cx(
         "font-semibold tabular-nums",
-        r === "good" && "text-emerald-300",
+        r === "good" && "text-[var(--aurora-good)]",
         r === "needs work" && "text-amber-200",
         r === "poor" && "text-rose-300",
         r === null && "text-[var(--ink-subtle)]",
@@ -86,7 +86,7 @@ export default function PerformancePage() {
               const t = data.thresholds[m.key] as Threshold;
               const s = data.metrics[m.key];
               return (
-                <div key={m.key} className="rounded-2xl border border-white/[0.07] bg-[#0a1517] p-4">
+                <div key={m.key} className="glass glass-stroke p-4">
                   <p className="text-xs font-medium text-[var(--ink-muted)]">
                     {m.name} <span className="text-[var(--ink-subtle)]">({m.key})</span>
                   </p>

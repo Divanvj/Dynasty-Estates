@@ -61,12 +61,12 @@ export function accountCan(
     case "admin":
       return account.role === "Admin";
     case "console":
-      // The developer console (/console). A platform role, not a moderation
-      // one: developers get the console but not /admin. Admins get both. The
-      // console's API routes re-check the claim server-side; this only decides
-      // whether the menu offers the link. A developer account keeps it while
-      // testing as another role, so it can always switch back.
-      return account.developer === true || account.role === "Developer" || account.role === "Admin";
+      // The developer console (/console): developer accounts only (design
+      // 2026-12-04); admins and moderators use /admin. The console's API routes
+      // re-check the claim server-side; this only decides whether the menu
+      // offers the link. A developer account keeps it while testing as another
+      // role, so it can always switch back.
+      return account.developer === true || account.role === "Developer";
     default:
       return false;
   }

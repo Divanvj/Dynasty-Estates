@@ -57,14 +57,14 @@ export default function IntegrityPage() {
           </p>
 
           {problems.length === 0 ? (
-            <div className="mb-6 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.05] px-5 py-4 text-xs text-emerald-200">
+            <div className="mb-6 rounded-2xl border border-[rgba(69,227,167,0.25)] bg-[rgba(69,227,167,0.07)] px-5 py-4 text-xs text-[var(--aurora-good)]">
               No integrity problems found.
             </div>
           ) : null}
 
           <div className="space-y-3">
             {[...problems, ...notes].map((finding) => (
-              <section key={finding.check} className="rounded-2xl border border-white/[0.07] bg-[#0a1517] px-5 py-4">
+              <section key={finding.check} className="glass glass-stroke px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-[var(--ink)]">
                     {finding.title} <span className="text-[var(--ink-subtle)] tabular-nums">({finding.items.length})</span>

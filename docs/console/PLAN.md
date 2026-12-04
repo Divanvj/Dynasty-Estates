@@ -1,5 +1,23 @@
 # Developer console — plan
 
+## Aurora Glass redesign (4 Dec 2026)
+
+Design: [2026-12-04-console-aurora-design.md](../superpowers/specs/2026-12-04-console-aurora-design.md).
+Part 1 (plan [2026-12-04-console-part1.md](../superpowers/plans/2026-12-04-console-part1.md)) is built:
+
+- **Developers only.** The console now admits `developer: true` or `role: developer` accounts; admins and
+  moderators use `/admin` (`src/lib/console-access.ts`, `src/lib/server/console-auth.ts`).
+- **Look.** Aurora Glass theme (`src/app/console/aurora.css`), self-hosted Sora / Plus Jakarta Sans /
+  JetBrains Mono, re-skinned kit (`_components/ui.tsx`), hand-drawn SVG charts (`_components/aurora-charts.tsx`).
+- **Dashboard.** Health strip, then site health (uptime and go-live gauges, errors, speed, deploys, Firebase),
+  People & Enquiries, Listings & views. Data from `/api/console/health-summary` (cached about 60 s, also
+  feeds the bell) and `/api/console/dashboard`; counts only, no contact details.
+- **Deploys** reads Firebase App Hosting rollouts instead of Vercel.
+
+Still to build: part 2 (Users with password reset, Enquiries & Forms, Event log), part 3 (Resolution
+Center, Maintenance, two-step enforcement), part 4 (Finance shell, once payments exist). The tables
+below describe the original console; where they say "admin" or "Vercel", the notes above win.
+
 Owner request (2026-11-09): a developer/admin console like the Credicore
 Control Center, with a new **developer** role, showing overall app health.
 Build everything that works on the Spark plan; show Blaze-only parts as locked

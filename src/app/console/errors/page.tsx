@@ -92,7 +92,7 @@ export default function ErrorsPage() {
           {groups.map((group) => {
             const open = expanded === group.fingerprint;
             return (
-              <li key={group.fingerprint} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0a1517]">
+              <li key={group.fingerprint} className="overflow-hidden glass glass-stroke">
                 <button
                   type="button"
                   onClick={() => setExpanded(open ? null : group.fingerprint)}

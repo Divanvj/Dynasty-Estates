@@ -30,9 +30,9 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-[-0.01em] text-[var(--ink)] text-balance">{title}</h1>
+        <h1 className="font-display text-[26px] font-normal tracking-[-0.01em] text-[var(--ink)] text-balance">{title}</h1>
         {description ? (
-          <p className="mt-1.5 max-w-[68ch] text-xs leading-relaxed text-[var(--ink-subtle)]">{description}</p>
+          <p className="mt-1.5 max-w-[72ch] text-[13px] leading-relaxed text-[var(--ink-subtle)]">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -61,14 +61,14 @@ export function Panel({
     <section
       id={id}
       className={cx(
-        "rounded-2xl border border-white/[0.07] bg-[#0a1517] shadow-[0_1px_2px_rgb(0_0_0/0.4),0_12px_32px_-18px_rgb(0_0_0/0.8)]",
+        "glass glass-stroke aurora-in",
         className,
       )}
     >
       {title || actions ? (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
           <div className="min-w-0">
-            {title ? <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2> : null}
+            {title ? <h2 className="font-display text-[15px] font-medium text-[var(--ink)]">{title}</h2> : null}
             {description ? <p className="mt-0.5 text-xs text-[var(--ink-subtle)]">{description}</p> : null}
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -99,8 +99,8 @@ export function Delta({ current, previous, invert = false }: { current: number; 
       className={cx(
         "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums",
         good === null && "bg-white/[0.06] text-[var(--ink-muted)]",
-        good === true && "bg-emerald-400/10 text-emerald-300",
-        good === false && "bg-rose-400/10 text-rose-300",
+        good === true && "bg-[rgba(69,227,167,0.12)] text-[var(--aurora-good)]",
+        good === false && "bg-[rgba(255,122,138,0.12)] text-[var(--aurora-bad)]",
       )}
       title={`Previous period: ${previous}`}
     >
@@ -138,25 +138,24 @@ export function StatTile({
           <span
             className={cx(
               "h-2 w-2 rounded-full",
-              tone === "good" && "bg-emerald-400",
-              tone === "warn" && "bg-amber-300",
-              tone === "bad" && "bg-rose-400",
+              tone === "good" && "bg-[var(--aurora-good)] shadow-[0_0_10px_rgba(69,227,167,0.6)]",
+              tone === "warn" && "bg-[var(--aurora-warn)] shadow-[0_0_10px_rgba(255,196,107,0.6)]",
+              tone === "bad" && "bg-[var(--aurora-bad)] shadow-[0_0_10px_rgba(255,122,138,0.6)]",
             )}
             aria-hidden
           />
         ) : null}
       </div>
-      <div className="mt-3 text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-[var(--ink)] tabular-nums">
+      <div className="font-display mt-3 text-[34px] font-normal leading-none tracking-[-0.02em] text-[var(--ink)] tabular-nums">
         {value}
       </div>
       {sub ? <div className="mt-2 text-xs leading-snug text-[var(--ink-subtle)]">{sub}</div> : null}
       {footer ? <div className="mt-3">{footer}</div> : null}
     </>
   );
-  const shell =
-    "block rounded-2xl border border-white/[0.07] bg-[#0a1517] p-4 shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-colors duration-200";
+  const shell = "glass glass-stroke aurora-in block p-5";
   return href ? (
-    <Link href={href} className={cx(shell, "hover:border-[var(--brand)]/40 hover:bg-[#0c1a1c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]")}>
+    <Link href={href} className={cx(shell, "glass-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]")}>
       {body}
     </Link>
   ) : (
@@ -183,10 +182,10 @@ export function Facts({ rows }: { rows: Array<[React.ReactNode, React.ReactNode]
 export type State = "ok" | "warning" | "error" | "blocked" | "unknown";
 
 const STATE_STYLE: Record<State, { label: string; className: string }> = {
-  ok: { label: "OK", className: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20" },
-  warning: { label: "Attention", className: "bg-amber-300/10 text-amber-200 ring-amber-300/25" },
-  error: { label: "Problem", className: "bg-rose-400/10 text-rose-300 ring-rose-400/25" },
-  blocked: { label: "Blocked", className: "bg-violet-400/10 text-violet-200 ring-violet-400/25" },
+  ok: { label: "OK", className: "bg-[rgba(69,227,167,0.12)] text-[var(--aurora-good)] ring-[rgba(69,227,167,0.3)]" },
+  warning: { label: "Attention", className: "bg-[rgba(255,196,107,0.12)] text-[var(--aurora-warn)] ring-[rgba(255,196,107,0.3)]" },
+  error: { label: "Problem", className: "bg-[rgba(255,122,138,0.12)] text-[var(--aurora-bad)] ring-[rgba(255,122,138,0.32)]" },
+  blocked: { label: "Blocked", className: "bg-[rgba(138,92,255,0.14)] text-[#c7b8ff] ring-[rgba(138,92,255,0.35)]" },
   unknown: { label: "Unknown", className: "bg-white/[0.05] text-[var(--ink-muted)] ring-white/10" },
 };
 
@@ -207,9 +206,9 @@ export function Pill({ children, tone = "neutral" }: { children: React.ReactNode
         "inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium",
         tone === "neutral" && "bg-white/[0.06] text-[var(--ink-muted)]",
         tone === "brand" && "bg-[var(--brand-quiet)] text-[var(--brand)]",
-        tone === "warn" && "bg-amber-300/10 text-amber-200",
-        tone === "bad" && "bg-rose-400/10 text-rose-300",
-        tone === "good" && "bg-emerald-400/10 text-emerald-300",
+        tone === "warn" && "bg-[rgba(255,196,107,0.12)] text-[var(--aurora-warn)]",
+        tone === "bad" && "bg-[rgba(255,122,138,0.12)] text-[var(--aurora-bad)]",
+        tone === "good" && "bg-[rgba(69,227,167,0.12)] text-[var(--aurora-good)]",
       )}
     >
       {children}
@@ -236,9 +235,9 @@ export function Button({
       disabled={props.disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "bg-[var(--brand)] text-[#04201b] hover:bg-[var(--brand-hover)]",
-        variant === "secondary" && "border border-white/10 bg-white/[0.04] text-[var(--ink)] hover:bg-white/[0.08]",
+        "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50",
+        variant === "primary" && "aurora-grad-fill text-white shadow-[0_8px_24px_-10px_var(--aurora-glow)] hover:brightness-110 hover:shadow-[0_10px_30px_-8px_var(--aurora-glow)]",
+        variant === "secondary" && "border border-white/12 bg-white/[0.05] text-[var(--ink)] hover:border-white/25 hover:bg-white/[0.09]",
         variant === "ghost" && "text-[var(--ink-muted)] hover:bg-white/[0.06] hover:text-[var(--ink)]",
         variant === "danger" && "border border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20",
         className,
@@ -271,7 +270,7 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-0.5">
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -282,8 +281,8 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cx(
-              "min-h-8 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--brand)]",
-              active ? "bg-white/[0.1] text-[var(--ink)]" : "text-[var(--ink-subtle)] hover:text-[var(--ink)]",
+              "min-h-8 cursor-pointer rounded-[10px] px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--brand)]",
+              active ? "aurora-grad-fill text-white shadow-[0_4px_14px_-6px_var(--aurora-glow)]" : "text-[var(--ink-subtle)] hover:text-[var(--ink)]",
             )}
           >
             {option.label}
@@ -297,7 +296,7 @@ export function Segmented<T extends string>({
 // ---------------------------------------------------------------- loading / errors / empty
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx("animate-pulse rounded-lg bg-white/[0.05]", className)} aria-hidden />;
+  return <div className={cx("animate-pulse rounded-xl bg-white/[0.06]", className)} aria-hidden />;
 }
 
 export function SkeletonRows({ rows = 4 }: { rows?: number }) {
@@ -312,7 +311,7 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
 
 export function ErrorNotice({ error, onRetry }: { error: ConsoleRequestError; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.07] p-5">
+    <div role="alert" className="rounded-[22px] border border-[rgba(255,122,138,0.3)] bg-[rgba(255,122,138,0.07)] p-5 backdrop-blur-xl">
       <div className="flex items-start gap-3">
         <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
         <div className="min-w-0 flex-1">
@@ -322,9 +321,9 @@ export function ErrorNotice({ error, onRetry }: { error: ConsoleRequestError; on
           <p className="mt-1 text-xs leading-relaxed text-rose-200/90 break-words">{error.message}</p>
           {error.notConnected ? (
             <p className="mt-2 text-xs leading-relaxed text-rose-200/90">
-              Add the service-account key JSON as <code className="font-mono">FIREBASE_SERVICE_ACCOUNT</code>: on Vercel
-              (then redeploy), and in .env.local, where <code className="font-mono">node scripts/key-to-env.mjs &lt;key.json&gt;</code>{" "}
-              prints the line.
+              On Firebase App Hosting the server uses the backend&rsquo;s own service account: check it has the Firebase
+              Admin roles. Locally, put the key JSON in <code className="font-mono">FIREBASE_SERVICE_ACCOUNT</code> in
+              .env.local; <code className="font-mono">node scripts/key-to-env.mjs &lt;key.json&gt;</code> prints the line.
             </p>
           ) : null}
         </div>
@@ -340,7 +339,7 @@ export function ErrorNotice({ error, onRetry }: { error: ConsoleRequestError; on
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-white/10 px-5 py-8 text-center">
+    <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-5 py-8 text-center">
       <p className="text-sm font-semibold text-[var(--ink)]">{title}</p>
       {children ? <div className="mx-auto mt-1.5 max-w-[56ch] text-xs leading-relaxed text-[var(--ink-subtle)]">{children}</div> : null}
     </div>

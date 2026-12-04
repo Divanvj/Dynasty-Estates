@@ -47,7 +47,7 @@ export default function EventsPage() {
         actions={<RefreshButton onClick={refresh} loading={loading} loadedAt={loadedAt} />}
       />
 
-      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#0a1517] p-3 sm:flex-row sm:items-center">
+      <div className="mb-4 flex flex-col gap-3 glass glass-stroke p-3 sm:flex-row sm:items-center">
         <Segmented
           label="Time range"
           value={range}
@@ -83,7 +83,7 @@ export default function EventsPage() {
             const open = openCategory === category.key;
             const warnings = events.filter((e) => e.severity !== "info").length;
             return (
-              <li key={category.key} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0a1517]">
+              <li key={category.key} className="overflow-hidden glass glass-stroke">
                 <button
                   type="button"
                   aria-expanded={open}

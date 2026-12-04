@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 export type ConsoleCaller = {
   uid: string;
   email: string | null;
-  role: "developer" | "admin";
+  role: "developer";
   /** The role a developer account is testing as, or null. */
   testingAs: string | null;
 };

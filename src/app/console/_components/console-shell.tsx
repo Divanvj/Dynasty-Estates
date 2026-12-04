@@ -1,22 +1,26 @@
 "use client";
 
+import { multiFactor } from "firebase/auth";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import BrandLogo from "@/components/brand-logo";
 import { useAuth } from "@/components/auth-provider";
 import { TEST_ROLE_OPTIONS, useTestRoleSwitch } from "@/components/test-role-switcher";
+import { summarise, type HealthItem } from "@/lib/health-strip";
 
 import {
   ConsoleProvider,
   ConsoleRequestError,
   consoleJson,
   shortSha,
+  useConsole,
+  useConsoleData,
   type BuildInfo,
   type ConsoleCaller,
 } from "../_lib/console-client";
 import {
+  BellIcon,
   BugIcon,
   CloseIcon,
   DashboardIcon,
@@ -26,16 +30,24 @@ import {
   LockSmallIcon,
   LogIcon,
   LogoutIcon,
+  MailIcon,
   MenuLinesIcon,
   PulseIcon,
   RocketIcon,
   ScanIcon,
+  ShieldCheckIcon,
   ToggleIcon,
-  MailIcon,
   UsersGearIcon,
   WrenchIcon,
 } from "./console-icons";
-import { Button, cx, ErrorNotice, Skeleton } from "./ui";
+import { cx, ErrorNotice, Skeleton } from "./ui";
+
+/*
+  The console shell, Aurora Glass (design 2026-12-04): a glass sidebar with the
+  console's sections, a top bar with greeting, time in SAST, the live build and
+  a bell for things that need attention. Access is decided by the server on
+  every call (/api/console/me); this only mirrors the answer.
+*/
 
 type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode };
 
@@ -44,32 +56,32 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     group: "Overview",
     items: [
       { href: "/console", label: "Dashboard", icon: DashboardIcon },
-      { href: "/console/go-live", label: "Go-live checklist", icon: RocketIcon },
+      { href: "/console/go-live", label: "Go-live", icon: RocketIcon },
     ],
   },
+  { group: "People", items: [{ href: "/console/users", label: "Users & roles", icon: UsersGearIcon }] },
   {
-    group: "Monitoring",
+    group: "Health",
     items: [
+      { href: "/console/performance", label: "Speed", icon: PulseIcon },
       { href: "/console/errors", label: "Errors", icon: BugIcon },
-      { href: "/console/performance", label: "Performance", icon: PulseIcon },
       { href: "/console/events", label: "Event log", icon: LogIcon },
-    ],
-  },
-  {
-    group: "Platform",
-    items: [
-      { href: "/console/deploys", label: "Deploys & code", icon: GitIcon },
-      { href: "/console/firebase", label: "Firebase", icon: DatabaseIcon },
-      { href: "/console/integrity", label: "Data integrity", icon: ScanIcon },
     ],
   },
   {
     group: "Operations",
     items: [
-      { href: "/console/users", label: "Users & roles", icon: UsersGearIcon },
       { href: "/console/flags", label: "Site switches", icon: ToggleIcon },
-      { href: "/console/email", label: "E-mail", icon: MailIcon },
       { href: "/console/tools", label: "Tools", icon: WrenchIcon },
+      { href: "/console/email", label: "E-mail", icon: MailIcon },
+    ],
+  },
+  {
+    group: "Platform",
+    items: [
+      { href: "/console/deploys", label: "Deploys", icon: GitIcon },
+      { href: "/console/firebase", label: "Firebase", icon: DatabaseIcon },
+      { href: "/console/integrity", label: "Data integrity", icon: ScanIcon },
     ],
   },
 ];
@@ -79,6 +91,22 @@ function isActive(pathname: string | null, href: string) {
   return href === "/console" ? pathname === "/console" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const SAST = "Africa/Johannesburg";
+
+function greeting(now: Date) {
+  const hour = Number(new Intl.DateTimeFormat("en-ZA", { hour: "numeric", hourCycle: "h23", timeZone: SAST }).format(now));
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+function useNow(everyMs = 30_000) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
 /**
  * Developer accounts only: switch the account's real role claim to use the site
  * as that role (src/components/test-role-switcher.tsx has the details).
@@ -86,9 +114,9 @@ function isActive(pathname: string | null, href: string) {
 function TestAs({ onSwitched }: { onSwitched: () => void }) {
   const { role, pending, error, switchTo } = useTestRoleSwitch(onSwitched);
   return (
-    <div className="mt-4 border-t border-white/[0.06] pt-4">
-      <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--ink-subtle)]">Use the site as</p>
-      <div className="grid grid-cols-2 gap-1 px-1">
+    <div className="mt-5 border-t border-white/[0.06] pt-4">
+      <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-subtle)]">Use the site as</p>
+      <div className="grid grid-cols-2 gap-1.5 px-1">
         {TEST_ROLE_OPTIONS.map((option) => {
           const current = option.persona === role;
           return (
@@ -100,11 +128,11 @@ function TestAs({ onSwitched }: { onSwitched: () => void }) {
               disabled={Boolean(pending)}
               onClick={() => !current && void switchTo(option, option.claim !== "developer")}
               className={cx(
-                "min-h-9 cursor-pointer rounded-lg px-2 text-xs font-semibold transition-colors duration-150 disabled:cursor-wait",
+                "min-h-9 cursor-pointer rounded-xl px-2 text-xs font-semibold transition-all duration-200 disabled:cursor-wait",
                 option.claim === "developer" && "col-span-2",
                 current
-                  ? "bg-[var(--brand-quiet)] text-[var(--ink)] ring-1 ring-inset ring-[var(--brand)]/40"
-                  : "text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]",
+                  ? "aurora-grad-fill text-white shadow-[0_4px_14px_-6px_var(--aurora-glow)]"
+                  : "border border-white/[0.08] bg-white/[0.03] text-[var(--ink-muted)] hover:border-white/20 hover:text-[var(--ink)]",
               )}
             >
               {pending === option.persona ? "Switching…" : option.persona}
@@ -112,55 +140,60 @@ function TestAs({ onSwitched }: { onSwitched: () => void }) {
           );
         })}
       </div>
-      <p className="px-2.5 pt-2 text-xs text-[var(--ink-subtle)]">
+      <p className="px-2.5 pt-2 text-[11px] leading-relaxed text-[var(--ink-subtle)]">
         Changes your account&rsquo;s real role, so the security rules apply as that role. You keep the console.
       </p>
-      {error ? <p className="px-2.5 pt-1 text-xs text-rose-300">{error}</p> : null}
+      {error ? <p className="px-2.5 pt-1 text-xs text-[var(--aurora-bad)]">{error}</p> : null}
     </div>
   );
 }
 
-function Sidebar({
-  caller,
-  build,
-  onNavigate,
-  onRoleSwitched,
-}: {
-  caller: ConsoleCaller;
-  build: BuildInfo;
-  onNavigate?: () => void;
-  onRoleSwitched: () => void;
-}) {
+function BrandMark() {
+  return (
+    <Link href="/console" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-[var(--brand)]">
+      <span className="aurora-grad-fill font-display grid h-9 w-9 place-items-center rounded-xl text-[15px] font-semibold text-white shadow-[0_6px_22px_var(--aurora-glow)]">
+        D
+      </span>
+      <span>
+        <span className="font-display block text-xs font-medium tracking-[0.16em] text-[var(--ink)]">DYNASTY</span>
+        <span className="block text-[11px] text-[var(--ink-subtle)]">Developer console</span>
+      </span>
+    </Link>
+  );
+}
+
+function Sidebar({ caller, onNavigate, onRoleSwitched }: { caller: ConsoleCaller; onNavigate?: () => void; onRoleSwitched: () => void }) {
   const pathname = usePathname();
   const { signOut } = useAuth();
+  const { user } = useConsole();
+  const twoStep = multiFactor(user).enrolledFactors.length > 0;
   return (
     <div className="flex h-full flex-col">
-      <div className="px-4 pb-4 pt-5">
-        <BrandLogo href="/console" category="Dynasty" subtitle="Developer console" onDark showOnMobile compact />
+      <div className="px-4 pb-3 pt-6">
+        <BrandMark />
       </div>
 
-      <nav aria-label="Console" className="flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Console" className="flex-1 overflow-y-auto px-4 pb-4">
         {NAV.map((section) => (
-          <div key={section.group} className="mt-4 first:mt-0">
-            <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--ink-subtle)]">{section.group}</p>
+          <div key={section.group} className="mt-5 first:mt-2">
+            <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-subtle)]">{section.group}</p>
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const active = isActive(pathname, item.href);
                 const Icon = item.icon;
                 return (
-                  <li key={item.href}>
+                  <li key={item.href} className="relative">
+                    {active ? <span aria-hidden className="aurora-grad-fill absolute -left-4 top-2 bottom-2 w-[3px] rounded-full shadow-[0_0_12px_var(--aurora-glow)]" /> : null}
                     <Link
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cx(
-                        "flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brand)]",
-                        active
-                          ? "bg-[var(--brand-quiet)] font-semibold text-[var(--ink)]"
-                          : "text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]",
+                        "flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brand)]",
+                        active ? "bg-[var(--brand-quiet)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]",
                       )}
                     >
-                      <Icon className={cx("h-4 w-4 shrink-0", active ? "text-[var(--brand)]" : "text-[var(--ink-subtle)]")} />
+                      <Icon className={cx("h-[17px] w-[17px] shrink-0", active ? "text-[var(--brand)]" : "text-[var(--ink-subtle)]")} />
                       {item.label}
                     </Link>
                   </li>
@@ -170,53 +203,91 @@ function Sidebar({
           </div>
         ))}
 
-        <div className="mt-4 border-t border-white/[0.06] pt-4">
-          {caller.role === "admin" ? (
-            <Link
-              href="/admin"
-              className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]"
-            >
-              <ExternalIcon className="h-4 w-4 text-[var(--ink-subtle)]" />
-              Moderation (/admin)
-            </Link>
-          ) : null}
-          <Link
-            href="/"
-            className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]"
-          >
+        <div className="mt-5 border-t border-white/[0.06] pt-4">
+          <Link href="/" className="flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]">
             <ExternalIcon className="h-4 w-4 text-[var(--ink-subtle)]" />
             Back to the site
           </Link>
         </div>
 
-        {caller.role === "developer" ? <TestAs onSwitched={onRoleSwitched} /> : null}
+        <TestAs onSwitched={onRoleSwitched} />
       </nav>
 
-      <div className="border-t border-white/[0.06] p-3">
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-quiet)] text-xs font-bold uppercase text-[var(--brand)]">
+      <div className="p-3">
+        <div className="glass glass-stroke flex items-center gap-2.5 rounded-2xl px-3 py-2.5">
+          <span className="aurora-grad-fill grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white">
             {(caller.email ?? "?").slice(0, 1)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-[var(--ink)]">{caller.email ?? caller.uid}</p>
-            <p className="text-xs capitalize text-[var(--ink-subtle)]">
-              {caller.role}
-              {caller.testingAs ? <span className="text-amber-200"> · testing as {caller.testingAs}</span> : null}
+            <p className="truncate text-xs font-semibold text-[var(--ink)]" title={caller.email ?? caller.uid}>{caller.email ?? caller.uid}</p>
+            <p className="truncate text-[11px] text-[var(--ink-subtle)]">
+              <span className="capitalize">{caller.role}</span>
+              {caller.testingAs ? <span className="text-[var(--aurora-warn)]"> · as {caller.testingAs}</span> : null}
+            </p>
+            <p className={cx("mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px]", twoStep ? "text-[var(--aurora-good)]" : "text-[var(--ink-subtle)]")}>
+              <ShieldCheckIcon className="h-3 w-3" />
+              {twoStep ? "Two-step on" : "Two-step not set up"}
             </p>
           </div>
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-subtle)] hover:bg-white/[0.06] hover:text-[var(--ink)]"
+            className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-xl text-[var(--ink-subtle)] hover:bg-white/[0.06] hover:text-[var(--ink)]"
             aria-label="Sign out"
             title="Sign out"
           >
             <LogoutIcon className="h-4 w-4" />
           </button>
         </div>
-        <p className="px-2 pt-1 font-mono text-xs text-[var(--ink-subtle)]" title={build.builtAt ?? undefined}>
-          {build.env} · {shortSha(build.sha)}
+      </div>
+    </div>
+  );
+}
+
+/** Health problems for the bell: the same items as the dashboard's health strip. */
+function Bell() {
+  const { data } = useConsoleData<{ items: HealthItem[] }>("/api/console/health-summary");
+  const problems = data ? summarise(data.items).problems : [];
+  return (
+    <Link
+      href="/console"
+      className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-[var(--ink-muted)] hover:border-white/25 hover:text-[var(--ink)]"
+      aria-label={problems.length ? `${problems.length} thing${problems.length === 1 ? "" : "s"} need${problems.length === 1 ? "s" : ""} attention` : "Nothing needs attention"}
+      title={problems.map((p) => `${p.label}: ${p.detail}`).join("\n") || "Nothing needs attention"}
+    >
+      <BellIcon className="h-[18px] w-[18px]" />
+      {problems.length ? (
+        <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--aurora-rose)] px-1 text-[10px] font-bold text-white">
+          {problems.length}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+function TopBar({ build }: { build: BuildInfo }) {
+  const now = useNow();
+  const { user } = useConsole();
+  const name = (user.displayName || user.email || "").split(/[\s@]/)[0];
+  const date = new Intl.DateTimeFormat("en-ZA", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: SAST }).format(now);
+  const time = new Intl.DateTimeFormat("en-ZA", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: SAST }).format(now);
+  return (
+    <div className="mb-6 hidden items-center gap-4 lg:flex">
+      <div className="min-w-0">
+        <p className="font-display text-[22px] font-normal tracking-[-0.01em] text-[var(--ink)]">
+          {greeting(now)}
+          {name ? `, ${name}` : ""}
         </p>
+        <p className="text-[12.5px] text-[var(--ink-subtle)]">
+          {date} · {time} SAST
+        </p>
+      </div>
+      <div className="ml-auto flex items-center gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-[var(--ink-muted)]" title={build.builtAt ?? undefined}>
+          <span className="aurora-live-dot" aria-hidden />
+          Live · {build.env === "app-hosting" ? "App Hosting" : build.env} · <code className="text-[11.5px] text-[var(--ink)]">{shortSha(build.sha)}</code>
+        </span>
+        <Bell />
       </div>
     </div>
   );
@@ -225,12 +296,12 @@ function Sidebar({
 function Gate({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#0a1517] p-7 text-center shadow-[0_24px_48px_-16px_rgb(0_0_0/0.8)]">
-        {children}
-      </div>
+      <div className="glass glass-stroke aurora-in w-full max-w-md p-8 text-center">{children}</div>
     </div>
   );
 }
+
+const gateButton = "inline-flex min-h-10 items-center rounded-xl px-5 text-xs font-semibold";
 
 type Access =
   | { state: "loading" }
@@ -239,7 +310,7 @@ type Access =
   | { state: "error"; error: ConsoleRequestError }
   | { state: "ok"; caller: ConsoleCaller; build: BuildInfo };
 
-export default function ConsoleShell({ children }: { children: React.ReactNode }) {
+export default function ConsoleShell({ children, fontClassName = "" }: { children: React.ReactNode; fontClassName?: string }) {
   const { user, loading } = useAuth();
   const [access, setAccess] = useState<Access>({ state: "loading" });
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -287,16 +358,16 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
   if (access.state === "loading") {
     content = (
       <div className="flex min-h-dvh">
-        <div className="hidden w-64 shrink-0 border-r border-white/[0.06] p-4 lg:block">
+        <div className="hidden w-[236px] shrink-0 border-r border-white/[0.06] p-5 lg:block">
           <Skeleton className="h-10 w-40" />
           <div className="mt-8 space-y-2">
-            {Array.from({ length: 8 }, (_, i) => (
+            {Array.from({ length: 9 }, (_, i) => (
               <Skeleton key={i} className="h-9" />
             ))}
           </div>
         </div>
         <div className="flex-1 p-8">
-          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-8 w-64" />
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-32" />
@@ -309,14 +380,9 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
     content = (
       <Gate>
         <LockSmallIcon className="mx-auto h-6 w-6 text-[var(--brand)]" />
-        <h1 className="mt-3 text-xl font-semibold text-[var(--ink)]">Developer console</h1>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--ink-subtle)]">
-          Sign in with an account that holds the developer or admin role.
-        </p>
-        <Link
-          href="/auth/login"
-          className="mt-6 inline-flex min-h-10 items-center rounded-lg bg-[var(--brand)] px-5 text-xs font-semibold text-[#04201b] hover:bg-[var(--brand-hover)]"
-        >
+        <h1 className="mt-3 text-xl font-normal text-[var(--ink)]">Developer console</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-subtle)]">Sign in with a developer account.</p>
+        <Link href="/auth/login?next=/console" className={cx(gateButton, "aurora-grad-fill mt-6 text-white shadow-[0_8px_24px_-10px_var(--aurora-glow)]")}>
           Sign in
         </Link>
       </Gate>
@@ -324,17 +390,17 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
   } else if (access.state === "denied") {
     content = (
       <Gate>
-        <LockSmallIcon className="mx-auto h-6 w-6 text-amber-200" />
-        <h1 className="mt-3 text-xl font-semibold text-[var(--ink)]">No console access</h1>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--ink-subtle)]">
-          {access.message} Signed in as <span className="text-[var(--ink)]">{user?.email ?? user?.phoneNumber}</span>. A
-          role given recently applies after you sign out and back in.
+        <LockSmallIcon className="mx-auto h-6 w-6 text-[var(--aurora-warn)]" />
+        <h1 className="mt-3 text-xl font-normal text-[var(--ink)]">No console access</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-subtle)]">
+          {access.message} Signed in as <span className="text-[var(--ink)]">{user?.email ?? user?.phoneNumber}</span>. A role given
+          recently applies after you sign out and back in.
         </p>
-        <div className="mt-6 flex justify-center gap-2">
-          <Link href="/" className="inline-flex min-h-10 items-center rounded-lg border border-white/10 px-4 text-xs font-semibold text-[var(--ink)] hover:bg-white/[0.06]">
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Link href="/" className={cx(gateButton, "border border-white/12 bg-white/[0.05] text-[var(--ink)] hover:bg-white/[0.09]")}>
             Back to the site
           </Link>
-          <Link href="/auth/login" className="inline-flex min-h-10 items-center rounded-lg bg-[var(--brand)] px-4 text-xs font-semibold text-[#04201b] hover:bg-[var(--brand-hover)]">
+          <Link href="/auth/login?next=/console" className={cx(gateButton, "aurora-grad-fill text-white")}>
             Sign in as someone else
           </Link>
         </div>
@@ -352,41 +418,45 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
     content = (
       <ConsoleProvider value={{ user: user!, caller: access.caller, build: access.build }}>
         <div className="flex min-h-dvh">
-          <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-white/[0.06] bg-[#071113] lg:block">
-            <Sidebar caller={access.caller} build={access.build} onRoleSwitched={reloadCaller} />
+          <aside className="sticky top-0 hidden h-dvh w-[236px] shrink-0 border-r border-white/[0.06] bg-[rgba(9,12,26,0.55)] backdrop-blur-xl lg:block">
+            <Sidebar caller={access.caller} onRoleSwitched={reloadCaller} />
           </aside>
 
           {/* Phone and tablet: a top bar with a drawer. */}
-          <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/[0.06] bg-[#071113]/95 px-3 backdrop-blur lg:hidden">
-            <BrandLogo href="/console" category="Dynasty" subtitle="Developer console" onDark showOnMobile compact />
-            <Button variant="ghost" aria-label="Open console menu" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+          <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/[0.06] bg-[rgba(7,10,24,0.85)] px-3 backdrop-blur-xl lg:hidden">
+            <BrandMark />
+            <button
+              type="button"
+              aria-label="Open console menu"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
+              className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl text-[var(--ink-muted)] hover:bg-white/[0.06]"
+            >
               <MenuLinesIcon className="h-5 w-5" />
-            </Button>
+            </button>
           </div>
           {drawerOpen ? (
             <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Console menu">
               <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/60" onClick={() => setDrawerOpen(false)} />
-              <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-white/[0.08] bg-[#071113] shadow-2xl">
+              <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-white/[0.08] bg-[rgba(9,12,26,0.96)] shadow-2xl backdrop-blur-xl">
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Close menu"
-                  className="absolute right-2 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-subtle)] hover:bg-white/[0.06]"
+                  className="absolute right-2 top-5 grid h-10 w-10 cursor-pointer place-items-center rounded-xl text-[var(--ink-subtle)] hover:bg-white/[0.06]"
                 >
                   <CloseIcon className="h-5 w-5" />
                 </button>
-                <Sidebar
-                  caller={access.caller}
-                  build={access.build}
-                  onNavigate={() => setDrawerOpen(false)}
-                  onRoleSwitched={reloadCaller}
-                />
+                <Sidebar caller={access.caller} onNavigate={() => setDrawerOpen(false)} onRoleSwitched={reloadCaller} />
               </div>
             </div>
           ) : null}
 
-          <main id="console-main" className="min-w-0 flex-1 px-4 pb-16 pt-20 sm:px-6 lg:px-10 lg:pt-8">
-            <div className="mx-auto max-w-[1280px]">{children}</div>
+          <main id="console-main" className="min-w-0 flex-1 px-4 pb-16 pt-20 sm:px-6 lg:px-8 lg:pt-7">
+            <div className="mx-auto max-w-[1280px]">
+              <TopBar build={access.build} />
+              {children}
+            </div>
           </main>
         </div>
       </ConsoleProvider>
@@ -395,8 +465,11 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
 
   return (
     // `.dark` here, not on <html>: the console is always dark while the rest of
-    // the site keeps the visitor's theme. The custom `dark:` variant matches
-    // descendants of any `.dark`, so shared components follow too.
-    <div className="dark fixed inset-0 z-[90] overflow-y-auto bg-[#060d0e] text-[var(--ink)] [color-scheme:dark]">{content}</div>
+    // the site keeps the visitor's theme. `.console-aurora` scopes the Aurora
+    // Glass look (aurora.css) to the console only.
+    <div className={cx("dark console-aurora fixed inset-0 z-[90] overflow-y-auto text-[var(--ink)] [color-scheme:dark]", fontClassName)}>
+      <div className="aurora-canvas" aria-hidden />
+      <div className="relative z-[1]">{content}</div>
+    </div>
   );
 }

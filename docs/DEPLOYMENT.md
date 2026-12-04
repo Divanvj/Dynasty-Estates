@@ -65,6 +65,14 @@ gcloud scheduler jobs create http dynasty-nightly --project dynasty-estates --lo
 gcloud scheduler jobs pause dynasty-nightly --project dynasty-estates --location us-central1
 ```
 
+**Monitoring (set up 4 Dec 2026, read by the developer console's dashboard).**
+
+| Piece | Setting |
+| --- | --- |
+| Uptime check | `dynastyestates-home-yHzg224wplM`: `GET https://dynastyestates.co.za/` every 5 minutes from USA, Europe and Asia-Pacific |
+| Alert | Policy "Site down: dynastyestates.co.za" (`7478007070237319240`): e-mails `info@dynastyestates.co.za` when the check fails |
+| Console read access | `firebase-app-hosting-compute@` and `firebase-adminsdk-fbsvc@` hold Monitoring Viewer, Firebase App Hosting Viewer and Cloud Datastore Viewer, so the console can read uptime, Firestore usage, rollouts, PITR and backups |
+
 **Deploy and roll back.** A merge into `main` starts a rollout. To roll back, run
 `firebase apphosting:rollouts:create dynasty-estates --git-commit <sha> --project dynasty-estates` with the
 last good commit. `GET /api/platform/build` reports the live commit and `env: "app-hosting"`.

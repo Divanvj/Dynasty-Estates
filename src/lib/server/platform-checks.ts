@@ -15,8 +15,8 @@ import { mailSetup } from "./mail";
 */
 
 export const REPO = "Divanvj/Dynasty-Estates";
-const VERCEL_PROJECT = process.env.VERCEL_PROJECT_NAME || "dynasty-estates";
-const VERCEL_TEAM_SLUG = process.env.VERCEL_TEAM_SLUG || "tricore3";
+/** The Firebase App Hosting backend that serves the site (since 4 Dec 2026). */
+export const APP_HOSTING_BACKEND = `projects/${PROJECT_ID}/locations/us-central1/backends/dynasty-estates`;
 
 export type CheckState = "ok" | "warning" | "error" | "blocked" | "unknown";
 export type Check = {
@@ -84,44 +84,48 @@ async function productionBuild(): Promise<{ sha: string; builtAt: string | null;
   }
 }
 
-async function vercelDeployments() {
-  const token = process.env.VERCEL_TOKEN;
-  if (!token) return { connected: false as const, deployments: [] };
-  try {
-    const team = process.env.VERCEL_TEAM_ID ? `teamId=${process.env.VERCEL_TEAM_ID}` : `slug=${VERCEL_TEAM_SLUG}`;
-    const response = await fetch(`https://api.vercel.com/v6/deployments?app=${VERCEL_PROJECT}&${team}&limit=8`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!response.ok) return { connected: false as const, deployments: [], error: `Vercel API ${response.status}` };
-    const body = (await response.json()) as {
-      deployments: Array<{ uid: string; url: string; state: string; target: string | null; created: number; meta?: Record<string, string>; creator?: { username?: string } }>;
-    };
-    return {
-      connected: true as const,
-      deployments: body.deployments.map((d) => ({
-        id: d.uid,
-        url: `https://${d.url}`,
-        state: d.state,
-        target: d.target ?? "preview",
-        createdAt: new Date(d.created).toISOString(),
-        sha: d.meta?.githubCommitSha ?? null,
-        by: d.creator?.username ?? null,
-      })),
-    };
-  } catch (error) {
-    return { connected: false as const, deployments: [], error: error instanceof Error ? error.message : String(error) };
-  }
+export type Rollout = { id: string; state: string; createdAt: string; sha: string | null; message: string | null; buildId: string | null };
+
+/**
+ * The latest App Hosting rollouts, newest first, each with the commit its build
+ * came from. Read with the server's own account (needs Firebase App Hosting
+ * Viewer, granted 4 Dec 2026).
+ */
+export async function appHostingRollouts(limit = 8): Promise<{ connected: boolean; rollouts: Rollout[]; error?: string }> {
+  if (!adminApp()) return { connected: false, rollouts: [], error: adminConfigError() ?? "No admin credentials." };
+  const [rollouts, builds] = await Promise.all([
+    googleApi<{ rollouts?: Array<{ name: string; state: string; createTime: string; build: string }> }>(`https://firebaseapphosting.googleapis.com/v1beta/${APP_HOSTING_BACKEND}/rollouts`),
+    googleApi<{ builds?: Array<{ name: string; source?: { codebase?: { hash?: string; commitMessage?: string } } }> }>(`https://firebaseapphosting.googleapis.com/v1beta/${APP_HOSTING_BACKEND}/builds`),
+  ]);
+  if (!rollouts.ok) return { connected: false, rollouts: [], error: rollouts.error ?? `App Hosting API ${rollouts.status}` };
+  const byBuild = new Map((builds.data?.builds ?? []).map((b) => [b.name, b.source?.codebase]));
+  return {
+    connected: true,
+    rollouts: (rollouts.data?.rollouts ?? [])
+      .sort((a, b) => b.createTime.localeCompare(a.createTime))
+      .slice(0, limit)
+      .map((r) => {
+        const code = byBuild.get(r.build);
+        return {
+          id: r.name.split("/").pop() ?? r.name,
+          state: r.state,
+          createdAt: r.createTime,
+          sha: code?.hash ?? null,
+          message: code?.commitMessage?.split("\n")[0] ?? null,
+          buildId: r.build?.split("/").pop() ?? null,
+        };
+      }),
+  };
 }
 
 export async function getDeploys() {
-  const [head, commits, runs, workingOn, production, vercel] = await Promise.all([
+  const [head, commits, runs, workingOn, production, appHosting] = await Promise.all([
     github<GhCommit>("/commits/main"),
     github<GhCommit[]>("/commits?sha=main&per_page=12"),
     github<{ workflow_runs: GhRun[] }>("/actions/runs?branch=main&per_page=6"),
     github<string>("WORKING_ON.md", true),
     productionBuild(),
-    vercelDeployments(),
+    appHostingRollouts(),
   ]);
 
   const mainSha = head.data?.sha ?? null;
@@ -167,7 +171,7 @@ export async function getDeploys() {
     production: production
       ? { ...production, url: SITE_URL, commitsBehindMain: productionBehind }
       : { url: SITE_URL, sha: null, builtAt: null, env: null, commitsBehindMain: null },
-    vercel,
+    appHosting,
   };
 }
 
@@ -363,7 +367,7 @@ async function retiredTestAccountsStatus(): Promise<{ active: string[] } | null>
 export const NIGHTLY_DOC = "platform_config/nightly";
 type NightlyRun = { lastRunAt: string; ok: boolean; failures: string[]; summary: string };
 
-async function lastNightlyRun(): Promise<NightlyRun | null | "unknown"> {
+export async function lastNightlyRun(): Promise<NightlyRun | null | "unknown"> {
   if (!adminApp()) return "unknown";
   try {
     const snap = await adminDb().doc(NIGHTLY_DOC).get();
