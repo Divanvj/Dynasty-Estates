@@ -18,6 +18,24 @@
 - Domain: GoDaddy DNS (`ns29/ns30.domaincontrol.com`). Apex `A 15.197.148.33, 3.33.130.190` (GoDaddy parking), `www` CNAME → apex. **MX `smtp.secureserver.net` / `mailstore1.secureserver.net` and TXT `v=spf1 include:secureserver.net -all` carry the `info@` mailbox and must stay.**
 - Code coupled to Vercel: `src/lib/server/firebase-admin.ts` (key from env only), `next.config.ts` (`VERCEL_GIT_COMMIT_SHA`, `VERCEL_ENV`), `src/lib/site-url.ts` (fallback origin), `src/lib/server/platform-checks.ts` and `src/app/console/deploys/page.tsx` (Vercel API panel, Vercel wording in fixes), `vercel.json` (cron), and the docs `DEPLOYMENT.md`, `docs/DEPLOYMENT.md`, `COLLABORATION.md`, `README.md`, `docs/ARCHITECTURE.md`, `.env.example`.
 
+## Progress (updated 4 Dec 2026, end of day, LEADEPC346)
+
+| Task | State |
+|---|---|
+| 0.1 MCP tools | Firebase npx cache repaired; both tools connect after the owner sets `MCP_TIMEOUT` and restarts the app |
+| 0.2 Workspace | `npm ci` done. **Waiting on the owner:** `.env.local` and `TEST_ACCOUNTS.md` |
+| 0.3 Live rules | Firestore and Storage rules live = `main` (deployed 29 Nov 20:06/20:07 UTC); dry runs of rules, storage and indexes pass |
+| 0.4 Plan PR / tracker | This PR (#23); Go-Live Tracker updated (items, decision 7, updates u022–u024, next steps 16–20) |
+| 1.1 Rules deploy | **Done** already (see 0.3) |
+| 1.2–1.5 | Owner / Divan: `MAIL_LINK_SECRET` then #11; Firebase console security; branch protection (none on `main`); `ownerEmail` clean-up |
+| 2.1 Host-neutral code | **PR #24**, CI green, not merged (merging deploys to Vercel) |
+| 2.2–2.8 | Owner / Divan steps, in order: secrets → backend → smoke test → Scheduler → DNS → e-mail → Search Console |
+| 3.3 Tracker 2.14 | **PR #25**, CI green (rules 251/251). Tracker 2.7 not started: it changes the listing wizard and needs a signed-in check |
+| 3.5 Tracker 2.8 | **PR #26**, CI green (rules 193/193) |
+| Trial merge | #23 + #24 + #25 + #26 on `main`: only conflict a one-line CI step (keep both); tsc, lint, all unit suites, 258 Firestore + 28 Storage rule checks pass |
+
+After #25 and #26 merge, run `npm run firebase:deploy:rules` (owner's OK).
+
 ## Global Constraints
 
 - Follow `COLLABORATION.md`: `git pull`, claim the area in `WORKING_ON.md` first, work on a branch named `LEADEPC346/<task>`, open a PR into `main`, and merge the same day.
