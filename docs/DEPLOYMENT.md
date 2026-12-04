@@ -8,6 +8,61 @@
 
 ---
 
+## 0. Moving to Firebase App Hosting (in progress)
+
+Decided by the owner on 4 Dec 2026: the site leaves Vercel for **Firebase App Hosting** and goes live at
+`https://dynastyestates.co.za`. Classic Firebase Hosting serves static files only and cannot run this
+server-rendered app. The full order of work is Phase 2 of
+[the execution plan](superpowers/plans/2026-12-04-phase-0-3-execution-plan.md). Until the cutover, Vercel
+serves the site and sections 3 and 4 below still apply.
+
+| Piece | On App Hosting |
+| --- | --- |
+| Backend | `dynasty-estates`, region `us-central1` (next to Firestore `nam5`), builds from GitHub `main` |
+| Settings | `apphosting.yaml`: public values inline, private ones as Cloud Secret Manager secrets |
+| Admin SDK | No key file: the backend's own service account (`src/lib/server/firebase-admin.ts`) |
+| Nightly job | Cloud Scheduler job `dynasty-nightly` → `GET /api/cron/nightly` with `Authorization: Bearer $CRON_SECRET`, 00:00 UTC |
+| Domain | GoDaddy DNS. Only the website records change; MX and SPF for the `info@` mailbox stay |
+
+**Secrets** (the owner types each value at a hidden prompt; use the same values as Vercel so e-mail links
+already sent keep working):
+
+```bash
+firebase apphosting:secrets:set CRON_SECRET --project dynasty-estates
+firebase apphosting:secrets:set MAIL_LINK_SECRET --project dynasty-estates
+firebase apphosting:secrets:set BREVO_API_KEY --project dynasty-estates
+firebase apphosting:secrets:set MAIL_FROM_EMAIL --project dynasty-estates
+firebase apphosting:secrets:set MAIL_ALERTS_TO --project dynasty-estates
+# after the backend exists, for each name:
+firebase apphosting:secrets:grantaccess <NAME> --backend dynasty-estates --project dynasty-estates
+```
+
+Every secret `apphosting.yaml` names must exist before a rollout, or the rollout fails.
+
+**Backend** (Divan approves the Firebase App Hosting GitHub app on the repository during this step):
+
+```bash
+firebase apphosting:backends:create --backend dynasty-estates --primary-region us-central1 \
+  --app 1:920857909750:web:735ee5e3ec241057830fd7 --root-dir / --project dynasty-estates
+```
+
+If the console's go-live page says the Admin SDK cannot read something, grant the backend's service account
+the missing role in Google Cloud IAM (Firebase Authentication Admin, Cloud Datastore User, Firebase Rules
+Viewer, Storage Object Admin, Monitoring Viewer).
+
+**Nightly job** (created paused; resumed on the day Vercel Cron is removed, never both):
+
+```bash
+gcloud scheduler jobs create http dynasty-nightly --project dynasty-estates --location us-central1 \
+  --schedule "0 0 * * *" --time-zone UTC --uri https://dynastyestates.co.za/api/cron/nightly \
+  --http-method GET --headers "Authorization=Bearer <CRON_SECRET>" --attempt-deadline 300s
+gcloud scheduler jobs pause dynasty-nightly --project dynasty-estates --location us-central1
+```
+
+**Deploy and roll back.** A merge into `main` starts a rollout. To roll back, run
+`firebase apphosting:rollouts:create dynasty-estates --git-commit <sha> --project dynasty-estates` with the
+last good commit. `GET /api/platform/build` reports the live commit and `env: "app-hosting"`.
+
 ## 1. Hosting Architecture & Prerequisites
 
 - **Web Frontend**: Vercel or cloud container running Next.js App Router (Node.js 20+ runtime).

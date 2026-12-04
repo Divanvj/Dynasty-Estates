@@ -85,6 +85,9 @@ jobs:
       - name: Run e-mail abuse limit tests (verified senders, daily caps, re-send window)
         run: node tests/notify-limits.test.mjs
 
+      - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
+        run: node tests/hosting-env.test.mjs
+
       # Firestore security rules (S1-4): every role and collection against the
       # local emulator, which needs Java. No secrets: the demo- project id keeps
       # the emulator offline.

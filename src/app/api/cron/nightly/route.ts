@@ -22,8 +22,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * The nightly jobs (docs/blaze/SETUP-PLAN.md, B2), run by Vercel Cron
- * (vercel.json) at 00:00 UTC = 02:00 SAST:
+ * The nightly jobs (docs/blaze/SETUP-PLAN.md, B2), run at 00:00 UTC = 02:00
+ * SAST by one scheduler: Cloud Scheduler job `dynasty-nightly` on Firebase App
+ * Hosting, or Vercel Cron (vercel.json) until the move is finished. Never both
+ * at once, or every alert and report goes out twice:
  *   1. health probes against the production site,
  *   2. the read-only data integrity scan,
  *   3. listing_stats retention (days older than 13 months are deleted),
@@ -38,7 +40,7 @@ export const maxDuration = 60;
  * Each result goes to console_events as actor "system", so it shows in the
  * console's event log and the go-live list reads the last run from there.
  *
- * Vercel sends `Authorization: Bearer $CRON_SECRET`. Without CRON_SECRET set
+ * The scheduler sends `Authorization: Bearer $CRON_SECRET`. Without CRON_SECRET set
  * in the project the route refuses every call: the scan is read-heavy and
  * must not be something anyone on the internet can trigger.
  */

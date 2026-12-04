@@ -388,7 +388,7 @@ export async function getGoLiveChecks(): Promise<Check[]> {
       label: "Console connected to Firebase",
       state: "error",
       summary: firebase.error ?? "No service-account key.",
-      fix: "Add FIREBASE_SERVICE_ACCOUNT (the key JSON) to the Vercel project's environment variables and redeploy.",
+      fix: "On Firebase App Hosting the server uses the backend's own service account: check it has the Firebase Admin roles. On Vercel, add FIREBASE_SERVICE_ACCOUNT (the key JSON) to the project's environment variables and redeploy.",
     });
     return checks;
   }
@@ -479,7 +479,7 @@ export async function getGoLiveChecks(): Promise<Check[]> {
           : behind === null
             ? `Production is on ${deploys.production.sha.slice(0, 7)}; could not compare with main.`
             : `Production is ${behind} commit(s) behind main.`,
-    fix: "Vercel is not git-connected. Deploy manually: npx --yes vercel@65.2.0 deploy --prod --yes",
+    fix: "A merge into main deploys it. Check the latest rollout (Firebase console → App Hosting → Rollouts, or the Vercel dashboard until the move is finished) for a failed build.",
     href: "/console/deploys",
   });
 
@@ -538,9 +538,9 @@ export async function getGoLiveChecks(): Promise<Check[]> {
       nightly === "unknown"
         ? "Could not read the last nightly run."
         : !nightly
-          ? "The nightly jobs (health check, integrity scan, stats clean-up) have never run. Vercel Cron calls /api/cron/nightly at 02:00 SAST, and the route refuses every call until CRON_SECRET is set."
+          ? "The nightly jobs (health check, integrity scan, stats clean-up) have never run. A scheduler (Cloud Scheduler job dynasty-nightly, or Vercel Cron until the move) calls /api/cron/nightly at 02:00 SAST, and the route refuses every call until CRON_SECRET is set."
           : `Last run ${nightly.lastRunAt}: ${nightly.summary}.${Date.now() - Date.parse(nightly.lastRunAt) > staleMs ? " That is more than a day ago." : ""} Results are in the event log; failures are e-mailed to MAIL_ALERTS_TO.`,
-    fix: "In Vercel → dynasty-estates → Settings → Environment Variables, add CRON_SECRET (a random value of 16+ characters) for Production, then redeploy. Check Vercel → Cron Jobs for failed runs.",
+    fix: "Set CRON_SECRET (a random value of 16+ characters): firebase apphosting:secrets:set CRON_SECRET on App Hosting, or Vercel → Settings → Environment Variables. Check Cloud Scheduler (job dynasty-nightly) or Vercel → Cron Jobs for failed runs.",
     href: "/console/events",
   });
 
@@ -555,7 +555,7 @@ export async function getGoLiveChecks(): Promise<Check[]> {
       : mail.provider === "brevo"
         ? `Sending through the Brevo free plan (300 a day) from ${mail.fromEmail}. Fine for testing; before launch move to a paid provider sending from a verified Dynasty Estates domain.${noAlerts}`
         : `Sending through ${mail.provider} from ${mail.fromEmail}.${noAlerts}`,
-    fix: "Set the provider key (BREVO_API_KEY or RESEND_API_KEY), MAIL_FROM_EMAIL, MAIL_FROM_NAME and MAIL_ALERTS_TO in Vercel (Production) and .env.local, redeploy, then use Send me a test e-mail on the E-mail page.",
+    fix: "Set the provider key (BREVO_API_KEY or RESEND_API_KEY), MAIL_FROM_EMAIL and MAIL_ALERTS_TO as App Hosting secrets (apphosting.yaml), or in Vercel until the move, and in .env.local; redeploy, then use Send me a test e-mail on the E-mail page.",
     href: "/console/email",
   });
 
