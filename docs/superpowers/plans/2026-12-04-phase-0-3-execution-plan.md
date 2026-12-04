@@ -24,15 +24,15 @@
 |---|---|
 | 0.1 MCP tools | Firebase npx cache repaired; both tools connect after the owner sets `MCP_TIMEOUT` and restarts the app |
 | 0.2 Workspace | `npm ci` done. **Waiting on the owner:** `.env.local` and `TEST_ACCOUNTS.md` |
-| 0.3 Live rules | Firestore and Storage rules live = `main` (deployed 29 Nov 20:06/20:07 UTC); dry runs of rules, storage and indexes pass |
-| 0.4 Plan PR / tracker | This PR (#23); Go-Live Tracker updated (items, decision 7, updates u022–u024, next steps 16–20) |
-| 1.1 Rules deploy | **Done** already (see 0.3) |
+| 0.3 Live rules | ✅ Firestore and Storage rules live = `main` (deployed 29 Nov 20:06/20:07 UTC); dry runs of rules, storage and indexes pass |
+| 0.4 Plan PR / tracker | ✅ This PR (#23); Go-Live Tracker updated (items, decision 7, updates u022–u024, next steps 16–20) |
+| 1.1 Rules deploy | ✅ **Done** already (see 0.3) |
 | 1.2–1.5 | Owner / Divan: `MAIL_LINK_SECRET` then #11; Firebase console security; branch protection (none on `main`); `ownerEmail` clean-up |
-| 2.1 Host-neutral code | **PR #24**, CI green, not merged (merging deploys to Vercel) |
+| 2.1 Host-neutral code | ✅ **PR #24**, CI green, not merged (merging deploys to Vercel) |
 | 2.2–2.8 | Owner / Divan steps, in order: secrets → backend → smoke test → Scheduler → DNS → e-mail → Search Console |
-| 3.3 Tracker 2.14 | **PR #25**, CI green (rules 251/251). Tracker 2.7 not started: it changes the listing wizard and needs a signed-in check |
-| 3.5 Tracker 2.8 | **PR #26**, CI green (rules 193/193) |
-| Trial merge | #23 + #24 + #25 + #26 on `main`: only conflict a one-line CI step (keep both); tsc, lint, all unit suites, 258 Firestore + 28 Storage rule checks pass |
+| 3.3 Tracker 2.14 | ✅ (2.14 part) **PR #25**, CI green (rules 251/251). Tracker 2.7 not started: it changes the listing wizard and needs a signed-in check |
+| 3.5 Tracker 2.8 | ✅ **PR #26**, CI green (rules 193/193) |
+| Trial merge | ✅ #23 + #24 + #25 + #26 on `main`: only conflict a one-line CI step (keep both); tsc, lint, all unit suites, 258 Firestore + 28 Storage rule checks pass |
 
 After #25 and #26 merge, run `npm run firebase:deploy:rules` (owner's OK).
 
@@ -67,20 +67,20 @@ After #25 and #26 merge, run `npm run firebase:deploy:rules` (owner's OK).
 
 ### Task 0.2: Workspace on LEADEPC346
 
-- [ ] **Step 1:** In the repo, run `npm ci`. Expected: it completes with no errors.
+- [x] **Step 1:** In the repo, run `npm ci`. Expected: it completes with no errors. ✅ *Done 4 Dec.*
 - [ ] **Step 2:** The owner copies `.env.local` and `TEST_ACCOUNTS.md` into the repo root directly, never through git. Check that `git status` does not list either file.
 - [ ] **Step 3:** Run `npm run dev`. Expected: `http://localhost:3000` shows the example listings, and signing in with this machine's developer account works.
-- [ ] **Step 4:** Claim the go-live work in `WORKING_ON.md` (`LEADEPC346 | LEADEPC346/go-live | hosting, deploy docs, apphosting.yaml | 2026-12-04`). Ask the owner whether to drop the stale `ALET-ELIZE/dark-hero-text` claim (20 Nov).
+- [x] **Step 4:** Claim the go-live work in `WORKING_ON.md` (`LEADEPC346 | LEADEPC346/go-live | hosting, deploy docs, apphosting.yaml | 2026-12-04`). Ask the owner whether to drop the stale `ALET-ELIZE/dark-hero-text` claim (20 Nov). ✅ *Done 4 Dec (PR #23).*
 
 ### Task 0.3: Do the live rules match `main`?
 
-- [ ] **Step 1:** Run `npm run firebase:deploy:rules -- --dry-run` and `npm run firebase:deploy:storage -- --dry-run`. Expected: both pass, and the rule tests pass first (186 Firestore checks, 28 Storage).
-- [ ] **Step 2:** Compare the live rules with `main`, using `/console/firebase` as the developer account. Its rules comparison panel reads live against GitHub. Record either "live = main" or "live is behind" for Firestore and for Storage. This feeds Task 1.1.
+- [x] **Step 1:** Run `npm run firebase:deploy:rules -- --dry-run` and `npm run firebase:deploy:storage -- --dry-run`. Expected: both pass, and the rule tests pass first (186 Firestore checks, 28 Storage). ✅ *Done 4 Dec: rules, storage and indexes dry runs pass.*
+- [x] **Step 2:** Compare the live rules with `main`, using `/console/firebase` as the developer account. Its rules comparison panel reads live against GitHub. Record either "live = main" or "live is behind" for Firestore and for Storage. This feeds Task 1.1. ✅ *Done 4 Dec via the Rules API: live = main (deployed 29 Nov).*
 
 ### Task 0.4: Commit this plan, and bring the tracker up to date
 
-- [ ] **Step 1:** Open a PR from branch `LEADEPC346/go-live-plan` with this file and the `WORKING_ON.md` claim.
-- [ ] **Step 2 (owner's OK):** In the Go-Live Tracker, record PRs #1–#10 and #12–#22 as merged (set those sub-tasks done), and record #11 as still open. Change 2.17's sub-tasks from Vercel to App Hosting, and record decision 7 as "Decided: Firebase App Hosting (owner, 4 Dec 2026)". Add an update entry.
+- [x] **Step 1:** Open a PR from branch `LEADEPC346/go-live-plan` with this file and the `WORKING_ON.md` claim. ✅ *PR #23.*
+- [x] **Step 2 (owner's OK):** In the Go-Live Tracker, record PRs #1–#10 and #12–#22 as merged (set those sub-tasks done), and record #11 as still open. Change 2.17's sub-tasks from Vercel to App Hosting, and record decision 7 as "Decided: Firebase App Hosting (owner, 4 Dec 2026)". Add an update entry. ✅ *Done 4 Dec.*
 
 ---
 
@@ -88,7 +88,7 @@ After #25 and #26 merge, run `npm run firebase:deploy:rules` (owner's OK).
 
 ### Task 1.1: Deploy the rules if live is behind
 
-- [ ] **Step 1 (owner's OK):** If Task 0.3 found live behind, run `npm run firebase:deploy:rules` and then `npm run firebase:deploy:storage`.
+- [x] **Step 1 (owner's OK):** If Task 0.3 found live behind, run `npm run firebase:deploy:rules` and then `npm run firebase:deploy:storage`. ✅ *Not needed: live = main.*
 - [ ] **Step 2:** Check that `/console/firebase` shows live = `main`. Then open the agent applications inbox and admin moderation on the live site: no load error.
 
 ### Task 1.2: Merge #11 (secrets tidy-up)
@@ -135,8 +135,8 @@ After #25 and #26 merge, run `npm run firebase:deploy:rules` (owner's OK).
 - Modify docs: `DEPLOYMENT.md`, `docs/DEPLOYMENT.md` (deploy = merge to `main` → App Hosting rollout; rollback = `firebase apphosting:rollouts:create dynasty-estates --git-commit <sha>`), `COLLABORATION.md` (no Vercel previews), `README.md`, `docs/ARCHITECTURE.md`, `.env.example`.
 - `vercel.json` is **not** changed here. Its cron goes in Task 2.6.
 
-- [ ] **Step 1:** Make the changes above.
-- [ ] **Step 2:** Run `npx tsc --noEmit && npx eslint src && npm run build`. Expected: 0 errors, and the build completes.
+- [x] **Step 1:** Make the changes above. ✅ *PR #24.*
+- [x] **Step 2:** Run `npx tsc --noEmit && npx eslint src && npm run build`. Expected: 0 errors, and the build completes. ✅ *tsc 0, eslint 0 errors, build passes.*
 - [ ] **Step 3:** Run `npm run dev` with `FIREBASE_SERVICE_ACCOUNT_PATH` set. `/console` health shows the admin SDK connected, so the key path still works locally.
 - [ ] **Step 4:** Open the PR, wait for CI green, and merge. Vercel keeps working: its env still has `FIREBASE_SERVICE_ACCOUNT`.
 
@@ -209,9 +209,9 @@ The tracker items keep their own sub-tasks and "done when" lines. Each one follo
 
 - [ ] **3.1 Console after the move (owner's OK for `/console`):** the Deploys panel lists App Hosting rollouts (App Hosting API, read-only) instead of the Vercel API. Drop `VERCEL_*` from `platform-checks.ts`.
 - [ ] **3.2 Tracker 1.4 (code):** require a second factor for console and admin routes.
-- [ ] **3.3 Tracker 2.7 + 2.14:** listing schema in the rules; server-set scores and moderation fields; the remaining rule tests.
+- [ ] **3.3 Tracker 2.7 + 2.14:** listing schema in the rules; server-set scores and moderation fields; the remaining rule tests. 🟡 *2.14 done in PR #25 (CI green); 2.7 not started (needs a signed-in check).*
 - [ ] **3.4 Tracker 3.9:** the developer console for developers only.
-- [ ] **3.5 Tracker 2.8:** e-mail abuse controls.
+- [x] **3.5 Tracker 2.8:** e-mail abuse controls. ✅ *PR #26, CI green; rules deploy after merge.*
 - [ ] **3.6 Tracker 3.1 / 2.3:** finish `.env.example` (App Hosting edition), and check the conveyancing and Deeds Office fees.
 - [ ] **3.7 Tracker 2.2:** real agents and figures in place of invented ones.
 - [ ] **3.8 Tracker 2.21 (last sub-task) + 2.19:** the agent card on owner-listed homes, then funnel tracking.
