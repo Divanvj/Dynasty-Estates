@@ -5,8 +5,9 @@ search homes for sale and to rent; private sellers, landlords and agents list
 them; admins moderate listings and support requests. Developers run the
 platform from a console at `/console` (see `PRODUCT.md`).
 
-The site is not launched yet. It is served from
-<https://dynasty-estates.vercel.app>. Current status is in the
+The site is not launched yet. It is served from <https://dynastyestates.co.za>
+on Firebase App Hosting (since 4 Dec 2026). The old Vercel address,
+<https://dynasty-estates.vercel.app>, still works for now and is being retired. Current status is in the
 [Go-Live Tracker](https://claude.ai/artifact/94B8e5KTcx8CYX5R36ooGg); how the
 code works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -16,7 +17,9 @@ code works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Firebase, one project (`dynasty-estates`): Authentication (e-mail and
   password, Google, phone), Cloud Firestore and Cloud Storage. The browser uses
   the Firebase client SDK; server code in `src/app/api` uses `firebase-admin`.
-- Hosting on Vercel, with one Vercel Cron job (`vercel.json`).
+- Hosting on Firebase App Hosting (backend `dynasty-estates`, `us-central1`,
+  settings in `apphosting.yaml`). The nightly job is Cloud Scheduler job
+  `dynasty-nightly`.
 - Maps: Leaflet with OpenStreetMap tiles.
 - E-mail: Brevo, through its HTTP API (`src/lib/server/mail.ts`).
 - CI: GitHub Actions (`.github/workflows/ci.yml`).
@@ -69,8 +72,9 @@ What works depends on what you fill in:
 
 ## Environment variables
 
-Put them in `.env.local` locally. In production they are set in the Vercel
-project's settings. Some of these are not in `.env.example` yet; add them by
+Put them in `.env.local` locally. In production, public values are in
+`apphosting.yaml` and secrets in Cloud Secret Manager
+(`firebase apphosting:secrets:set <NAME> --project dynasty-estates`). Some of these are not in `.env.example` yet; add them by
 hand when you need them.
 
 **Firebase web app** (public; built into the browser bundle).
@@ -82,17 +86,19 @@ configured. `npm run firebase:config` prints them.
 
 **Site address.** `NEXT_PUBLIC_SITE_URL`: the public origin used for canonical
 URLs, the sitemap, Open Graph and share links (`src/lib/site-url.ts`). Leave it
-blank locally. When blank it falls back to `https://dynasty-estates.vercel.app`.
+blank locally. Production sets it to `https://dynastyestates.co.za` in
+`apphosting.yaml`; when blank it falls back to `https://dynasty-estates.vercel.app`.
 
-**Server key.** `FIREBASE_SERVICE_ACCOUNT`: the Firebase service-account key
-JSON itself, either raw on one line or base64-encoded
+**Server key.** On App Hosting the server needs no key: it uses the backend's
+own service account. Elsewhere, `FIREBASE_SERVICE_ACCOUNT`: the Firebase
+service-account key JSON itself, either raw on one line or base64-encoded
 (`src/lib/server/firebase-admin.ts`). This is the only way to give the server
 its key. Leave `FIREBASE_SERVICE_ACCOUNT_PATH` empty; a pending change removes
 it. Without the key the site still runs, and features that need it show "not
 connected" or return 503. Never commit the key.
 
 **Nightly job and e-mail links** (server only, 16 characters or more each).
-`CRON_SECRET`: Vercel Cron sends it to `/api/cron/nightly`; without it that
+`CRON_SECRET`: Cloud Scheduler sends it to `/api/cron/nightly`; without it that
 route refuses every call. `MAIL_LINK_SECRET`: signs the "stop these e-mails"
 links; without it e-mails go out without the link.
 
@@ -110,7 +116,8 @@ deployments; `VERCEL_TEAM_ID`, `VERCEL_TEAM_SLUG` and `VERCEL_PROJECT_NAME` say
 which team and project to ask about (the last two have built-in defaults). `FIREBASE_STORAGE_BUCKET` overrides the bucket
 the nightly file clean-up uses (default: the public storage bucket value).
 
-**Set for you.** Vercel sets `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`.
+**Set for you.** App Hosting sets `FIREBASE_CONFIG` (the build reports
+`env: "app-hosting"`); Vercel set `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`.
 `next.config.ts` sets `NEXT_PUBLIC_BUILD_SHA`, `NEXT_PUBLIC_BUILD_TIME` and
 `NEXT_PUBLIC_BUILD_ENV` at build time. Do not set these yourself.
 
@@ -170,8 +177,10 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 The environment-variable list in `docs/DEPLOYMENT.md` is out of date; use the
 list above.
 
-- **Web app.** Vercel is connected to the GitHub repository and deploys every
-  push to `main`. `GET /api/platform/build` on the live site returns the commit
+- **Web app.** Firebase App Hosting builds and rolls out every push to `main`
+  (Firebase console → App Hosting → Rollouts). To roll back, run
+  `firebase apphosting:rollouts:create dynasty-estates --git-commit <sha> --project dynasty-estates`.
+  Vercel still deploys `main` to `dynasty-estates.vercel.app` until it is retired. `GET /api/platform/build` on the live site returns the commit
   it was built from.
 - **Firebase rules and indexes.** Get the owner's OK first, and say so in
   `WORKING_ON.md`: a rules deploy changes the live app for everyone at once.
@@ -181,8 +190,10 @@ list above.
   rules it runs `npm run test:rules` first. Add `-- --dry-run` to check with
   Firebase without deploying. It needs a Firebase CLI login; the
   service-account key cannot deploy.
-- **Nightly job.** `vercel.json` schedules `/api/cron/nightly` at 00:00 UTC
-  (02:00 SAST). It deploys with the web app.
+- **Nightly job.** Cloud Scheduler job `dynasty-nightly` (`us-central1`) calls
+  `https://dynastyestates.co.za/api/cron/nightly` at 00:00 UTC (02:00 SAST)
+  with `Authorization: Bearer $CRON_SECRET`. Only one scheduler may call it,
+  or every alert and report goes out twice; Vercel Cron was removed for that.
 
 ## Working on this repository
 
@@ -220,7 +231,8 @@ password out of the repository.
 | `scripts` | Deploy, account and pricing scripts. |
 | `docs` | Documentation (below). |
 | `firestore.rules`, `storage.rules`, `firestore.indexes.json`, `firebase.json` | Firebase security rules, indexes and CLI config. |
-| `vercel.json` | The cron schedule. |
+| `apphosting.yaml` | App Hosting settings: public values and the secrets it reads. |
+| `vercel.json` | Vercel settings (no cron any more); goes when Vercel is retired. |
 | `public` | Images and icons. |
 | `mobile` | Only a `package.json` for an Expo app. There is no app code. |
 
