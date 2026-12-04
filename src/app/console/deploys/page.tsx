@@ -48,9 +48,8 @@ export default function DeploysPage() {
               />
             ) : (
               <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                Production does not answer <code className="font-mono">/api/platform/build</code> yet, so it was deployed before the
-                console existed. Deploy once and this fills in. Vercel is not git-connected:{" "}
-                <code className="font-mono text-[var(--ink)]">npx --yes vercel@65.2.0 deploy --prod --yes</code>
+                Production did not answer <code className="font-mono">/api/platform/build</code>. Check the latest App Hosting
+                rollout below, or the site itself.
               </p>
             )}
           </Panel>
@@ -146,27 +145,33 @@ export default function DeploysPage() {
 
           <Panel
             className="lg:col-span-2"
-            title="Vercel deployments"
-            description={data.vercel.connected ? "Latest deployments of the dynasty-estates project." : "Not connected."}
-            bodyClassName={data.vercel.connected ? "px-0 py-0" : undefined}
+            title="App Hosting rollouts"
+            description={data.appHosting.connected ? "Every merge into main is built and rolled out to dynastyestates.co.za." : "Not connected."}
+            bodyClassName={data.appHosting.connected ? "px-0 py-0" : undefined}
+            actions={
+              <a
+                href="https://console.firebase.google.com/project/dynasty-estates/apphosting"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-semibold text-[var(--brand)] underline-offset-4 hover:underline"
+              >
+                Open in Firebase
+              </a>
+            }
           >
-            {!data.vercel.connected ? (
-              <Empty title="Vercel API not connected">
-                Add a VERCEL_TOKEN (and optionally VERCEL_TEAM_ID) to the environment to list deployments here. Production&apos;s
-                commit above works without it.
-                {"error" in data.vercel && data.vercel.error ? <span className="mt-1 block text-amber-200">{data.vercel.error}</span> : null}
+            {!data.appHosting.connected ? (
+              <Empty title="App Hosting not readable">
+                The server&rsquo;s account needs the Firebase App Hosting Viewer role (granted on the live backend on 4 Dec 2026).
+                {data.appHosting.error ? <span className="mt-1 block text-[var(--aurora-warn)]">{data.appHosting.error}</span> : null}
               </Empty>
             ) : (
               <ul className="divide-y divide-white/[0.05]">
-                {data.vercel.deployments.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-xs">
-                    <StateBadge state={d.state === "READY" ? "ok" : d.state === "ERROR" ? "error" : "unknown"} label={d.state.toLowerCase()} />
-                    <Pill tone={d.target === "production" ? "brand" : "neutral"}>{d.target}</Pill>
-                    <a href={d.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[var(--ink)] hover:underline">
-                      {d.url.replace("https://", "")}
-                    </a>
-                    {d.sha ? <span className="font-mono text-[var(--ink-subtle)]">{d.sha.slice(0, 7)}</span> : null}
-                    <span className="text-[var(--ink-subtle)]">{timeAgo(d.createdAt)}</span>
+                {data.appHosting.rollouts.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-xs">
+                    <StateBadge state={r.state === "SUCCEEDED" ? "ok" : r.state === "FAILED" ? "error" : "unknown"} label={r.state.toLowerCase()} />
+                    {r.sha ? shaLink(data.github.repo, r.sha) : <span className="text-[var(--ink-subtle)]">no commit</span>}
+                    <span className="min-w-0 flex-1 truncate text-[var(--ink)]">{r.message ?? r.buildId}</span>
+                    <span className="text-[var(--ink-subtle)]">{timeAgo(r.createdAt)}</span>
                   </li>
                 ))}
               </ul>
