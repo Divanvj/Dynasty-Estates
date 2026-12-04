@@ -10,6 +10,7 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
+| LEADEPC346 | `LEADEPC346/go-live-plan`, then `LEADEPC346/app-hosting-ready` | Move to Firebase App Hosting + dynastyestates.co.za: `apphosting.yaml`, `firebase.json`, `vercel.json`, `next.config.ts`, `src/lib/server/firebase-admin.ts`, deploy docs (plan: `docs/superpowers/plans/2026-12-04-phase-0-3-execution-plan.md`) | 2026-12-04 |
 
 ## Recently merged
 
