@@ -239,7 +239,7 @@ type Access =
   | { state: "error"; error: ConsoleRequestError }
   | { state: "ok"; caller: ConsoleCaller; build: BuildInfo };
 
-export default function ConsoleShell({ children }: { children: React.ReactNode }) {
+export default function ConsoleShell({ children, fontClassName = "" }: { children: React.ReactNode; fontClassName?: string }) {
   const { user, loading } = useAuth();
   const [access, setAccess] = useState<Access>({ state: "loading" });
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -397,6 +397,9 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
     // `.dark` here, not on <html>: the console is always dark while the rest of
     // the site keeps the visitor's theme. The custom `dark:` variant matches
     // descendants of any `.dark`, so shared components follow too.
-    <div className="dark fixed inset-0 z-[90] overflow-y-auto bg-[#060d0e] text-[var(--ink)] [color-scheme:dark]">{content}</div>
+    <div className={cx("dark console-aurora fixed inset-0 z-[90] overflow-y-auto text-[var(--ink)] [color-scheme:dark]", fontClassName)}>
+      <div className="aurora-canvas" aria-hidden />
+      <div className="relative z-[1]">{content}</div>
+    </div>
   );
 }
