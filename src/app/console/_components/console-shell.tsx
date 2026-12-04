@@ -214,17 +214,17 @@ function Sidebar({ caller, onNavigate, onRoleSwitched }: { caller: ConsoleCaller
       </nav>
 
       <div className="p-3">
-        <div className="glass glass-stroke flex items-center gap-3 rounded-2xl px-3 py-2.5">
-          <span className="aurora-grad-fill grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white">
+        <div className="glass glass-stroke flex items-center gap-2.5 rounded-2xl px-3 py-2.5">
+          <span className="aurora-grad-fill grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white">
             {(caller.email ?? "?").slice(0, 1)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-[var(--ink)]">{caller.email ?? caller.uid}</p>
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--ink-subtle)]">
+            <p className="truncate text-xs font-semibold text-[var(--ink)]" title={caller.email ?? caller.uid}>{caller.email ?? caller.uid}</p>
+            <p className="truncate text-[11px] text-[var(--ink-subtle)]">
               <span className="capitalize">{caller.role}</span>
-              {caller.testingAs ? <span className="text-[var(--aurora-warn)]">· testing as {caller.testingAs}</span> : null}
+              {caller.testingAs ? <span className="text-[var(--aurora-warn)]"> · as {caller.testingAs}</span> : null}
             </p>
-            <p className={cx("mt-0.5 flex items-center gap-1 text-[11px]", twoStep ? "text-[var(--aurora-good)]" : "text-[var(--ink-subtle)]")}>
+            <p className={cx("mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px]", twoStep ? "text-[var(--aurora-good)]" : "text-[var(--ink-subtle)]")}>
               <ShieldCheckIcon className="h-3 w-3" />
               {twoStep ? "Two-step on" : "Two-step not set up"}
             </p>
@@ -232,7 +232,7 @@ function Sidebar({ caller, onNavigate, onRoleSwitched }: { caller: ConsoleCaller
           <button
             type="button"
             onClick={() => void signOut()}
-            className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl text-[var(--ink-subtle)] hover:bg-white/[0.06] hover:text-[var(--ink)]"
+            className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-xl text-[var(--ink-subtle)] hover:bg-white/[0.06] hover:text-[var(--ink)]"
             aria-label="Sign out"
             title="Sign out"
           >

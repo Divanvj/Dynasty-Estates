@@ -86,14 +86,14 @@ export function Sparkline({ values, tone = "aurora", className }: { values: numb
   const d = smoothPath(scalePoints(values, 96, 36, 3));
   const [c1, , c3] = GRADS[tone];
   return (
-    <svg viewBox="0 0 96 36" className={cx("h-9 w-24", className)} aria-hidden>
+    <svg viewBox="0 0 96 36" preserveAspectRatio="none" className={cx("h-9 w-24", className)} aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" x2="1">
           <stop offset="0" stopColor={c1} />
           <stop offset="1" stopColor={c3} />
         </linearGradient>
       </defs>
-      <path d={d} fill="none" stroke={`url(#${id})`} strokeWidth="2.2" strokeLinecap="round" strokeDasharray="260" className="aurora-draw" style={{ ["--aurora-len" as string]: 260 }} />
+      <path d={d} fill="none" stroke={`url(#${id})`} strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="1200" className="aurora-draw" style={{ ["--aurora-len" as string]: 1200 }} />
     </svg>
   );
 }
