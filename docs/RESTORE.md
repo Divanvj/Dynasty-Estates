@@ -1,9 +1,24 @@
 # Backups and restore
 
-Written for audit item 1.8. As of 24 Nov 2026 the live `dynasty-estates`
-project has **no backups**: Firestore point-in-time recovery is off and no
-scheduled backups exist. Until the first two steps below are done, deleted or
-overwritten data cannot be brought back.
+Written for audit item 1.8.
+
+**State since 4 Dec 2026 (all on):**
+
+| Protection | Setting |
+| --- | --- |
+| Firestore point-in-time recovery | On: any minute of the last 7 days |
+| Daily backup | Kept 14 days |
+| Weekly backup | Sundays, kept 14 weeks |
+| Storage soft delete | 30 days |
+
+**Restore tested on 4 Dec 2026.** `(default)` was cloned as at 19:02 UTC into a scratch
+database (`databases:clone` with a point-in-time snapshot, about 2 minutes). Every
+collection checked had the same document count as live: properties 11, physical_properties 8,
+users 9, inquiries 4, applications 4, listing_stats 57, audit_logs 8, mail_log 12,
+practitioners 1. A sampled listing was complete. The scratch database was then deleted.
+Re-run this after any big data change.
+
+The steps below are how it was switched on, kept for reference.
 
 Check each command against the current Google Cloud documentation before you
 run it; the links are at the end. Every step that changes the live project
