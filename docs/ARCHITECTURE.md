@@ -7,7 +7,8 @@ the stack is Firebase rather than the brief's Supabase is in
 
 ## Overview
 
-One Next.js App Router app, hosted on Vercel, and one Firebase project
+One Next.js App Router app, hosted on Firebase App Hosting at
+`https://dynastyestates.co.za` (Vercel until 4 Dec 2026), and one Firebase project
 (`dynasty-estates`) holding Authentication, Firestore and Storage.
 
 ```text
@@ -20,7 +21,7 @@ Browser ──── Firebase client SDK ─────────────
                                                       Auth, Firestore, Storage, Brevo
 
 Server-rendered public pages ── Firebase client SDK, signed out ──► Firestore (public listings)
-Vercel Cron ── /api/cron/nightly ── firebase-admin, Brevo
+Cloud Scheduler ── /api/cron/nightly ── firebase-admin, Brevo
 ```
 
 ## Request paths
@@ -129,8 +130,8 @@ commit the deployment was built from.
 
 ## Nightly job
 
-`vercel.json` schedules `/api/cron/nightly` at `0 0 * * *`: 00:00 UTC, 02:00
-SAST. Vercel sends `Authorization: Bearer $CRON_SECRET`. The route refuses
+Cloud Scheduler job `dynasty-nightly` calls `/api/cron/nightly` at `0 0 * * *`:
+00:00 UTC, 02:00 SAST. It sends `Authorization: Bearer $CRON_SECRET`. The route refuses
 every call if `CRON_SECRET` is unset or shorter than 16 characters, refuses a
 wrong token, and needs `firebase-admin`. It has 60 seconds. In order:
 

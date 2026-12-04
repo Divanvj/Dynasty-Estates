@@ -8,13 +8,19 @@
 
 ---
 
-## 0. Moving to Firebase App Hosting (in progress)
+## 0. Firebase App Hosting (live since 4 Dec 2026)
 
 Decided by the owner on 4 Dec 2026: the site leaves Vercel for **Firebase App Hosting** and goes live at
 `https://dynastyestates.co.za`. Classic Firebase Hosting serves static files only and cannot run this
 server-rendered app. The full order of work is Phase 2 of
 [the execution plan](superpowers/plans/2026-12-04-phase-0-3-execution-plan.md). Until the cutover, Vercel
-serves the site and sections 3 and 4 below still apply.
+served the site; sections 3 and 4 below describe Vercel and are kept until it is retired.
+
+**State on 4 Dec 2026:** backend live (Node 24), secrets set and granted, `dynastyestates.co.za`
+and `www` (301 to the apex) added with Google-issued certificates, both on Firebase Auth's
+authorised domains. GoDaddy: `A @` and `A www` → `35.219.200.12`, two `fah-claim` TXT records and an
+`_acme-challenge_…` CNAME; MX, SPF, DMARC and the Brevo records unchanged. Nightly job moved from
+Vercel Cron to Cloud Scheduler `dynasty-nightly`.
 
 | Piece | On App Hosting |
 | --- | --- |
