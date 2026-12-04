@@ -10,3 +10,7 @@ See the formal deployment specification in [docs/DEPLOYMENT.md](./docs/DEPLOYMEN
    `origin/main`, refuse if your copy differs, and run `npm run test:rules` before the rules. See `scripts/firebase-deploy.mjs`.
 4. Deploy the web application: push to `main`. Vercel is connected to the GitHub repo and deploys every push.
 
+**The site is moving to Firebase App Hosting** (owner, 4 Dec 2026). Until the domain cutover, Vercel
+serves the site as above. The App Hosting set-up and the cutover are in
+[docs/DEPLOYMENT.md § 0](./docs/DEPLOYMENT.md#0-moving-to-firebase-app-hosting-in-progress).
+

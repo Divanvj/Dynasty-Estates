@@ -1,5 +1,9 @@
 # Firebase App Hosting configuration for Dynasty Estates.
 #
+# The site moves here from Vercel (owner, 4 Dec 2026). The order of work, the
+# owner's steps and the cutover are in
+# docs/superpowers/plans/2026-12-04-phase-0-3-execution-plan.md (Phase 2).
+#
 # These NEXT_PUBLIC_* values are inlined into the client bundle at build time,
 # so they must be available at BUILD, not only RUNTIME. They are deliberately
 # plain values rather than secrets: a Firebase web API key is a project
@@ -43,4 +47,48 @@ env:
     value: "1:920857909750:web:735ee5e3ec241057830fd7"
     availability:
       - BUILD
+      - RUNTIME
+
+  # The public origin: every canonical URL, sitemap entry, Open Graph URL and
+  # link inside an e-mail is built from it (src/lib/site-url.ts). Needed at
+  # BUILD because sitemap and page metadata are rendered then.
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://dynastyestates.co.za
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: MAIL_FROM_NAME
+    value: Dynasty Estates
+    availability:
+      - RUNTIME
+
+  # Secrets, from Cloud Secret Manager. Each must exist before a rollout, or the
+  # rollout fails: the owner sets them with
+  #   firebase apphosting:secrets:set <NAME> --project dynasty-estates
+  # (the value is typed at a hidden prompt; it never enters this repository),
+  # using the same values as Vercel so links already sent keep working.
+  #
+  # No FIREBASE_SERVICE_ACCOUNT: on App Hosting the server signs in as the
+  # backend's own service account (src/lib/server/firebase-admin.ts).
+  - variable: CRON_SECRET
+    secret: CRON_SECRET
+    availability:
+      - RUNTIME
+  - variable: MAIL_LINK_SECRET
+    secret: MAIL_LINK_SECRET
+    availability:
+      - RUNTIME
+  - variable: BREVO_API_KEY
+    secret: BREVO_API_KEY
+    availability:
+      - RUNTIME
+  # Addresses are secrets only to keep them out of this public repository.
+  - variable: MAIL_FROM_EMAIL
+    secret: MAIL_FROM_EMAIL
+    availability:
+      - RUNTIME
+  - variable: MAIL_ALERTS_TO
+    secret: MAIL_ALERTS_TO
+    availability:
       - RUNTIME
