@@ -28,7 +28,7 @@
 | 0.4 Plan PR / tracker | ✅ This PR (#23); Go-Live Tracker updated (items, decision 7, updates u022–u024, next steps 16–20) |
 | 1.1 Rules deploy | ✅ **Done** already (see 0.3) |
 | 1.2–1.5 | Owner / Divan: `MAIL_LINK_SECRET` then #11; Firebase console security; branch protection (none on `main`); `ownerEmail` clean-up |
-| 2.1 Host-neutral code | ✅ **PR #24**, CI green, not merged (merging deploys to Vercel) |
+| 2.1 Host-neutral code | ✅ **PR #24 merged** 4 Dec 15:12 UTC, live on Vercel (93105b9) |
 | 2.2–2.8 | Owner / Divan steps, in order: secrets → backend → smoke test → Scheduler → DNS → e-mail → Search Console |
 | 3.3 Tracker 2.14 | ✅ (2.14 part) **PR #25**, CI green (rules 251/251). Tracker 2.7 not started: it changes the listing wizard and needs a signed-in check |
 | 3.5 Tracker 2.8 | ✅ **PR #26**, CI green (rules 193/193) |
@@ -138,7 +138,7 @@ After #25 and #26 merge, run `npm run firebase:deploy:rules` (owner's OK).
 - [x] **Step 1:** Make the changes above. ✅ *PR #24.*
 - [x] **Step 2:** Run `npx tsc --noEmit && npx eslint src && npm run build`. Expected: 0 errors, and the build completes. ✅ *tsc 0, eslint 0 errors, build passes.*
 - [ ] **Step 3:** Run `npm run dev` with `FIREBASE_SERVICE_ACCOUNT_PATH` set. `/console` health shows the admin SDK connected, so the key path still works locally.
-- [ ] **Step 4:** Open the PR, wait for CI green, and merge. Vercel keeps working: its env still has `FIREBASE_SERVICE_ACCOUNT`.
+- [x] **Step 4:** Open the PR, wait for CI green, and merge. Vercel keeps working: its env still has `FIREBASE_SERVICE_ACCOUNT`. ✅ *Merged 4 Dec 15:12 UTC (#24, 93105b9); live on Vercel within a minute, site checked.*
 
 ### Task 2.2: Secrets in Secret Manager (owner types the values)
 
