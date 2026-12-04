@@ -9,9 +9,8 @@ lines keep its own merges trivial.
 
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
+| LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts` (design: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`) | 2026-12-04 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
-| LEADEPC346 | `LEADEPC346/go-live-plan`, then `LEADEPC346/app-hosting-ready` | Move to Firebase App Hosting + dynastyestates.co.za: `apphosting.yaml`, `firebase.json`, `vercel.json`, `next.config.ts`, `src/lib/server/firebase-admin.ts`, deploy docs (plan: `docs/superpowers/plans/2026-12-04-phase-0-3-execution-plan.md`) | 2026-12-04 |
-| LEADEPC346 | `LEADEPC346/rules-tests-2.14` (#25), `LEADEPC346/email-abuse-2.8` (#26) | `firestore.rules` (users, inquiries), `tests/firestore-rules.test.mjs`, `src/lib/server/notify.ts`, alert jobs, enquiry form limits | 2026-12-04 |
 
 ## Recently merged
 
