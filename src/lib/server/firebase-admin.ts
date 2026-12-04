@@ -1,20 +1,24 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
+import { applicationDefault, cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getSecurityRules } from "firebase-admin/security-rules";
 import "server-only";
+
+import { adminCredentialSource } from "@/lib/hosting-env";
 
 /**
  * The Admin SDK, for server route handlers only (the developer console and the
  * telemetry endpoints). It bypasses Firestore rules entirely, so every route that
  * uses it must decide for itself who may call it — see console-auth.ts.
  *
- * Credentials, in order:
+ * Credentials, in order (adminCredentialSource in lib/hosting-env.ts):
  *   FIREBASE_SERVICE_ACCOUNT       the key JSON itself, raw or base64 (Vercel)
  *   FIREBASE_SERVICE_ACCOUNT_PATH  a path to the key file (local .env.local)
+ *   neither, on Firebase App Hosting: the backend's own service account
+ *   (Application Default Credentials), so no key is stored anywhere
  *
  * Nothing is thrown at import time. A deployment without a key still serves the
  * site; the console reports "not connected" instead of a 500 on every page.
@@ -40,32 +44,40 @@ function readServiceAccount(): KeyFile | null {
 let cached: App | null | undefined;
 let configError: string | null = null;
 
-/** The admin app, or null when no key is configured or the key is unreadable. */
+/** The admin app, or null when no credentials are available or the key is unreadable. */
 export function adminApp(): App | null {
   if (cached !== undefined) return cached;
+  const name = "dynasty-console";
   try {
-    const key = readServiceAccount();
+    if (getApps().some((a) => a.name === name)) {
+      cached = getApp(name);
+      return cached;
+    }
+    const source = adminCredentialSource(process.env);
+    if (source === "google-cloud") {
+      cached = initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID }, name);
+      return cached;
+    }
+    const key = source ? readServiceAccount() : null;
     if (!key) {
-      configError = "No service-account key. Set FIREBASE_SERVICE_ACCOUNT (Vercel) or FIREBASE_SERVICE_ACCOUNT_PATH (local).";
+      configError =
+        "No admin credentials. Set FIREBASE_SERVICE_ACCOUNT (the key JSON) or FIREBASE_SERVICE_ACCOUNT_PATH (a key file); on Firebase App Hosting the backend's own service account is used.";
       cached = null;
       return null;
     }
-    const name = "dynasty-console";
-    cached = getApps().some((a) => a.name === name)
-      ? getApp(name)
-      : initializeApp(
-          {
-            credential: cert({
-              projectId: key.project_id ?? key.projectId,
-              clientEmail: key.client_email ?? key.clientEmail,
-              privateKey: (key.private_key ?? key.privateKey)?.replace(/\\n/g, "\n"),
-            }),
-            projectId: key.project_id ?? PROJECT_ID,
-          },
-          name,
-        );
+    cached = initializeApp(
+      {
+        credential: cert({
+          projectId: key.project_id ?? key.projectId,
+          clientEmail: key.client_email ?? key.clientEmail,
+          privateKey: (key.private_key ?? key.privateKey)?.replace(/\\n/g, "\n"),
+        }),
+        projectId: key.project_id ?? PROJECT_ID,
+      },
+      name,
+    );
   } catch (error) {
-    configError = `Service-account key could not be read: ${error instanceof Error ? error.message : String(error)}`;
+    configError = `Admin credentials could not be read: ${error instanceof Error ? error.message : String(error)}`;
     cached = null;
   }
   return cached;
