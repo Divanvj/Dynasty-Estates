@@ -89,7 +89,7 @@ export default function EmailPage() {
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <Panel
           title="Set-up"
-          description="Set in the server's environment variables (Vercel, and .env.local for local runs). Keys are never shown."
+          description="Set in the server's environment variables (App Hosting secrets in apphosting.yaml, and .env.local for local runs). Keys are never shown."
           actions={setup ? <StateBadge state={setup.ready ? "ok" : "error"} label={setup.ready ? "Ready" : "Not set up"} /> : null}
         >
           {!setup ? (

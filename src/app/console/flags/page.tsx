@@ -101,7 +101,7 @@ export default function FlagsPage() {
           <ErrorNotice error={saveError} />
         </div>
       ) : null}
-      {saved ? <p className="mb-4 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-xs text-emerald-200">Saved and logged. The site picks it up within about 30 seconds.</p> : null}
+      {saved ? <p className="mb-4 rounded-lg border border-[rgba(69,227,167,0.25)] bg-[rgba(69,227,167,0.07)] px-3 py-2 text-xs text-[var(--aurora-good)]">Saved and logged. The site picks it up within about 30 seconds.</p> : null}
 
       {!current ? (
         loading ? <SkeletonRows rows={4} /> : null

@@ -103,7 +103,7 @@ export function consoleRoute(
       // provider responses.
       console.error("[console]", error instanceof Error ? (error.stack ?? error.message) : error);
       return NextResponse.json(
-        { error: "The console request failed on the server. The details are in the Vercel function log." },
+        { error: "The console request failed on the server. The details are in the App Hosting logs (Firebase console → App Hosting → Logs)." },
         { status: 500 },
       );
     }
