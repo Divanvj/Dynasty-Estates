@@ -7,6 +7,7 @@ import { FieldValue, type Timestamp } from "firebase-admin/firestore";
 import {
   INVITE_DAILY_CAP,
   NOTIFY_DAILY_CAP,
+  isVerifiedRecipient,
   isVerifiedSender,
   nextQuota,
   resendAllowed,
@@ -104,7 +105,10 @@ async function takeQuota(uid: string, kind: "notify" | "invite"): Promise<boolea
  * record why it was not sent and returns the outcome to report.
  */
 async function senderBlocked(caller: Caller, path: string, field: string, kind: "notify" | "invite"): Promise<Outcome | null> {
-  if (!caller.verified) {
+  // The ID token can be up to an hour old: someone who confirmed their address
+  // on another device since it was issued is confirmed in Auth already.
+  const confirmed = caller.verified || isVerifiedRecipient((await adminAuth().getUser(caller.uid).catch(() => null)) ?? { emailVerified: false });
+  if (!confirmed) {
     await record(path, field, "skipped", "The sender has not confirmed their e-mail address yet.");
     return { status: "skipped" };
   }
