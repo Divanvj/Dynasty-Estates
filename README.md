@@ -93,8 +93,9 @@ blank locally. Production sets it to `https://dynastyestates.co.za` in
 own service account. Elsewhere, `FIREBASE_SERVICE_ACCOUNT`: the Firebase
 service-account key JSON itself, either raw on one line or base64-encoded
 (`src/lib/server/firebase-admin.ts`). This is the only way to give the server
-its key. Leave `FIREBASE_SERVICE_ACCOUNT_PATH` empty; a pending change removes
-it. Without the key the site still runs, and features that need it show "not
+its key: `FIREBASE_SERVICE_ACCOUNT_PATH` is no longer read, and
+`node scripts/key-to-env.mjs <key.json>` prints the `.env.local` line. Without
+the key the site still runs, and features that need it show "not
 connected" or return 503. Never commit the key.
 
 **Nightly job and e-mail links** (server only, 16 characters or more each).
