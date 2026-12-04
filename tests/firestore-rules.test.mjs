@@ -315,6 +315,15 @@ await check("buyer files an enquiry already marked won", false, () => setDoc(doc
 await check("buyer files an enquiry assigned to an agent", false, () => setDoc(doc(buyer2, "inquiries/n6"), { userId: "buyer2", ownerId: "seller1", propertyId: "pub1", status: "new", assignedTo: "agentB" }));
 await check("buyer files an enquiry with a first reply", false, () => setDoc(doc(buyer2, "inquiries/n7"), { userId: "buyer2", ownerId: "seller1", propertyId: "pub1", status: "new", firstRespondedAt: now() }));
 await check("enquiry exactly as the app sends it", true, () => addDoc(collection(buyer2, "inquiries"), { userId: "buyer2", userEmail: "buyer2@example.test", propertyId: "pub1", propertyTitle: "Published home", ownerId: "seller1", contactName: "B", contactPhone: "", kind: "viewing", notes: "", status: "new", createdAt: now() }));
+// ---- item 2.8: enquiries carry only what the form sends, within limits
+const enqBase = { userId: "buyer2", userEmail: "buyer2@example.test", propertyId: "pub1", propertyTitle: "Published home", ownerId: "seller1", contactName: "B", contactPhone: "082", kind: "viewing", notes: "Hi", status: "new" };
+await check("enquiry with a field the form never sends", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, priority: "urgent" }));
+await check("enquiry of a kind the form never sends", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, kind: "newsletter" }));
+await check("enquiry message of exactly 2,000 characters", true, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, notes: "x".repeat(2000) }));
+await check("enquiry message over 2,000 characters", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, notes: "x".repeat(2001) }));
+await check("enquiry contact name over 120 characters", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, contactName: "x".repeat(121) }));
+await check("enquiry contact phone over 32 characters", false, () => addDoc(collection(buyer2, "inquiries"), { ...enqBase, contactPhone: "0".repeat(33) }));
+await check("enquiry from the agent directory (no listing owner, no e-mail on a phone account)", true, () => addDoc(collection(buyer2, "inquiries"), { userId: "buyer2", userEmail: null, propertyId: "agent:agentA", propertyTitle: "Message for Agent A (Agency)", contactName: "", contactPhone: "", kind: "message", notes: "Hello", status: "new", createdAt: now() }));
 
 await check("sender reads their own enquiry", true, () => getDoc(doc(buyer, "inquiries/sellerNew")));
 await check("listing owner reads the enquiry", true, () => getDoc(doc(seller, "inquiries/sellerNew")));

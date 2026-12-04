@@ -185,6 +185,7 @@ export default function AgentsPage() {
                     <textarea
                       rows={3}
                       required
+                      maxLength={2000}
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
                       placeholder={`Hello ${selectedAgent.name}, I am interested in property in ${selectedAgent.location}...`}
