@@ -143,8 +143,47 @@ service cloud.firestore {
         || (signedIn() && resource.data.ownerId == request.auth.uid);
     }
 
+    // An account's own profile (item 2.14). `role` and `isVerified` only mirror
+    // what the server decides (the role claim; a verified practitioner), but the
+    // app falls back to the profile's role when a token has no role claim
+    // (lib/auth.ts resolveAccount), so a person may never choose them: a new
+    // profile is a buyer and unverified, and an existing one keeps what the
+    // server wrote (sign-in re-writes the same value, which changes nothing).
+    // Only the fields the app writes (lib/auth.ts: sign-up, sign-in, Google,
+    // phone) are allowed, with size limits. Only changed fields are checked, so
+    // a profile the server wrote with other fields or a timestamp still saves.
     match /users/{userId} {
-      allow read, create, update: if isOwner(userId);
+      function profileKeys() {
+        return ['uid', 'email', 'phone', 'displayName', 'role', 'isVerified', 'createdAt', 'lastSignInAt', 'updatedAt'];
+      }
+      function shortText(d, key, max) {
+        return d.get(key, null) == null || (d[key] is string && d[key].size() <= max);
+      }
+      // Each field the write touches is the right shape.
+      function profileFieldsValid(d, keys) {
+        return (!keys.hasAny(['uid']) || d.uid == userId)
+          && (!keys.hasAny(['email']) || d.email == null || d.email == request.auth.token.get('email', null))
+          && (!keys.hasAny(['phone']) || shortText(d, 'phone', 32))
+          && (!keys.hasAny(['displayName']) || shortText(d, 'displayName', 120))
+          && (!keys.hasAny(['createdAt']) || shortText(d, 'createdAt', 40))
+          && (!keys.hasAny(['lastSignInAt']) || shortText(d, 'lastSignInAt', 40))
+          && (!keys.hasAny(['updatedAt']) || shortText(d, 'updatedAt', 40));
+      }
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(profileKeys())
+        && profileFieldsValid(request.resource.data, request.resource.data.keys())
+        && request.resource.data.get('role', 'buyer') == 'buyer'
+        && request.resource.data.get('isVerified', false) == false;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(profileKeys())
+        && profileFieldsValid(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+        // A role may only be added where there was none, as the default.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+            || (resource.data.get('role', null) == null && request.resource.data.role == 'buyer'))
+        // Verified is the server's to grant; a person may only clear it.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified'])
+            || request.resource.data.isVerified == false);
       allow delete: if false;
 
       match /savedProperties/{propertyId} {

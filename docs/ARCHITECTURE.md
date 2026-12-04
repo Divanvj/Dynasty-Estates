@@ -72,7 +72,7 @@ A summary of `firestore.rules`. The file is the authority.
 | --- | --- | --- |
 | `properties` | Anyone, if Published, Under offer, Sold or Rented. The owner sees their own. Agents and admins see all. | Create: only developer accounts for now (`mayStartListing()`: a new listing needs a paid package, and online payment is not built). The owner may save it as Draft, Submitted, Paused or Archived, and may not set `example`, `sale` or `agentId`. Agents and admins may change any listing. |
 | `physical_properties` | Anyone | The creator; agents and admins. |
-| `users/{uid}`, `users/{uid}/savedProperties` | The account itself | The account itself. No deletes. |
+| `users/{uid}`, `users/{uid}/savedProperties` | The account itself | The account itself, only the fields the app writes, with size limits. `role` and `isVerified` mirror the server's decision: a new profile is a buyer and unverified, and a person can never raise either. No deletes. |
 | `inquiries` (enquiries) | The sender, the listing owner, the assigned agent, the owner's agency principal, admins. | The signed-in sender files one as `new`. The owner or assigned agent moves its status; an agency principal assigns it; admins may delete. |
 | `applications` (tenancy) | The applicant, admins | The applicant files one, with credit consent. Admins update. No deletes. |
 | `collections` | The owner | The owner. |

@@ -27,6 +27,8 @@ import {
   getDoc,
   getDocs,
   getFirestore,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -424,6 +426,103 @@ await check("agent files an audit entry as themselves", false, () => addDoc(coll
 await check("audit entry filed in someone else's name", false, () => addDoc(collection(agent, "audit_logs"), { actorId: "agentB", actorEmail: "x", action: "approve", resource: "sub1" }));
 await check("audit entry edited", false, () => updateDoc(doc(admin, "audit_logs/log1"), { action: "reject" }));
 await check("seller reads the audit trail", false, () => getDoc(doc(seller, "audit_logs/log1")));
+
+// ================================================================= item 2.14: account docs, deletes, the app's list queries
+//
+// users/{uid}.role and .isVerified are display mirrors of what the server
+// decides (the role claim; a verified practitioner). The app falls back to the
+// profile's role when a token has no role claim (lib/auth.ts resolveAccount),
+// so a person must not be able to write either to something they choose.
+
+const iso = () => new Date().toISOString();
+const newbie = as("newbie1", { email: "newbie1@example.test" });
+const newbie2 = as("newbie2", { email: "newbie2@example.test" });
+const phoneUser = as("phone1", { phone_number: "+27821234567" });
+await seed("users/agentA", { uid: "agentA", email: "agenta@example.test", displayName: "Agent A", role: "agent", isVerified: true, createdAt: new Date("2026-11-01T00:00:00Z") });
+
+await check("new account files its profile as a buyer (sign-up)", true, () => setDoc(doc(newbie, "users/newbie1"), { uid: "newbie1", email: "newbie1@example.test", displayName: "New Person", role: "buyer", isVerified: false, createdAt: iso() }, { merge: true }));
+await check("new account files its profile as an admin", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", email: "newbie2@example.test", displayName: "N", role: "admin", isVerified: false, createdAt: iso() }));
+await check("new account files its profile as an agent", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", role: "agent" }));
+await check("new account marks itself verified", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", role: "buyer", isVerified: true }));
+await check("profile with a field the app never writes", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", credits: 1000 }));
+await check("profile filed with someone else's e-mail address", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", email: "admin1@example.test" }));
+await check("profile filed under another account's uid", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "buyer1" }));
+await check("display name over 120 characters", false, () => setDoc(doc(newbie2, "users/newbie2"), { uid: "newbie2", displayName: "x".repeat(121) }));
+await check("first sign-in with no profile yet records the time", true, () => setDoc(doc(newbie2, "users/newbie2"), { lastSignInAt: iso() }, { merge: true }));
+await check("phone sign-in files its profile", true, () => setDoc(doc(phoneUser, "users/phone1"), { uid: "phone1", phone: "+27821234567", email: null, displayName: "+27821234567", role: "buyer", lastSignInAt: iso(), createdAt: iso(), isVerified: false }, { merge: true }));
+await check("phone number over 32 characters", false, () => updateDoc(doc(phoneUser, "users/phone1"), { phone: "+27".padEnd(40, "1") }));
+
+await check("sign-in records the time on an existing profile", true, () => setDoc(doc(buyer, "users/buyer1"), { lastSignInAt: iso() }, { merge: true }));
+await check("sign-in on a profile the server wrote (timestamp createdAt)", true, () => setDoc(doc(agent, "users/agentA"), { lastSignInAt: iso() }, { merge: true }));
+await check("Google sign-in rewrites the role and verified flag the server set", true, () => setDoc(doc(agent, "users/agentA"), { uid: "agentA", email: "agenta@example.test", displayName: "Agent A", role: "agent", isVerified: true, lastSignInAt: iso() }, { merge: true }));
+await check("buyer promotes their own profile to admin", false, () => updateDoc(doc(buyer, "users/buyer1"), { role: "admin" }));
+await check("agent changes their own profile role to admin", false, () => updateDoc(doc(agent, "users/agentA"), { role: "admin" }));
+await check("buyer marks their own profile verified", false, () => updateDoc(doc(buyer, "users/buyer1"), { isVerified: true }));
+await check("buyer adds a field the app never writes", false, () => updateDoc(doc(buyer, "users/buyer1"), { plan: "premium" }));
+await check("profile with no role gets the default buyer role at sign-in", true, () => setDoc(doc(buyer, "users/buyer1"), { role: "buyer" }, { merge: true }));
+await check("buyer changes their display name", true, () => updateDoc(doc(buyer, "users/buyer1"), { displayName: "Buyer Renamed", updatedAt: iso() }));
+
+// ---- deletes: who may remove what
+await seed("properties/draftDel", { ownerId: "seller1", status: "Draft", title: "To delete" });
+await seed("properties/adminDel", { ownerId: "seller2", status: "Published", title: "Admin removes" });
+await seed("physical_properties/physDel", { ownerId: "seller1", bedrooms: 2 });
+await seed("collections/colDel", { ownerId: "buyer1", title: "Old list", propertyIds: [], members: [], votes: {}, comments: [] });
+await seed("inquiries/enqDel", enq("seller1", "new"));
+await seed("agency_invites/principal1_decline@example.test", { principalUid: "principal1", agencyName: "Principal Realty", email: "decline@example.test", invitedAt: new Date() });
+await seed("agency_members/principal1_leaver1", { principalUid: "principal1", memberUid: "leaver1", name: "Leaver", email: "leaver1@example.test", joinedAt: new Date() });
+const decliner = as("decliner1", { role: "agent", email: "decline@example.test" });
+const leaver = as("leaver1", { role: "agent", email: "leaver1@example.test" });
+
+await check("signed-out visitor deletes a listing", false, () => deleteDoc(doc(stranger, "properties/pub1")));
+await check("owner deletes their own draft listing", true, () => deleteDoc(doc(seller, "properties/draftDel")));
+await check("admin deletes a listing", true, () => deleteDoc(doc(admin, "properties/adminDel")));
+await check("owner deletes their own physical property", true, () => deleteDoc(doc(seller, "physical_properties/physDel")));
+await check("someone else deletes a collection", false, () => deleteDoc(doc(buyer2, "collections/colDel")));
+await check("owner deletes their own collection", true, () => deleteDoc(doc(buyer, "collections/colDel")));
+await check("listing owner deletes an enquiry", false, () => deleteDoc(doc(seller, "inquiries/enqDel")));
+await check("admin deletes an enquiry", true, () => deleteDoc(doc(admin, "inquiries/enqDel")));
+await check("another agent deletes someone's invitation", false, () => deleteDoc(doc(agentB, "agency_invites/principal1_decline@example.test")));
+await check("invited agent declines (deletes) their invitation", true, () => deleteDoc(doc(decliner, "agency_invites/principal1_decline@example.test")));
+await check("another agent removes someone from an agency", false, () => deleteDoc(doc(agentB, "agency_members/principal1_leaver1")));
+await check("member leaves their agency", true, () => deleteDoc(doc(leaver, "agency_members/principal1_leaver1")));
+await check("sender deletes their support request", false, () => deleteDoc(doc(buyer, "support_requests/sr1")));
+await check("person removes one of their saved homes", true, () => deleteDoc(doc(buyer, "users/buyer1/savedProperties/pub1")));
+
+// ---- the list queries the app runs, as the role that runs them (and one
+// that must not). A list is refused unless the query itself guarantees every
+// result is readable, so these catch a rules change that breaks a page.
+const ACTIVE = ["Published", "Under offer", "Sold", "Rented"];
+await check("catalogue: public statuses (property-data)", true, () => getDocs(query(collection(stranger, "properties"), where("status", "in", ACTIVE))));
+await check("seller portal: own listings (seller-listings)", true, () => getDocs(query(collection(seller, "properties"), where("ownerId", "==", "seller1"))));
+await check("another seller lists someone's listings, drafts included", false, () => getDocs(query(collection(seller2, "properties"), where("ownerId", "==", "seller1"))));
+await check("moderation queue, newest first (moderation)", true, () => getDocs(query(collection(moderator, "properties"), where("status", "==", "Submitted"), orderBy("createdAt", "desc"), limit(50))));
+await check("admin overview: active listings (admin-overview)", true, () => getDocs(query(collection(admin, "properties"), where("status", "in", ACTIVE))));
+await check("admin overview: recent enquiries (admin-overview)", true, () => getDocs(query(collection(admin, "inquiries"), where("createdAt", ">=", past))));
+await check("agent runs the admin's recent-enquiries query", false, () => getDocs(query(collection(agent, "inquiries"), where("createdAt", ">=", past))));
+await check("owner's enquiry inbox (seller-inquiries)", true, () => getDocs(query(collection(seller, "inquiries"), where("ownerId", "==", "seller1"))));
+await check("enquiries assigned to me (seller-inquiries)", true, () => getDocs(query(collection(member, "inquiries"), where("assignedTo", "==", "member1"))));
+await check("my sent enquiries (user-inquiries)", true, () => getDocs(query(collection(buyer, "inquiries"), where("userId", "==", "buyer1"))));
+await check("someone else's sent enquiries", false, () => getDocs(query(collection(buyer2, "inquiries"), where("userId", "==", "buyer1"))));
+await check("my applications, newest first (tenant-applications)", true, () => getDocs(query(collection(buyer, "applications"), where("applicantId", "==", "buyer1"), orderBy("createdAt", "desc"))));
+await check("someone else's applications by applicant", false, () => getDocs(query(collection(buyer2, "applications"), where("applicantId", "==", "buyer1"))));
+await check("my collections (collections)", true, () => getDocs(query(collection(buyer, "collections"), where("ownerId", "==", "buyer1"))));
+await check("someone else's collections", false, () => getDocs(query(collection(buyer2, "collections"), where("ownerId", "==", "buyer1"))));
+await check("my listing stats since a day (listing-stats-client)", true, () => getDocs(query(collection(seller, "listing_stats"), where("ownerId", "==", "seller1"), where("date", ">=", "2026-11-01"))));
+await check("one listing's stats (listing-stats-client)", true, () => getDocs(query(collection(seller, "listing_stats"), where("ownerId", "==", "seller1"), where("listingId", "==", "pub1"), where("date", ">=", "2026-11-01"))));
+await check("someone else's listing stats", false, () => getDocs(query(collection(seller2, "listing_stats"), where("ownerId", "==", "seller1"))));
+await check("a listing's photo fingerprints (seller-listings)", true, () => getDocs(query(collection(seller, "photo_fingerprints"), where("listingId", "==", "pub1"))));
+await check("duplicate-photo lookup (photo-intake)", true, () => getDocs(query(collection(seller, "photo_fingerprints"), where("bands", "array-contains-any", ["a", "z"]), limit(50))));
+await check("signed-out duplicate-photo lookup", false, () => getDocs(query(collection(stranger, "photo_fingerprints"), where("bands", "array-contains-any", ["a"]))));
+await check("principal's members (agency)", true, () => getDocs(query(collection(principal, "agency_members"), where("principalUid", "==", "principal1"))));
+await check("my agency memberships (agency)", true, () => getDocs(query(collection(member, "agency_members"), where("memberUid", "==", "member1"))));
+await check("another agent lists a principal's members", false, () => getDocs(query(collection(agentB, "agency_members"), where("principalUid", "==", "principal1"))));
+await check("principal's sent invitations (agency)", true, () => getDocs(query(collection(principal, "agency_invites"), where("principalUid", "==", "principal1"))));
+await check("invitations to my address (agency)", true, () => getDocs(query(collection(invitee, "agency_invites"), where("email", "==", "invitee1@example.test"))));
+await check("invitations to someone else's address", false, () => getDocs(query(collection(agentB, "agency_invites"), where("email", "==", "invitee1@example.test"))));
+await check("support inbox, newest 50 (support-requests)", true, () => getDocs(query(collection(admin, "support_requests"), orderBy("createdAt", "desc"), limit(50))));
+await check("non-admin runs the support inbox query", false, () => getDocs(query(collection(buyer, "support_requests"), orderBy("createdAt", "desc"), limit(50))));
+await check("audit trail, newest first (moderation)", true, () => getDocs(query(collection(moderator, "audit_logs"), orderBy("createdAt", "desc"), limit(20))));
+await check("agent runs the audit trail query", false, () => getDocs(query(collection(agent, "audit_logs"), orderBy("createdAt", "desc"), limit(20))));
 
 // ================================================================= server-only collections
 
