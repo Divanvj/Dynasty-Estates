@@ -9,7 +9,7 @@ lines keep its own merges trivial.
 
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
-| LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts` (design: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`) | 2026-12-04 |
+| LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts`; part 3 also: `src/lib/auth.ts` + `src/app/auth/login/page.tsx` (two-step code at sign-in), new `src/app/auth/two-step/`, `src/lib/server/admin-auth.ts`, `src/app/api/cron/nightly/route.ts`, `scripts/two-step-off.mjs` (design: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`) | 2026-12-04 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
