@@ -36,13 +36,14 @@ const PROVIDER: Record<string, string> = { password: "E-mail & password", "googl
 
 type Pending =
   | { uid: string; kind: "role"; role: string }
-  | { uid: string; kind: "disable" | "enable" | "revoke" | "reset" };
+  | { uid: string; kind: "disable" | "enable" | "revoke" | "reset" | "removeTwoStep" };
 
 const QUESTION: Record<Exclude<Pending["kind"], "role">, string> = {
   revoke: "Sign this account out on every device?",
   disable: "Disable sign-in for this account?",
   enable: "Allow this account to sign in again?",
   reset: "E-mail this account a link to choose a new password?",
+  removeTwoStep: "Remove this account's authenticator app (a lost phone)? It signs in with its password alone until it sets one up again, and is signed out everywhere.",
 };
 
 function Check({ on, yes, no }: { on: boolean; yes: string; no: string }) {
@@ -98,7 +99,9 @@ export default function UsersPage() {
             ? { action: "revokeSessions", uid: action.uid }
             : action.kind === "reset"
               ? { action: "sendPasswordReset", uid: action.uid }
-              : { action: "setDisabled", uid: action.uid, disabled: action.kind === "disable" };
+              : action.kind === "removeTwoStep"
+                ? { action: "removeTwoStep", uid: action.uid }
+                : { action: "setDisabled", uid: action.uid, disabled: action.kind === "disable" };
       const result = await consoleJson<{ note?: string }>(me, "/api/console/users", { method: "PATCH", body: JSON.stringify(body) });
       setMessage(result.note ?? "Done. The change is recorded in the event log.");
       setPending(null);
@@ -296,8 +299,19 @@ export default function UsersPage() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-[var(--ink-muted)]">{u.providers.map((p) => PROVIDER[p] ?? p).join(", ") || "none"}</td>
                     <td className="whitespace-nowrap px-3 py-3">{u.email ? <Check on={u.emailVerified} yes="Confirmed" no="Not confirmed" /> : <span className="text-[var(--ink-subtle)]">—</span>}</td>
-                    <td className="px-3 py-3">
+                    <td className="whitespace-nowrap px-3 py-3">
                       <Check on={u.twoStep} yes="On" no="Off" />
+                      {u.twoStep && !self ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setPending({ uid: u.uid, kind: "removeTwoStep" })}
+                          className="ml-2 cursor-pointer text-[11px] text-[var(--ink-subtle)] underline-offset-2 hover:text-[var(--ink)] hover:underline disabled:cursor-not-allowed"
+                          title="For a lost phone: removes the account's authenticator app"
+                        >
+                          Remove
+                        </button>
+                      ) : null}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-[var(--ink-muted)]" title={dateTime(u.lastSignInAt)}>
                       {timeAgo(u.lastSignInAt)}
@@ -307,7 +321,7 @@ export default function UsersPage() {
                         <div className="flex flex-col items-end gap-1.5">
                           <p className="max-w-[240px] text-right text-[var(--ink-muted)]">{QUESTION[confirming.kind]}</p>
                           <div className="flex gap-1.5">
-                            <Button variant={confirming.kind === "disable" ? "danger" : "primary"} loading={busy} onClick={() => void apply(confirming)}>
+                            <Button variant={confirming.kind === "disable" || confirming.kind === "removeTwoStep" ? "danger" : "primary"} loading={busy} onClick={() => void apply(confirming)}>
                               {confirming.kind === "reset" ? "Send e-mail" : "Confirm"}
                             </Button>
                             <Button variant="ghost" onClick={() => setPending(null)}>

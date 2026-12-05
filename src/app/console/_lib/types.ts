@@ -31,3 +31,8 @@ export type IssuesResponse = Awaited<ReturnType<typeof import("@/lib/server/cons
 export type IssueRow = IssuesResponse["issues"][number];
 export type IssueSummary = Awaited<ReturnType<typeof import("@/lib/server/console-issues").issueSummary>>;
 export type MaintenanceData = Awaited<ReturnType<typeof import("@/lib/server/console-maintenance").getMaintenance>>;
+export type SecurityData = {
+  setting: import("@/lib/server/two-step").TwoStepSwitch;
+  coverage: import("@/lib/server/two-step").CoverageRow[];
+  you: { secondFactor: boolean };
+};

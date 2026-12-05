@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
+import { TwoStepSetup } from "@/components/two-step-setup";
 import { TEST_ROLE_OPTIONS, useTestRoleSwitch } from "@/components/test-role-switcher";
 import { summarise, type HealthItem } from "@/lib/health-strip";
 
@@ -312,10 +313,10 @@ function TopBar({ build }: { build: BuildInfo }) {
   );
 }
 
-function Gate({ children }: { children: React.ReactNode }) {
+function Gate({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-16">
-      <div className="glass glass-stroke aurora-in w-full max-w-md p-8 text-center">
+      <div className={cx("glass glass-stroke aurora-in w-full p-8 text-center", wide ? "max-w-2xl" : "max-w-md")}>
         <div className="mb-6 flex justify-center">
           <BrandMark />
         </div>
@@ -335,7 +336,7 @@ type Access =
   | { state: "ok"; caller: ConsoleCaller; build: BuildInfo };
 
 export default function ConsoleShell({ children, fontClassName = "" }: { children: React.ReactNode; fontClassName?: string }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const [access, setAccess] = useState<Access>({ state: "loading" });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -437,6 +438,34 @@ export default function ConsoleShell({ children, fontClassName = "" }: { childre
           <ErrorNotice error={access.error} onRetry={() => setAttempt((n) => n + 1)} />
         </div>
       </div>
+    );
+  } else if (access.caller.twoStepMissing) {
+    // Two-step is required and this session has none: set it up (or sign in
+    // again with the code). Only /api/console/me answers such a session.
+    const enrolled = multiFactor(user!).enrolledFactors.length > 0;
+    content = (
+      <Gate wide>
+        <LockSmallIcon className="mx-auto h-6 w-6 text-[var(--aurora-warn)]" />
+        <h1 className="mt-3 text-xl font-normal text-[var(--ink)]">Two-step sign-in is required</h1>
+        <p className="mx-auto mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[var(--ink-subtle)]">
+          {enrolled
+            ? "Your account has an authenticator app, but this session was started without its code. Sign out, then sign in again and enter the code."
+            : "The console now asks for a code from an authenticator app as well as your password. Set one up below, then sign out and sign in again with the code."}
+        </p>
+        {enrolled ? null : (
+          <div className="mt-6 text-left">
+            <TwoStepSetup user={user!} variant="console" onChanged={() => setAttempt((n) => n + 1)} />
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => void signOut()} className={cx(gateButton, "aurora-grad-fill cursor-pointer text-white")}>
+            Sign out
+          </button>
+          <Link href="/" className={cx(gateButton, "border border-white/12 bg-white/[0.05] text-[var(--ink)] hover:bg-white/[0.09]")}>
+            Back to the site
+          </Link>
+        </div>
+      </Gate>
     );
   } else {
     content = (

@@ -1,6 +1,7 @@
 import {
   browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
+  getMultiFactorResolver,
   GoogleAuthProvider,
   RecaptchaVerifier,
   sendPasswordResetEmail,
@@ -8,8 +9,11 @@ import {
   signInWithPhoneNumber,
   signInWithPopup,
   signOut,
+  TotpMultiFactorGenerator,
   updateProfile,
   type ConfirmationResult,
+  type MultiFactorError,
+  type MultiFactorResolver,
   type User,
 } from "firebase/auth";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
@@ -293,8 +297,18 @@ export async function signInWithEmail(email: string, password: string) {
     throw new Error("Firebase authentication is not configured. Add your Firebase settings to .env.local.");
   }
 
-  const userCredential = await signInWithEmailAndPassword(auth, email, password);
+  let userCredential;
+  try {
+    userCredential = await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    throw asTwoStepRequired(error, afterEmailSignIn) ?? error;
+  }
+  return afterEmailSignIn(userCredential.user);
+}
 
+/** What signing in with e-mail and password does once Firebase has accepted it (and any two-step code). */
+async function afterEmailSignIn(user: User) {
+  const userCredential = { user };
   if (db) {
     await setDoc(
       doc(db, "users", userCredential.user.uid),
@@ -354,8 +368,17 @@ export async function signInWithGoogle(defaultRole: UserRole = "buyer") {
 
   // The resolver is passed here rather than set on Auth, so the sign-in
   // iframe and gapi load on this click and not on every page (lib/firebase.ts).
-  const userCredential = await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+  let userCredential;
+  try {
+    userCredential = await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+  } catch (error) {
+    throw asTwoStepRequired(error, (user) => afterGoogleSignIn(user, defaultRole)) ?? error;
+  }
+  return afterGoogleSignIn(userCredential.user, defaultRole);
+}
 
+async function afterGoogleSignIn(user: User, defaultRole: UserRole) {
+  const userCredential = { user };
   if (db) {
     const userDoc = await getDoc(doc(db, "users", userCredential.user.uid));
     const existingData = userDoc.exists() ? userDoc.data() : null;
@@ -376,6 +399,37 @@ export async function signInWithGoogle(defaultRole: UserRole = "buyer") {
   }
 
   return userCredential.user;
+}
+
+/**
+ * Two-step sign-in (console design part 3, tracker 1.4). An account with an
+ * authenticator app gets "auth/multi-factor-auth-required" from the first
+ * step; the sign-in page then asks for the 6-digit code and calls
+ * completeTwoStepSignIn, which finishes the same way the first method would.
+ */
+export class TwoStepRequiredError<T = unknown> extends Error {
+  constructor(
+    public resolver: MultiFactorResolver,
+    public finish: (user: User) => Promise<T>,
+  ) {
+    super("Enter the code from your authenticator app.");
+    this.name = "TwoStepRequiredError";
+  }
+}
+
+function asTwoStepRequired<T>(error: unknown, finish: (user: User) => Promise<T>): TwoStepRequiredError<T> | null {
+  if (!auth || (error as { code?: string } | null)?.code !== "auth/multi-factor-auth-required") return null;
+  return new TwoStepRequiredError(getMultiFactorResolver(auth, error as MultiFactorError), finish);
+}
+
+export async function completeTwoStepSignIn<T>(pending: TwoStepRequiredError<T>, code: string): Promise<T> {
+  const hint = pending.resolver.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID);
+  if (!hint) {
+    throw new Error("This account's second step is not an authenticator app, which this site does not support. Ask a developer to reset it.");
+  }
+  const assertion = TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code.replace(/\s/g, ""));
+  const credential = await pending.resolver.resolveSignIn(assertion);
+  return pending.finish(credential.user);
 }
 
 /**
@@ -473,7 +527,16 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
     case "auth/missing-phone-number":
       return "Please enter your phone number.";
     case "auth/invalid-verification-code":
-      return "That verification code is incorrect. Please check the SMS and try again.";
+      return "That code is not right. Check it and try again (for an authenticator app, use the newest code).";
+    case "auth/multi-factor-auth-required":
+      return "Enter the code from your authenticator app.";
+    case "auth/invalid-multi-factor-session":
+    case "auth/multi-factor-info-not-found":
+      return "That sign-in took too long. Start again with your e-mail and password.";
+    case "auth/requires-recent-login":
+      return "For your safety, sign out and sign in again, then try this within five minutes.";
+    case "auth/unverified-email":
+      return "Confirm your e-mail address first (use the link we e-mailed you), then set up two-step sign-in.";
     case "auth/code-expired":
       return "That verification code has expired. Request a new one.";
     case "auth/quota-exceeded":

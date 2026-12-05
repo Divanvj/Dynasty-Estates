@@ -10,6 +10,10 @@ export type ConsoleCaller = {
   role: "developer";
   /** The role a developer account is testing as, or null. */
   testingAs: string | null;
+  /** This session signed in with an authenticator code. */
+  secondFactor: boolean;
+  /** Two-step sign-in is required and this session lacks it. */
+  twoStepMissing: boolean;
 };
 export type BuildInfo = { sha: string; builtAt: string | null; env: string };
 

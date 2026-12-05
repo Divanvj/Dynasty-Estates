@@ -29,8 +29,34 @@ Part 2 (5 Dec 2026) is built:
   maintenance and security. Enquirers' and support senders' e-mail addresses and support message text
   are no longer shown there.
 
-Still to build: part 3 (Resolution Center, Maintenance, two-step enforcement), part 4 (Finance shell,
-once payments exist). The tables below describe the original console; where they say "admin" or
+Part 3 (5 Dec 2026, plan [2026-12-05-console-part3.md](../superpowers/plans/2026-12-05-console-part3.md)) is built:
+
+- **Resolution Center** (`/console/issues`, `src/lib/server/console-issues.ts`, rules in `src/lib/issues.ts`):
+  issues in the server-only collection `issues/{id}`, one per source item (id = source + hash of
+  its reference). Raised automatically from unresolved error groups, failed nightly steps,
+  integrity findings and support requests still "new" (date only; no message or sender), or
+  opened by hand. Error, job and integrity issues reopen when seen again after being resolved;
+  support issues close themselves once answered in /admin; "Won't fix" never reopens. The old
+  Errors page is its "Site errors" tab (with the test error button). The bell adds issues
+  assigned to you.
+- **Maintenance** (`/console/maintenance`): tabs Site switches and Tools (the old pages; their
+  routes redirect), Deploys & roll-back (App Hosting builds, roll back to an earlier finished
+  build; needs **Firebase App Hosting Admin** on the backend's service account, otherwise the
+  console says so), Nightly jobs (last result per step, Run now). The nightly jobs moved to
+  `src/lib/server/nightly.ts`, shared by the scheduler route and Run now.
+- **Two-step sign-in** (Firebase TOTP, already enabled on the project): set up at
+  `/console/security` (developers) or `/auth/two-step` (anyone, for admins and moderators); the
+  sign-in page asks for the code. The switch "require two-step" (`platform_config/security`,
+  server-only, cached 30 s) makes `consoleRoute()` and `admin-auth.ts` refuse sessions without
+  `firebase.sign_in_second_factor`; `/api/console/me` still answers, so the console shows the
+  set-up screen. It can be turned on only from a session that used a code. Way back in:
+  `node scripts/two-step-off.mjs --key <key.json> [--remove <email>]`; Users has "Remove" for a
+  lost phone. Not covered: Firestore rules (admin pages that write straight to Firestore) do not
+  check the second factor; that needs a rules change.
+- **Testing note:** the custom-token sign-in used for password-free browser testing has no
+  second factor, so it cannot use the console while two-step is required.
+
+Still to build: part 4 (Finance shell, once payments exist). The tables below describe the original console; where they say "admin" or
 "Vercel", the notes above win.
 
 Owner request (2026-11-09): a developer/admin console like the Credicore

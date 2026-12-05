@@ -169,8 +169,10 @@ function Nightly({ data, onDone }: { data: MaintenanceData; onDone: () => void }
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ConsoleRequestError | null>(null);
+  // The time when this section opened: render stays pure (react-hooks/purity).
+  const [now] = useState(() => Date.now());
   const run = data.nightly;
-  const ageHours = run ? (Date.now() - Date.parse(run.lastRunAt)) / 3_600_000 : null;
+  const ageHours = run ? (now - Date.parse(run.lastRunAt)) / 3_600_000 : null;
 
   async function runNow() {
     setBusy(true);
@@ -204,7 +206,7 @@ function Nightly({ data, onDone }: { data: MaintenanceData; onDone: () => void }
             <p className="text-xs leading-relaxed text-[var(--ink)]">
               Run every nightly job now? It sends whatever saved-search alerts, price-drop alerts and reminders are due, the same e-mails
               tonight&apos;s run would send (each is sent once: tonight&apos;s run will not repeat them).
-              {new Date().getUTCDay() === 1 ? " Today is Monday, so the weekly listing reports go out too if they have not yet." : ""} It takes up to a minute.
+              {new Date(now + 2 * 3_600_000).getUTCDay() === 1 ? " Today is Monday, so the weekly listing reports go out too if they have not yet." : ""} It takes up to a minute.
             </p>
             <div className="mt-3 flex gap-2">
               <Button variant="primary" loading={busy} onClick={() => void runNow()}>
