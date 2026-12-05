@@ -63,15 +63,25 @@ export const SEVERITY_RANK: Record<IssueSeverity, number> = { low: 0, medium: 1,
 export const ACTIVE: IssueStatus[] = ["open", "investigating"];
 export const HISTORY_LIMIT = 50;
 
-/** Sources whose issues reopen when the same thing happens after it was resolved. */
-const REOPENS: IssueSource[] = ["error", "job"];
+/**
+ * Sources whose issues reopen when the same thing is seen after it was
+ * resolved: it was not fixed after all. (To accept a known problem, choose
+ * "Won't fix".) A support request is a person's message: once someone closed
+ * its issue, it stays closed.
+ */
+const REOPENS: IssueSource[] = ["error", "job", "integrity"];
 
 /** FNV-1a, 64-bit: a short, stable id from any text (not a security hash). */
+// BigInt() calls rather than 123n literals: the project's TypeScript target is below ES2020.
+const FNV_OFFSET = BigInt("0xcbf29ce484222325");
+const FNV_PRIME = BigInt("0x100000001b3");
+const MASK_64 = BigInt("0xffffffffffffffff");
+
 function fnv1a64(text: string): string {
-  let hash = 0xcbf29ce484222325n;
+  let hash = FNV_OFFSET;
   for (const byte of new TextEncoder().encode(text)) {
     hash ^= BigInt(byte);
-    hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+    hash = (hash * FNV_PRIME) & MASK_64;
   }
   return hash.toString(16).padStart(16, "0");
 }

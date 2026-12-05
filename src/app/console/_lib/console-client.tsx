@@ -126,9 +126,9 @@ export function timeAgo(value: string | number | null | undefined): string {
   return new Date(ms).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function dateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const ms = Date.parse(value);
+export function dateTime(value: string | number | null | undefined): string {
+  if (value == null || value === "") return "—";
+  const ms = typeof value === "number" ? value : Date.parse(value);
   if (Number.isNaN(ms)) return "—";
   return new Date(ms).toLocaleString("en-ZA", {
     day: "numeric",

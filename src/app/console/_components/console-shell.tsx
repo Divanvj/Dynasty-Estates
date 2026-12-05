@@ -10,6 +10,8 @@ import { useAuth } from "@/components/auth-provider";
 import { TEST_ROLE_OPTIONS, useTestRoleSwitch } from "@/components/test-role-switcher";
 import { summarise, type HealthItem } from "@/lib/health-strip";
 
+import type { IssueSummary } from "../_lib/types";
+
 import {
   ConsoleProvider,
   ConsoleRequestError,
@@ -22,12 +24,13 @@ import {
 } from "../_lib/console-client";
 import {
   BellIcon,
-  BugIcon,
   CloseIcon,
   DashboardIcon,
   DatabaseIcon,
   ExternalIcon,
   GitIcon,
+  KeyIcon,
+  LifebuoyIcon,
   LockSmallIcon,
   LogIcon,
   LogoutIcon,
@@ -38,9 +41,8 @@ import {
   RocketIcon,
   ScanIcon,
   ShieldCheckIcon,
-  ToggleIcon,
+  SlidersIcon,
   UsersGearIcon,
-  WrenchIcon,
 } from "./console-icons";
 import { cx, ErrorNotice, Skeleton } from "./ui";
 
@@ -69,15 +71,14 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     group: "Health",
     items: [
       { href: "/console/performance", label: "Speed", icon: PulseIcon },
-      { href: "/console/errors", label: "Errors", icon: BugIcon },
       { href: "/console/events", label: "Event log", icon: LogIcon },
     ],
   },
   {
     group: "Operations",
     items: [
-      { href: "/console/flags", label: "Site switches", icon: ToggleIcon },
-      { href: "/console/tools", label: "Tools", icon: WrenchIcon },
+      { href: "/console/issues", label: "Resolution Center", icon: LifebuoyIcon },
+      { href: "/console/maintenance", label: "Maintenance", icon: SlidersIcon },
       { href: "/console/email", label: "E-mail", icon: MailIcon },
     ],
   },
@@ -89,6 +90,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: "/console/integrity", label: "Data integrity", icon: ScanIcon },
     ],
   },
+  { group: "Account", items: [{ href: "/console/security", label: "Two-step sign-in", icon: KeyIcon }] },
 ];
 
 function isActive(pathname: string | null, href: string) {
@@ -257,21 +259,25 @@ function Sidebar({ caller, onNavigate, onRoleSwitched }: { caller: ConsoleCaller
   );
 }
 
-/** Health problems for the bell: the same items as the dashboard's health strip. */
+/** The bell: the health strip's problems plus open issues assigned to you. */
 function Bell() {
   const { data } = useConsoleData<{ items: HealthItem[] }>("/api/console/health-summary");
+  const { data: issues } = useConsoleData<IssueSummary>("/api/console/issues?summary=1");
   const problems = data ? summarise(data.items).problems : [];
+  const mine = issues?.mine ?? [];
+  const count = problems.length + mine.length;
+  const lines = [...problems.map((p) => `${p.label}: ${p.detail}`), ...mine.map((i) => `Assigned to you: ${i.title}`)];
   return (
     <Link
-      href="/console"
+      href={mine.length && !problems.length ? "/console/issues" : "/console"}
       className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-[var(--ink-muted)] hover:border-white/25 hover:text-[var(--ink)]"
-      aria-label={problems.length ? `${problems.length} thing${problems.length === 1 ? "" : "s"} need${problems.length === 1 ? "s" : ""} attention` : "Nothing needs attention"}
-      title={problems.map((p) => `${p.label}: ${p.detail}`).join("\n") || "Nothing needs attention"}
+      aria-label={count ? `${count} thing${count === 1 ? "" : "s"} need${count === 1 ? "s" : ""} attention` : "Nothing needs attention"}
+      title={lines.join("\n") || "Nothing needs attention"}
     >
       <BellIcon className="h-[18px] w-[18px]" />
-      {problems.length ? (
+      {count ? (
         <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--aurora-rose)] px-1 text-[10px] font-bold text-white">
-          {problems.length}
+          {count}
         </span>
       ) : null}
     </Link>
