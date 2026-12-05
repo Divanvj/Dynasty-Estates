@@ -30,3 +30,4 @@ export type Forms = Awaited<ReturnType<typeof import("@/lib/server/console-forms
 export type IssuesResponse = Awaited<ReturnType<typeof import("@/lib/server/console-issues").listIssues>>;
 export type IssueRow = IssuesResponse["issues"][number];
 export type IssueSummary = Awaited<ReturnType<typeof import("@/lib/server/console-issues").issueSummary>>;
+export type MaintenanceData = Awaited<ReturnType<typeof import("@/lib/server/console-maintenance").getMaintenance>>;

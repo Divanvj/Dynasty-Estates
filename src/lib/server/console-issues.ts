@@ -86,12 +86,12 @@ export async function raiseIssues(items: Incoming[]): Promise<{ created: number;
 }
 
 /** Closes active issues of one source whose item is gone (answered, fixed), with a note. */
-async function closeGone(source: Issue["source"], stillThere: Set<string>, note: string) {
+async function closeWhere(source: Issue["source"], gone: (sourceRef: string) => boolean, note: string) {
   const snap = await adminDb().collection(ISSUES).where("source", "==", source).get();
   const now = Date.now();
   for (const doc of snap.docs) {
     const issue = asIssue(doc.id, doc.data());
-    if (!ACTIVE.includes(issue.status) || stillThere.has(issue.sourceRef)) continue;
+    if (!ACTIVE.includes(issue.status) || !gone(issue.sourceRef)) continue;
     await doc.ref.update({
       status: "resolved",
       resolvedAt: now,
@@ -117,6 +117,13 @@ export function nightlyIncoming(steps: NightlyStep[], ranAt: number): Incoming[]
     }));
 }
 
+/** After a nightly run: an issue per failed step; a step that passed closes its open issue. */
+export async function settleNightlyIssues(steps: NightlyStep[], ranAt: number) {
+  await raiseIssues(nightlyIncoming(steps, ranAt));
+  const passed = new Set(steps.filter((s) => s.ok).map((s) => s.id));
+  await closeWhere("job", (ref) => passed.has(ref), "Passed in the latest nightly run");
+}
+
 /** Raises an issue per integrity problem, and closes those the scan no longer finds. */
 export async function raiseIntegrityIssues(findings: IntegrityFinding[], ranAtMs: number) {
   const problems = findings.filter((f) => f.severity !== "info" && f.items.length > 0);
@@ -130,7 +137,8 @@ export async function raiseIntegrityIssues(findings: IntegrityFinding[], ranAtMs
       seenAt: ranAtMs,
     })),
   );
-  await closeGone("integrity", new Set(problems.map((f) => f.check)), "Gone in the latest scan");
+  const found = new Set(problems.map((f) => f.check));
+  await closeWhere("integrity", (ref) => !found.has(ref), "Gone in the latest scan");
 }
 
 const SAST = { timeZone: "Africa/Johannesburg", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
@@ -173,7 +181,8 @@ async function syncNow() {
   if (run?.lastRunAt && Array.isArray(run.steps)) incoming.push(...nightlyIncoming(run.steps, Date.parse(run.lastRunAt)));
 
   await raiseIssues(incoming);
-  await closeGone("support", new Set(waiting.map((d) => d.id)), "Answered in /admin");
+  const stillWaiting = new Set(waiting.map((d) => d.id));
+  await closeWhere("support", (ref) => !stillWaiting.has(ref), "Answered in /admin");
 }
 
 let lastSync = 0;
