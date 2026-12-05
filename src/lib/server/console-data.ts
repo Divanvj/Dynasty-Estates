@@ -7,6 +7,7 @@ import type { UserRecord } from "firebase-admin/auth";
 import { RETIRED_SAMPLE_LISTING_IDS } from "@/lib/property-data";
 
 import { accountRole, testingAs } from "./claims";
+import { canResetPassword } from "./password-reset";
 import { adminAuth, adminDb } from "./firebase-admin";
 
 /*
@@ -339,7 +340,9 @@ export type EventCategory =
   | "admin"
   | "console"
   | "errors"
-  | "code";
+  | "code"
+  | "deploys"
+  | "security";
 
 export type LogEvent = {
   id: string;
@@ -439,7 +442,8 @@ export async function getEventLog(sinceMs: number): Promise<LogEvent[]> {
         at: iso(at),
         title: `Enquiry (${String(data.kind ?? "message")})`,
         detail: String(data.propertyTitle ?? data.propertyId ?? ""),
-        actor: (data.userEmail as string) ?? null,
+        // Who enquired stays with the listing's owner (console design: no contact details here).
+        actor: null,
         severity: "info",
       });
     }
@@ -453,7 +457,7 @@ export async function getEventLog(sinceMs: number): Promise<LogEvent[]> {
         at: iso(at),
         title: "Tenant application filed",
         detail: `${String(data.propertyTitle ?? data.propertyId ?? "")} · ${String(data.status ?? "")}`,
-        actor: (data.applicantEmail as string) ?? null,
+        actor: null,
         severity: "info",
       });
     }
@@ -480,8 +484,9 @@ export async function getEventLog(sinceMs: number): Promise<LogEvent[]> {
         category: "support",
         at: iso(at),
         title: `Support request · ${String(data.status ?? "new")}`,
-        detail: String(data.message ?? "").slice(0, 140),
-        actor: (data.userEmail as string) ?? null,
+        // The message itself is read in /admin, not here.
+        detail: "Open it in /admin to read and answer it.",
+        actor: null,
         severity: data.status === "new" ? "warning" : "info",
         href: "/admin",
       });
@@ -727,6 +732,17 @@ export const RETIRED_TEST_ACCOUNTS: Record<string, string> = {
   "demo.admin@dynastyestates-demo.com": "admin",
 };
 
+/** The groups the Users page counts and filters by (console design, part 2). */
+export type UserGroup = "buyer" | "seller" | "agent" | "staff" | "developer";
+
+export function userGroup(role: string | null): UserGroup {
+  if (role === "developer") return "developer";
+  if (role === "admin" || role === "moderator") return "staff";
+  if (role === "agent" || role === "seller") return role;
+  // No claim yet means the site treats the account as a buyer.
+  return "buyer";
+}
+
 export async function getUsers() {
   const [users, profiles] = await Promise.all([listAllUsers(), readCollection("users")]);
   const profileById = new Map(profiles.docs.map((d) => [d.id, d.data]));
@@ -739,7 +755,10 @@ export async function getUsers() {
         phone: u.phoneNumber ?? null,
         displayName: u.displayName ?? (profile?.displayName as string | undefined) ?? null,
         role: accountRole(u.customClaims),
+        group: userGroup(accountRole(u.customClaims)),
         testingAs: testingAs(u.customClaims),
+        twoStep: (u.multiFactor?.enrolledFactors?.length ?? 0) > 0,
+        canResetPassword: canResetPassword(u),
         profileRole: (profile?.role as string | undefined) ?? null,
         hasProfile: Boolean(profile),
         providers: u.providerData.map((p) => p.providerId),

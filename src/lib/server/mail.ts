@@ -23,7 +23,7 @@ import type { FeatureFlag } from "@/lib/platform-config";
  * by the developer console through the Admin SDK (no client rule allows it).
  */
 
-export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "ffc_reminder" | "test";
+export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "password_reset" | "ffc_reminder" | "test";
 
 /** Which /console/flags switch governs each kind of e-mail. Test e-mails always go. */
 export const MAIL_SWITCH: Record<MailKind, FeatureFlag | null> = {
@@ -38,6 +38,8 @@ export const MAIL_SWITCH: Record<MailKind, FeatureFlag | null> = {
   ffc_reminder: "emailComplianceReminders",
   // Account e-mails always go: without one a new account cannot be confirmed.
   verify_email: null,
+  // Sent only when a developer asks for it in /console/users.
+  password_reset: null,
   test: null,
 };
 

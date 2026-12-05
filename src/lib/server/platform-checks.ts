@@ -55,6 +55,13 @@ async function github<T>(path: string, raw = false): Promise<{ ok: boolean; stat
 type GhCommit = { sha: string; html_url: string; commit: { message: string; author: { name: string; date: string } } };
 type GhRun = { id: number; name: string; status: string; conclusion: string | null; html_url: string; head_sha: string; created_at: string; display_title: string };
 
+/** The latest commits on main, newest first, for the event log. */
+export async function mainCommits(limit = 30): Promise<Array<{ sha: string; message: string; author: string; at: string; url: string }> | null> {
+  const r = await github<GhCommit[]>(`/commits?sha=main&per_page=${limit}`);
+  if (!r.ok || !r.data) return null;
+  return r.data.map((c) => ({ sha: c.sha, message: c.commit.message.split("\n")[0], author: c.commit.author.name, at: c.commit.author.date, url: c.html_url }));
+}
+
 export function buildInfo() {
   return {
     sha: process.env.NEXT_PUBLIC_BUILD_SHA ?? "unknown",

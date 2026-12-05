@@ -31,6 +31,7 @@ import {
   LockSmallIcon,
   LogIcon,
   LogoutIcon,
+  InboxIcon,
   MailIcon,
   MenuLinesIcon,
   PulseIcon,
@@ -60,7 +61,10 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: "/console/go-live", label: "Go-live", icon: RocketIcon },
     ],
   },
-  { group: "People", items: [{ href: "/console/users", label: "Users & roles", icon: UsersGearIcon }] },
+  { group: "People", items: [
+    { href: "/console/users", label: "Users", icon: UsersGearIcon },
+    { href: "/console/forms", label: "Enquiries & forms", icon: InboxIcon },
+  ] },
   {
     group: "Health",
     items: [
