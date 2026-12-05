@@ -33,7 +33,7 @@ export function Gauge({
   label,
   caption,
   tone = "aurora",
-  size = 148,
+  size = 164,
   display,
 }: {
   value: number | null;
@@ -45,10 +45,14 @@ export function Gauge({
   display?: string;
 }) {
   const id = useSvgId("g");
-  const r = 58;
+  // Radius 62 with a 9-unit stroke in a 150 box: the ring sits 8 units in from
+  // the edge (room for its glow) and leaves a 115-unit hole for the reading.
+  const r = 62;
   const { circumference, offset } = ringDash(value ?? 0, r);
   const [c1, c2, c3] = GRADS[tone];
   const centre = value === null ? "—" : (display ?? `${Math.round(value)}%`);
+  // The reading must sit well inside the hole: shorter readings may be larger.
+  const readingPx = Math.round(size * (centre.length <= 3 ? 0.15 : centre.length <= 4 ? 0.138 : 0.118));
   return (
     <figure className="relative m-0 grid place-items-center" style={{ width: size, height: size }} aria-label={`${label}: ${value === null ? "no data" : centre}${caption ? `, ${caption}` : ""}`}>
       <svg viewBox="0 0 150 150" width={size} height={size} aria-hidden className="absolute inset-0">
@@ -62,17 +66,19 @@ export function Gauge({
             <feGaussianBlur stdDeviation="3.2" />
           </filter>
         </defs>
-        <circle cx="75" cy="75" r={r} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="11" strokeDasharray={value === null ? "4 7" : undefined} />
+        <circle cx="75" cy="75" r={r} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="9" strokeDasharray={value === null ? "4 7" : undefined} />
         {value !== null ? (
           <>
-            <circle cx="75" cy="75" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="11" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 75 75)" filter={`url(#${id}b)`} opacity=".5" className="aurora-draw" style={{ ["--aurora-len" as string]: circumference }} />
-            <circle cx="75" cy="75" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="11" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 75 75)" className="aurora-draw" style={{ ["--aurora-len" as string]: circumference }} />
+            <circle cx="75" cy="75" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="9" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 75 75)" filter={`url(#${id}b)`} opacity=".5" className="aurora-draw" style={{ ["--aurora-len" as string]: circumference }} />
+            <circle cx="75" cy="75" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="9" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 75 75)" className="aurora-draw" style={{ ["--aurora-len" as string]: circumference }} />
           </>
         ) : null}
       </svg>
       <figcaption className="relative grid place-items-center text-center">
-        <span className="font-display text-[28px] font-normal leading-none text-[var(--ink)] tabular-nums">{centre}</span>
-        <span className="mt-1.5 max-w-[104px] text-[11px] leading-tight text-[var(--ink-subtle)]">{label}</span>
+        <span className="font-display font-normal leading-none tracking-[-0.02em] text-[var(--ink)] tabular-nums" style={{ fontSize: readingPx }}>
+          {centre}
+        </span>
+        <span className="mt-1.5 max-w-[92px] text-[10.5px] leading-tight text-[var(--ink-subtle)]">{label}</span>
       </figcaption>
     </figure>
   );

@@ -89,9 +89,9 @@ function HealthRow({ health, goLive, overview }: {
         {health.error && !h ? (
           <ErrorNotice error={health.error} onRetry={health.refresh} />
         ) : !h ? (
-          <Skeleton className="mx-auto h-[148px] w-[148px] rounded-full" />
+          <Skeleton className="mx-auto h-[164px] w-[164px] rounded-full" />
         ) : (
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4">
             <Gauge
               value={h.uptime.ratio === null ? null : h.uptime.ratio * 100}
               display={h.uptime.ratio === null ? undefined : `${(h.uptime.ratio * 100).toFixed(h.uptime.ratio === 1 ? 0 : 2)}%`}
@@ -114,9 +114,9 @@ function HealthRow({ health, goLive, overview }: {
         {goLive.error && !goLive.data ? (
           <ErrorNotice error={goLive.error} onRetry={goLive.refresh} />
         ) : !goLive.data ? (
-          <Skeleton className="mx-auto h-[148px] w-[148px] rounded-full" />
+          <Skeleton className="mx-auto h-[164px] w-[164px] rounded-full" />
         ) : (
-          <Link href="/console/go-live" className="flex items-center gap-5 rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--brand)]">
+          <Link href="/console/go-live" className="flex items-center gap-4 rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--brand)]">
             <Gauge value={share} label="Go-live checks passed" tone="rose" />
             <div className="text-xs leading-relaxed text-[var(--ink-muted)]">
               <p>

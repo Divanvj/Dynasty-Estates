@@ -152,10 +152,15 @@ function TestAs({ onSwitched }: { onSwitched: () => void }) {
 function BrandMark() {
   return (
     <Link href="/console" className="flex items-center gap-3 rounded-xl px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-[var(--brand)]">
-      {/* The official Dynasty Estates mark (public/dynasty-logo.png, the same file the site header uses) on a black tile with the console's gradient ring. */}
-      <span className="aurora-grad-fill grid h-10 w-10 shrink-0 place-items-center rounded-xl p-px shadow-[0_6px_22px_var(--aurora-glow)]">
-        <span className="grid h-full w-full place-items-center overflow-hidden rounded-[11px] bg-black">
-          <Image src="/dynasty-logo.png" alt="Dynasty Estates" width={96} height={96} className="h-full w-full scale-[1.55] object-contain" priority />
+      {/*
+        The official Dynasty Estates mark: public/dynasty-mark.png is the glyph of
+        public/dynasty-logo.png (the site header's file) cropped to its own
+        edges, so it can be sized exactly. 48px black tile, 1px gradient ring,
+        glyph 28px tall (58% of the tile), centred.
+      */}
+      <span className="aurora-grad-fill grid h-12 w-12 shrink-0 place-items-center rounded-2xl p-px shadow-[0_6px_22px_var(--aurora-glow)]">
+        <span className="grid h-full w-full place-items-center rounded-[15px] bg-black">
+          <Image src="/dynasty-mark.png" alt="Dynasty Estates" width={145} height={292} className="h-7 w-auto" priority />
         </span>
       </span>
       <span>
