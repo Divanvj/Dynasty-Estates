@@ -1,0 +1,187 @@
+/*
+  Aurora Glass — the developer console's look (design 2026-12-04,
+  docs/superpowers/specs/2026-12-04-console-aurora-design.md). Console only:
+  everything here is scoped to `.console-aurora`, which only the console shell
+  sets, so the public site keeps its calm brand.
+
+  Contrast measured on the canvas #070a18 / on a glass panel (~#141933):
+  --ink 17.5 / 15.3 · --ink-muted 11.9 / 10.4 · --ink-subtle 6.4 / 5.6 ·
+  --brand 7.8 / 6.8 · good 12.0 / 10.5 · warn 12.5 / 11.0 · bad 7.9 / 6.9.
+  --aurora-faint (3.4 / 3.0) fails text contrast: dividers and decoration only.
+*/
+
+.dark.console-aurora {
+  --ink: #eef1fb;
+  --ink-muted: #c3c9da;
+  --ink-subtle: #8b93ab;
+  --ink-inverse: #070a18;
+  --brand: #8f9bff;
+  --brand-hover: #aab3ff;
+  --brand-quiet: rgba(124, 92, 255, 0.16);
+
+  --aurora-canvas: #070a18;
+  --aurora-faint: #5d667f;
+  --aurora-teal: #16c7b4;
+  --aurora-blue: #4f8bff;
+  --aurora-violet: #8a5cff;
+  --aurora-rose: #ff5f8f;
+  --aurora-good: #45e3a7;
+  --aurora-warn: #ffc46b;
+  --aurora-bad: #ff7a8a;
+  --aurora-grad: linear-gradient(120deg, #16c7b4 0%, #4f8bff 45%, #8a5cff 75%, #ff5f8f 100%);
+  --aurora-stroke: linear-gradient(135deg, rgba(22, 199, 180, 0.9), rgba(138, 92, 255, 0.6) 45%, rgba(255, 95, 143, 0.8));
+  --aurora-glow: rgba(110, 110, 255, 0.45);
+  --aurora-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+  --aurora-line: rgba(255, 255, 255, 0.08);
+
+  background: var(--aurora-canvas);
+  font-family: var(--font-ui), "Plus Jakarta Sans", system-ui, sans-serif;
+  font-feature-settings: "ss01";
+}
+
+.console-aurora .font-display,
+.console-aurora h1,
+.console-aurora h2 {
+  font-family: var(--font-display), "Sora", system-ui, sans-serif;
+}
+.console-aurora code,
+.console-aurora .font-mono {
+  font-family: var(--font-code), "JetBrains Mono", ui-monospace, monospace;
+}
+.console-aurora .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The canvas: three soft glows and one that drifts (transform only, cheap). */
+.aurora-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 600px at 8% -5%, rgba(22, 199, 180, 0.22), transparent 60%),
+    radial-gradient(800px 600px at 95% 8%, rgba(138, 92, 255, 0.24), transparent 60%),
+    radial-gradient(700px 500px at 60% 110%, rgba(255, 95, 143, 0.14), transparent 60%),
+    var(--aurora-canvas);
+}
+.aurora-canvas::after {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: 18%;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(79, 139, 255, 0.13), transparent 65%);
+  animation: aurora-drift 18s ease-in-out infinite;
+}
+
+/* Frosted glass with a thin gradient edge that lights up on hover. */
+.glass {
+  position: relative;
+  border-radius: 22px;
+  background: var(--aurora-panel);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 20px 60px -30px rgba(0, 0, 0, 0.8);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s;
+}
+.glass-stroke::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--aurora-stroke);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.5;
+  transition: opacity 0.35s;
+}
+.glass-hover:hover,
+.glass-hover:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 70px -28px rgba(0, 0, 0, 0.85), 0 0 38px -6px var(--aurora-glow);
+}
+.glass-hover:hover::before,
+.glass-hover:focus-visible::before {
+  opacity: 1;
+}
+.aurora-in {
+  animation: aurora-fadeup 0.6s ease both;
+}
+
+.aurora-grad-fill {
+  background: var(--aurora-grad);
+}
+.aurora-grad-text {
+  background: var(--aurora-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.aurora-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--aurora-good);
+  box-shadow: 0 0 0 4px rgba(69, 227, 167, 0.15);
+  animation: aurora-pulse 2.4s infinite;
+}
+
+.aurora-draw {
+  animation: aurora-draw 1.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.aurora-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: aurora-grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.aurora-fade {
+  animation: aurora-fadeup 1.4s ease both 0.35s;
+}
+
+@keyframes aurora-drift {
+  50% {
+    transform: translate(40px, -30px) scale(1.08);
+  }
+}
+@keyframes aurora-fadeup {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes aurora-draw {
+  from {
+    stroke-dashoffset: var(--aurora-len, 1000);
+  }
+}
+@keyframes aurora-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes aurora-pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(69, 227, 167, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-aurora *,
+  .console-aurora *::before,
+  .console-aurora *::after,
+  .aurora-canvas::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .glass-hover:hover,
+  .glass-hover:focus-visible {
+    transform: none;
+  }
+}

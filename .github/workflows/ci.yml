@@ -85,6 +85,9 @@ jobs:
       - name: Run e-mail abuse limit tests (verified senders, daily caps, re-send window)
         run: node tests/notify-limits.test.mjs
 
+      - name: Run console tests (access, chart maths, health strip, enquiry metrics)
+        run: node tests/console-part1.test.mjs
+
       - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
         run: node tests/hosting-env.test.mjs
 

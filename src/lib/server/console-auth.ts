@@ -4,15 +4,18 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 
-import { isDeveloperAccount, testingAs } from "./claims";
+import { consoleRoleFor } from "@/lib/console-access";
+
+import { testingAs } from "./claims";
 import { AdminUnavailableError, adminAuth, adminDb } from "./firebase-admin";
 
 /**
- * Who may call a /api/console route. The claim is the authority, exactly as in
- * firestore.rules: `developer` runs the platform, `admin` moderates and may also
- * open the console. The client-side `accountCan("console")` only hides the link.
+ * Who may call a /api/console route: developer accounts only (design
+ * 2026-12-04, tracker 3.9). Admins and moderators work in /admin. The claim is
+ * the authority (consoleRoleFor in lib/console-access.ts, tested in CI); the
+ * client-side `accountCan("console")` only hides the link.
  */
-export const CONSOLE_ROLES = ["developer", "admin"] as const;
+export const CONSOLE_ROLES = ["developer"] as const;
 export type ConsoleRole = (typeof CONSOLE_ROLES)[number];
 
 export type ConsoleCaller = {
@@ -50,13 +53,10 @@ export async function requireConsoleCaller(request: Request): Promise<ConsoleCal
 
   // A developer keeps the console while testing as any other role (see
   // src/lib/server/claims.ts), so it can always switch back.
-  if (isDeveloperAccount(decoded)) {
-    return { uid: decoded.uid, email: decoded.email ?? null, role: "developer", testingAs: testingAs(decoded) };
+  if (consoleRoleFor(decoded as { role?: unknown; developer?: unknown }) !== "developer") {
+    throw new ConsoleAuthError("The developer console is for developer accounts. Admins and moderators use /admin.", 403);
   }
-  if (decoded.role !== "admin") {
-    throw new ConsoleAuthError("This account does not hold the developer or admin role.", 403);
-  }
-  return { uid: decoded.uid, email: decoded.email ?? null, role: "admin", testingAs: null };
+  return { uid: decoded.uid, email: decoded.email ?? null, role: "developer", testingAs: testingAs(decoded) };
 }
 
 /** Records a privileged console action. Every write the console makes calls this. */
@@ -103,7 +103,7 @@ export function consoleRoute(
       // provider responses.
       console.error("[console]", error instanceof Error ? (error.stack ?? error.message) : error);
       return NextResponse.json(
-        { error: "The console request failed on the server. The details are in the Vercel function log." },
+        { error: "The console request failed on the server. The details are in the App Hosting logs (Firebase console → App Hosting → Logs)." },
         { status: 500 },
       );
     }

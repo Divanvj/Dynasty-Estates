@@ -23,3 +23,6 @@ export type ConsoleUser = Awaited<ReturnType<typeof getUsers>>[number];
 export type Deploys = Awaited<ReturnType<typeof getDeploys>>;
 export type FirebaseStatus = Awaited<ReturnType<typeof getFirebaseStatus>>;
 export type GoLiveCheck = Check;
+
+export type HealthSummary = Awaited<ReturnType<typeof import("@/lib/server/console-health").getHealthSummary>>;
+export type Dashboard = Awaited<ReturnType<typeof import("@/lib/server/console-dashboard").getDashboard>>;

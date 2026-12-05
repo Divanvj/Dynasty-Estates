@@ -34,7 +34,7 @@ export default function GoLivePage() {
           <SkeletonRows rows={8} />
         ) : (
           checks.map((check) => (
-            <li key={check.id} className="rounded-2xl border border-white/[0.07] bg-[#0a1517] px-5 py-4">
+            <li key={check.id} className="glass glass-stroke px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">{check.label}</h2>
                 <StateBadge state={check.state} />

@@ -508,7 +508,7 @@ export async function getEventLog(sinceMs: number): Promise<LogEvent[]> {
       at: iso(toMillis(data.createdAt)),
       title: String(data.summary ?? data.action ?? "Console action"),
       detail: String(data.action ?? ""),
-      actor: (data.actorEmail as string) ?? (data.actorRole === "system" ? "Nightly job (Vercel Cron)" : null),
+      actor: (data.actorEmail as string) ?? (data.actorRole === "system" ? "Nightly job" : null),
       severity: consoleEventWarns(String(data.action ?? ""), data.details as Record<string, unknown> | undefined) ? "warning" : "info",
     });
   }

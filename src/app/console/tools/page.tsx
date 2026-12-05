@@ -57,7 +57,7 @@ export default function ToolsPage() {
           <ErrorNotice error={error} />
         </div>
       ) : null}
-      {notice ? <p className="mb-4 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-xs text-emerald-200">{notice}</p> : null}
+      {notice ? <p className="mb-4 rounded-lg border border-[rgba(69,227,167,0.25)] bg-[rgba(69,227,167,0.07)] px-3 py-2 text-xs text-[var(--aurora-good)]">{notice}</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel

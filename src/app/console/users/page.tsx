@@ -103,7 +103,7 @@ export default function UsersPage() {
         <span className="text-xs text-[var(--ink-subtle)] tabular-nums">{data ? `${users.length} of ${data.users.length} accounts` : ""}</span>
       </div>
 
-      {message ? <p className="mb-3 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-xs text-emerald-200">{message}</p> : null}
+      {message ? <p className="mb-3 rounded-lg border border-[rgba(69,227,167,0.25)] bg-[rgba(69,227,167,0.07)] px-3 py-2 text-xs text-[var(--aurora-good)]">{message}</p> : null}
       {actionError ? (
         <div className="mb-3">
           <ErrorNotice error={actionError} />
@@ -115,7 +115,7 @@ export default function UsersPage() {
       ) : users.length === 0 ? (
         <Empty title="No matching accounts" />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/[0.07] bg-[#0a1517]">
+        <div className="overflow-x-auto glass glass-stroke">
           <table className="w-full min-w-[880px] text-left text-xs">
             <thead>
               <tr className="border-b border-white/[0.06] text-[var(--ink-subtle)]">
