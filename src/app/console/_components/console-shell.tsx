@@ -2,6 +2,7 @@
 
 import { multiFactor } from "firebase/auth";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -150,9 +151,12 @@ function TestAs({ onSwitched }: { onSwitched: () => void }) {
 
 function BrandMark() {
   return (
-    <Link href="/console" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-[var(--brand)]">
-      <span className="aurora-grad-fill font-display grid h-9 w-9 place-items-center rounded-xl text-[15px] font-semibold text-white shadow-[0_6px_22px_var(--aurora-glow)]">
-        D
+    <Link href="/console" className="flex items-center gap-3 rounded-xl px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-[var(--brand)]">
+      {/* The official Dynasty Estates mark (public/dynasty-logo.png, the same file the site header uses) on a black tile with the console's gradient ring. */}
+      <span className="aurora-grad-fill grid h-10 w-10 shrink-0 place-items-center rounded-xl p-px shadow-[0_6px_22px_var(--aurora-glow)]">
+        <span className="grid h-full w-full place-items-center overflow-hidden rounded-[11px] bg-black">
+          <Image src="/dynasty-logo.png" alt="Dynasty Estates" width={96} height={96} className="h-full w-full scale-[1.55] object-contain" priority />
+        </span>
       </span>
       <span>
         <span className="font-display block text-xs font-medium tracking-[0.16em] text-[var(--ink)]">DYNASTY</span>
@@ -296,7 +300,12 @@ function TopBar({ build }: { build: BuildInfo }) {
 function Gate({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-16">
-      <div className="glass glass-stroke aurora-in w-full max-w-md p-8 text-center">{children}</div>
+      <div className="glass glass-stroke aurora-in w-full max-w-md p-8 text-center">
+        <div className="mb-6 flex justify-center">
+          <BrandMark />
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
