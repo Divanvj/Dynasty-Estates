@@ -14,9 +14,24 @@ Part 1 (plan [2026-12-04-console-part1.md](../superpowers/plans/2026-12-04-conso
   feeds the bell) and `/api/console/dashboard`; counts only, no contact details.
 - **Deploys** reads Firebase App Hosting rollouts instead of Vercel.
 
-Still to build: part 2 (Users with password reset, Enquiries & Forms, Event log), part 3 (Resolution
-Center, Maintenance, two-step enforcement), part 4 (Finance shell, once payments exist). The tables
-below describe the original console; where they say "admin" or "Vercel", the notes above win.
+Part 2 (5 Dec 2026) is built:
+
+- **Users** groups accounts as Buyers, Private listers, Agents, Staff and Developers, shows e-mail
+  confirmed, two-step and sign-in method, and adds **Reset password**: Firebase's own reset link in a
+  Dynasty e-mail (mail kind `password_reset`, `src/lib/server/password-reset.ts`), only for
+  e-mail-and-password accounts with a real address, at most once per 5 minutes per account
+  (`password_resets/{uid}`, server-only). The link is never shown in the console.
+- **Enquiries & forms** (`/console/forms`, `src/lib/server/console-forms.ts`): listing enquiries,
+  tenancy applications, support and package requests, agent applications. Counts, stages, average
+  first reply, waiting over a day, oldest unanswered; the list shows the listing or agency only.
+- **Event log** is one timeline grouped by day (`src/lib/server/console-events.ts`), now with App
+  Hosting rollouts and commits on `main`, and filters for faults, people, listings, forms, deploys &
+  maintenance and security. Enquirers' and support senders' e-mail addresses and support message text
+  are no longer shown there.
+
+Still to build: part 3 (Resolution Center, Maintenance, two-step enforcement), part 4 (Finance shell,
+once payments exist). The tables below describe the original console; where they say "admin" or
+"Vercel", the notes above win.
 
 Owner request (2026-11-09): a developer/admin console like the Credicore
 Control Center, with a new **developer** role, showing overall app health.

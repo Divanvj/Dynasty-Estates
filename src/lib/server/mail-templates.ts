@@ -451,3 +451,28 @@ export function verifyEmailEmail(input: { name: string | null; link: string; rem
     ),
   };
 }
+
+/** A password reset a developer sent from /console/users. The link is Firebase's own. */
+export function passwordResetEmail(input: { name: string | null; link: string }) {
+  const hello = input.name ? `Hi ${line(input.name, 80)},` : "Hi,";
+  return {
+    subject: "Reset your Dynasty Estates password",
+    text: [
+      hello,
+      "",
+      "The Dynasty Estates team sent you this link to choose a new password for your account:",
+      input.link,
+      "",
+      "The link works once and expires after an hour. Your current password keeps working until you choose a new one.",
+      "If you didn't ask for this, you can ignore this e-mail.",
+    ].join("\n"),
+    html: layout(
+      "Reset your password",
+      paragraph(hello) +
+        paragraph("The Dynasty Estates team sent you this link to choose a new password for your account.") +
+        paragraph("The link works once and expires after an hour. Your current password keeps working until you choose a new one.") +
+        paragraph("If you didn't ask for this, you can ignore this e-mail."),
+      { label: "Choose a new password", href: input.link },
+    ),
+  };
+}

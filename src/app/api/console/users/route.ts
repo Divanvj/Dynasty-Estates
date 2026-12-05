@@ -4,6 +4,7 @@ import { accountRole, claimsForRole, isDeveloperAccount } from "@/lib/server/cla
 import { consoleRoute, recordConsoleEvent } from "@/lib/server/console-auth";
 import { ASSIGNABLE_ROLES, getUsers, type AssignableRole } from "@/lib/server/console-data";
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
+import { resetOutcomeText, sendPasswordReset } from "@/lib/server/password-reset";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,8 @@ export const GET = consoleRoute(async () => NextResponse.json({ users: await get
 type Action =
   | { action: "setRole"; uid: string; role: AssignableRole }
   | { action: "revokeSessions"; uid: string }
-  | { action: "setDisabled"; uid: string; disabled: boolean };
+  | { action: "setDisabled"; uid: string; disabled: boolean }
+  | { action: "sendPasswordReset"; uid: string };
 
 export const PATCH = consoleRoute(async (request, caller) => {
   const body = (await request.json()) as Action;
@@ -20,7 +22,7 @@ export const PATCH = consoleRoute(async (request, caller) => {
     return NextResponse.json({ error: "uid is required." }, { status: 400 });
   }
   // Locking yourself out of the console is never what was meant.
-  if (body.uid === caller.uid && body.action !== "revokeSessions") {
+  if (body.uid === caller.uid && body.action !== "revokeSessions" && body.action !== "sendPasswordReset") {
     return NextResponse.json(
       { error: "You cannot change your own role or disable your own account here." },
       { status: 400 },
@@ -80,6 +82,17 @@ export const PATCH = consoleRoute(async (request, caller) => {
       { uid: target.uid },
     );
     return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "sendPasswordReset") {
+    const outcome = await sendPasswordReset(target.uid);
+    const text = resetOutcomeText(outcome);
+    if (outcome.status === "sent") {
+      await recordConsoleEvent(caller, "users.passwordReset", `Sent a password reset e-mail to ${label}`, { uid: target.uid });
+      return NextResponse.json({ ok: true, note: text });
+    }
+    // Nothing was sent, so nothing to record; the reason goes back to the page.
+    return NextResponse.json({ error: text }, { status: outcome.status === "failed" ? 502 : 409 });
   }
 
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
