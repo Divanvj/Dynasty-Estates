@@ -535,6 +535,8 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
       return "That sign-in took too long. Start again with your e-mail and password.";
     case "auth/requires-recent-login":
       return "For your safety, sign out and sign in again, then try this within five minutes.";
+    case "auth/unsupported-first-factor":
+      return "Two-step sign-in works with accounts that sign in with e-mail and password or Google. Sign out and sign in that way, then set it up.";
     case "auth/unverified-email":
       return "Confirm your e-mail address first (use the link we e-mailed you), then set up two-step sign-in.";
     case "auth/code-expired":

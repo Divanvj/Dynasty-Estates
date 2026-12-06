@@ -133,7 +133,7 @@ function IssuesView() {
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="primary" onClick={() => setCreating((v) => !v)} aria-expanded={creating}>
+          <Button variant="primary" onClick={() => setCreating((v) => !v)} aria-expanded={creating} className="whitespace-nowrap">
             <PlusIcon className="h-4 w-4" />
             New issue
           </Button>
@@ -346,13 +346,13 @@ function IssueItem({
                   options={(["low", "medium", "high"] as IssueSeverity[]).map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))}
                 />
               </div>
-              <label className="flex flex-wrap items-center gap-2">
-                <span className="w-16">Assignee</span>
+              <label className="flex items-center gap-2">
+                <span className="w-16 shrink-0">Assignee</span>
                 <select
                   value={issue.assignee ?? ""}
                   disabled={busy}
                   onChange={(e) => void patch({ assignee: e.target.value || null })}
-                  className={cx(field, "min-w-0 max-w-full cursor-pointer")}
+                  className={cx(field, "w-0 min-w-0 flex-1 cursor-pointer truncate")}
                 >
                   <option value="">Nobody</option>
                   {developers.map((d) => (

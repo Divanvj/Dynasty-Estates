@@ -61,8 +61,16 @@ export async function raiseIssues(items: Incoming[]): Promise<{ created: number;
   const db = adminDb();
   let created = 0;
   let reopened = 0;
-  for (const item of items) {
-    const ref = db.collection(ISSUES).doc(issueDocId(item.source, item.sourceRef));
+  if (!items.length) return { created, reopened };
+  // One read for all of them first: most reports change nothing (still open,
+  // nothing new), and only those that do need a transaction.
+  const refs = items.map((item) => db.collection(ISSUES).doc(issueDocId(item.source, item.sourceRef)));
+  const snaps = await db.getAll(...refs);
+  const now = Date.now();
+  for (const [i, item] of items.entries()) {
+    const ref = refs[i];
+    const snap = snaps[i];
+    if (mergeIncoming(snap.exists ? asIssue(ref.id, snap.data()!) : null, item, now).action === "skip") continue;
     const action = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const result = mergeIncoming(snap.exists ? asIssue(ref.id, snap.data()!) : null, item, Date.now());
