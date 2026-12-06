@@ -103,3 +103,80 @@ export function maxLoanForRepayment(repayment: number, annualRatePercent: number
   const growth = Math.pow(1 + r, months);
   return (repayment * (growth - 1)) / (r * growth);
 }
+
+/**
+ * The Law Society's recommended conveyancing fee, excluding VAT (tracker 2.3):
+ * "Guideline of fees, Conveyancing: conventional deeds (Act 47/1937)",
+ * schedule 2026, effective from 1 July 2026, read from the LSSA's own PDF on
+ * 6 December 2026. One scale serves both the transfer and the registration of a
+ * mortgage bond. Fees are negotiable: these are guidelines, not tariffs.
+ * Each band: up to and including `to`; `step` rands "or part thereof" above
+ * `from` add `perStep`. When the LSSA publishes a new schedule (usually mid-year),
+ * change these rows, CONVEYANCING_GUIDELINE_LABEL and the tests.
+ */
+const CONVEYANCING_GUIDELINE: ReadonlyArray<{ from: number; to: number | null; base: number; step: number; perStep: number }> = [
+  { from: 0, to: 100_000, base: 6_875, step: 1, perStep: 0 },
+  { from: 100_000, to: 500_000, base: 6_875, step: 50_000, perStep: 1_100 },
+  { from: 500_000, to: 1_000_000, base: 15_675, step: 100_000, perStep: 2_120 },
+  { from: 1_000_000, to: 5_000_000, base: 26_275, step: 200_000, perStep: 2_120 },
+  { from: 5_000_000, to: null, base: 68_675, step: 1_000_000, perStep: 5_340 },
+];
+
+export const CONVEYANCING_GUIDELINE_LABEL = "LSSA conveyancing fee guideline from 1 July 2026";
+
+/** The recommended attorney's fee for a transfer or a bond of this value, excluding VAT. */
+export function conveyancingGuidelineFee(value: number): number {
+  if (!(value > 0) || !Number.isFinite(value)) return 0;
+  const band = CONVEYANCING_GUIDELINE.find((b) => b.to === null || value <= b.to)!;
+  return band.base + Math.ceil((value - band.from) / band.step) * band.perStep;
+}
+
+/**
+ * Deeds Office registration fees (tracker 2.3): the Deeds Registries Act
+ * schedule in force from 1 April 2026 (Government Gazette 54225, 27 February
+ * 2026). Each row: the fee when the value does not exceed `upTo`.
+ */
+const DEEDS_TRANSFER_FEES: ReadonlyArray<[upTo: number, fee: number]> = [
+  [100_000, 50],
+  [200_000, 114],
+  [300_000, 727],
+  [600_000, 956],
+  [800_000, 1_346],
+  [1_000_000, 1_546],
+  [2_000_000, 1_738],
+  [4_000_000, 2_408],
+  [6_000_000, 2_922],
+  [8_000_000, 3_480],
+  [10_000_000, 4_068],
+  [15_000_000, 4_844],
+  [20_000_000, 5_818],
+  [Infinity, 7_751],
+];
+const DEEDS_BOND_FEES: ReadonlyArray<[upTo: number, fee: number]> = [
+  [150_000, 561],
+  [300_000, 727],
+  [600_000, 956],
+  [800_000, 1_346],
+  [1_000_000, 1_546],
+  [2_000_000, 1_738],
+  [4_000_000, 2_408],
+  [6_000_000, 2_922],
+  [8_000_000, 3_480],
+  [10_000_000, 4_068],
+  [15_000_000, 4_844],
+  [20_000_000, 5_818],
+  [30_000_000, 6_781],
+  [Infinity, 9_690],
+];
+
+export const DEEDS_FEES_LABEL = "Deeds Office fees from 1 April 2026";
+
+function deedsFee(table: ReadonlyArray<[number, number]>, value: number): number {
+  if (!(value > 0) || Number.isNaN(value)) return 0;
+  return table.find(([upTo]) => value <= upTo)![1];
+}
+
+/** The Deeds Office fee for registering a transfer, by purchase price. */
+export const deedsTransferFee = (price: number) => deedsFee(DEEDS_TRANSFER_FEES, price);
+/** The Deeds Office fee for registering a mortgage bond, by bond amount. */
+export const deedsBondFee = (bond: number) => deedsFee(DEEDS_BOND_FEES, bond);

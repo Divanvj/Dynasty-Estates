@@ -38,6 +38,7 @@ import {
 } from "@/components/icons";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import { getListingContact } from "@/lib/listing-contact";
+import { listerOf } from "@/lib/server/listing-lister";
 import { getAgentByIdOrSlug } from "@/lib/agents-data";
 import { getPropertyBySlug } from "@/lib/property-data";
 import { absoluteUrl } from "@/lib/site-url";
@@ -136,6 +137,27 @@ export default async function PropertyPage({
 
   const contact = getListingContact(property);
   const agentProfile = property.agentId ? getAgentByIdOrSlug(property.agentId) : null;
+
+  // Who the card names (tracker 2.21). A stored listing (it has an owner) is
+  // either a verified practitioner's or the owner's own; only the old sample
+  // catalogue still resolves to the sample agents (item 2.2 removes those).
+  const lister = property.ownerId && !contact && !agentProfile ? await listerOf(property.ownerId) : null;
+  const card =
+    lister?.kind === "agent"
+      ? { heading: "Listing agent", name: lister.name, line: lister.agency ?? "Property practitioner" }
+      : lister?.kind === "private"
+        ? {
+            heading: "Listed by",
+            name: rent ? "Private landlord" : "Private seller",
+            line: `Listed by the ${rent ? "landlord" : "owner"}, not an agent. Your enquiry goes straight to them.`,
+          }
+        : lister?.kind === "unknown"
+          ? { heading: "Contact", name: "Enquiries", line: "Your enquiry goes to whoever listed this home." }
+          : {
+              heading: "Listing agent",
+              name: contact?.name ?? agentProfile?.name ?? "Dynasty Estates",
+              line: contact?.agencyName ?? agentProfile?.agency ?? "Property Practitioner",
+            };
 
   // The body already pads --dyn-mobile-nav-h + safe-area for the tab bar, so
   // this only has to clear the action bar stacked above it. 63 + 76 = 139px
@@ -525,12 +547,12 @@ export default async function PropertyPage({
               </div>
             ) : (
             <div className="rounded-panel border border-white/80 bg-white/55 p-6 shadow-[0_20px_45px_rgba(36,48,50,0.06)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-              <p className="text-xs uppercase tracking-[0.22em] text-slate-600 font-bold dark:text-slate-400">Listing agent</p>
+              <p className="text-xs uppercase tracking-[0.22em] text-slate-600 font-bold dark:text-slate-400">{card.heading}</p>
               {/* Was hardcoded to one practitioner ("SG / Sherry Gallagher") on
                   every listing in the catalogue. Now resolved per listing. */}
               <div className="mt-4 flex items-center gap-3 rounded-control border border-white/80 bg-white/70 p-3.5 shadow-sm dark:bg-surface-ink/60 dark:border-white/10">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-teal-deep)] text-sm font-bold text-white dark:bg-emerald-600/30 dark:border dark:border-emerald-500/40 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]">
-                  {(contact?.name ?? "Dynasty Estates")
+                  {card.name
                     .split(" ")
                     .map((part) => part[0])
                     .slice(0, 2)
@@ -546,11 +568,11 @@ export default async function PropertyPage({
                         {contact?.name ?? agentProfile.name}
                       </Link>
                     ) : (
-                      contact?.name ?? "Dynasty Estates"
+                      card.name
                     )}
                   </p>
-                  <p className="truncate text-xs text-slate-600 dark:text-slate-400">
-                    {contact?.agencyName ?? agentProfile?.agency ?? "Property Practitioner"}
+                  <p className={`text-xs text-slate-600 dark:text-slate-400 ${lister?.kind === "private" || lister?.kind === "unknown" ? "" : "truncate"}`}>
+                    {card.line}
                   </p>
                 </div>
               </div>
