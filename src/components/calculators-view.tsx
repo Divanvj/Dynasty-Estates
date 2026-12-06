@@ -793,13 +793,13 @@ export default function CalculatorsView({
               <div className="rounded-panel border border-white/80 bg-white/70 p-5 sm:p-6 shadow-md backdrop-blur-xl space-y-5 text-xs dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                    Legal Practice Council (LSSA) Fee Guidelines
+                    Law Society (LSSA) fee guideline, 2026
                   </span>
                   <h2 className="text-lg font-bold text-slate-950 mt-1 dark:text-white">
                     Conveyancing and bond legal cost estimator
                   </h2>
                   <p className="text-slate-600 mt-0.5 dark:text-slate-400">
-                    Calculates statutory conveyancer fees, bond registration fees, deeds office levies, and bank initiation costs.
+                    Estimates the transfer and bond attorneys&apos; fees, Deeds Office fees, transfer duty and the bank&apos;s initiation fee.
                   </p>
                 </div>
 

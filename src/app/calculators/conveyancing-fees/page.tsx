@@ -37,7 +37,7 @@ export default function ConveyancingFeesCalculatorPage() {
         name: "How are conveyancing fees calculated in South Africa?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Conveyancing fees are based on sliding tariff guidelines recommended annually by the Legal Practice Council (LPC) and the Law Society of South Africa (LSSA), determined by the purchase price and bond facility amount, plus 15% VAT and statutory Deeds Office registration levies.",
+          text: "Most conveyancers follow the fee guideline the Law Society of South Africa (LSSA) publishes each year, a sliding scale on the purchase price (for the transfer) and the bond amount (for the bond). The fees are negotiable, and 15% VAT is added. The Deeds Office also charges a registration fee set by regulation.",
         },
       },
       {

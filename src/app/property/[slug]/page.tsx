@@ -35,6 +35,7 @@ import {
   ShieldCheckIcon,
   SofaIcon,
   WhatsAppIcon,
+  HomeIcon,
 } from "@/components/icons";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import { getListingContact } from "@/lib/listing-contact";
@@ -552,11 +553,15 @@ export default async function PropertyPage({
                   every listing in the catalogue. Now resolved per listing. */}
               <div className="mt-4 flex items-center gap-3 rounded-control border border-white/80 bg-white/70 p-3.5 shadow-sm dark:bg-surface-ink/60 dark:border-white/10">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-teal-deep)] text-sm font-bold text-white dark:bg-emerald-600/30 dark:border dark:border-emerald-500/40 dark:text-emerald-300 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]">
-                  {card.name
-                    .split(" ")
-                    .map((part) => part[0])
-                    .slice(0, 2)
-                    .join("")}
+                  {lister?.kind === "private" || lister?.kind === "unknown" ? (
+                    <HomeIcon className="h-5 w-5" />
+                  ) : (
+                    card.name
+                      .split(" ")
+                      .map((part) => part[0])
+                      .slice(0, 2)
+                      .join("")
+                  )}
                 </div>
                 <div className="min-w-0">
                   <p className="font-bold text-slate-900 dark:text-white">
