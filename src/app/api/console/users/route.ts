@@ -5,16 +5,42 @@ import { consoleRoute, recordConsoleEvent } from "@/lib/server/console-auth";
 import { ASSIGNABLE_ROLES, getUsers, type AssignableRole } from "@/lib/server/console-data";
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
 import { resetOutcomeText, sendPasswordReset } from "@/lib/server/password-reset";
+import { PlanInputError, setAgentPlan } from "@/lib/server/agent-plans";
+import { UserActionError, confirmEmail, inviteStaff, setDisplayName, userDetail } from "@/lib/server/console-users";
 
 export const dynamic = "force-dynamic";
 
-export const GET = consoleRoute(async () => NextResponse.json({ users: await getUsers() }));
+/** Every account, or with ?uid= one account's activity, plan and practitioner status (console part 4b). */
+export const GET = consoleRoute(async (request) => {
+  const uid = new URL(request.url).searchParams.get("uid");
+  if (!uid) return NextResponse.json({ users: await getUsers() });
+  try {
+    return NextResponse.json(await userDetail(uid), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (error instanceof UserActionError) return NextResponse.json({ error: error.message }, { status: error.status });
+    throw error;
+  }
+});
+
+/** Invites a staff member (admin, moderator or developer): creates the account and e-mails a password link. */
+export const POST = consoleRoute(async (request, caller) => {
+  const body = (await request.json().catch(() => null)) as { email?: unknown; name?: unknown; role?: unknown } | null;
+  try {
+    return NextResponse.json({ ok: true, note: await inviteStaff(body ?? {}, caller) });
+  } catch (error) {
+    if (error instanceof UserActionError) return NextResponse.json({ error: error.message }, { status: error.status });
+    throw error;
+  }
+});
 
 type Action =
   | { action: "setRole"; uid: string; role: AssignableRole }
   | { action: "revokeSessions"; uid: string }
   | { action: "setDisabled"; uid: string; disabled: boolean }
   | { action: "sendPasswordReset"; uid: string }
+  | { action: "setDisplayName"; uid: string; name: string }
+  | { action: "confirmEmail"; uid: string }
+  | { action: "setPlan"; uid: string; planId: string | null; liveListings?: number | null }
   | { action: "removeTwoStep"; uid: string };
 
 export const PATCH = consoleRoute(async (request, caller) => {
@@ -23,11 +49,26 @@ export const PATCH = consoleRoute(async (request, caller) => {
     return NextResponse.json({ error: "uid is required." }, { status: 400 });
   }
   // Locking yourself out of the console is never what was meant.
-  if (body.uid === caller.uid && body.action !== "revokeSessions" && body.action !== "sendPasswordReset") {
+  if (body.uid === caller.uid && !["revokeSessions", "sendPasswordReset", "setDisplayName"].includes(body.action)) {
     return NextResponse.json(
       { error: "You cannot change your own role or disable your own account here." },
       { status: 400 },
     );
+  }
+
+  // Console part 4b: name, e-mail confirmation and an agent's plan.
+  try {
+    if (body.action === "setDisplayName") return NextResponse.json({ ok: true, note: await setDisplayName(body.uid, body.name, caller) });
+    if (body.action === "confirmEmail") return NextResponse.json({ ok: true, note: await confirmEmail(body.uid, caller) });
+    if (body.action === "setPlan") {
+      const plan = await setAgentPlan(body.uid, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, caller);
+      await recordConsoleEvent(caller, "users.setPlan", `Set an agent's plan to ${plan.kind === "plan" ? plan.name : "none"}`, { uid: body.uid, planId: body.planId });
+      return NextResponse.json({ ok: true, note: plan.kind === "plan" ? `Plan: ${plan.name}.` : "Plan saved." });
+    }
+  } catch (error) {
+    if (error instanceof UserActionError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof PlanInputError) return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
   }
 
   const target = await adminAuth().getUser(body.uid);

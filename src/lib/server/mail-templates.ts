@@ -507,3 +507,26 @@ export function supportReplyEmail(input: { name: string | null; reply: string; r
     ),
   };
 }
+
+const STAFF_ROLE: Record<string, string> = {
+  admin: "an admin (listings, agents and support in the admin area)",
+  moderator: "a moderator (reviewing new listings)",
+  developer: "a developer (the developer console)",
+};
+
+/** Console part 4b: a staff invitation with a link to choose a password. */
+export function staffInviteEmail(input: { name: string; role: string; invitedBy: string; link: string }) {
+  const hello = `Hi ${line(input.name, 80)},`;
+  const as = STAFF_ROLE[input.role] ?? input.role;
+  return {
+    subject: "You're invited to the Dynasty Estates team",
+    text: [hello, "", `${line(input.invitedBy, 120)} added you to Dynasty Estates as ${as}.`, "Choose a password to sign in:", input.link, "", "The link works once and expires after an hour. If it has expired, use \"Forgot password?\" on the sign-in page."].join("\n"),
+    html: layout(
+      "You're invited to the Dynasty Estates team",
+      paragraph(hello) +
+        paragraph(`${line(input.invitedBy, 120)} added you to Dynasty Estates as ${as}.`) +
+        paragraph("The link works once and expires after an hour. If it has expired, use \"Forgot password?\" on the sign-in page."),
+      { label: "Choose your password", href: input.link },
+    ),
+  };
+}

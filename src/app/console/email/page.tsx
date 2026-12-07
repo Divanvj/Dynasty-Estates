@@ -21,6 +21,7 @@ const KIND: Record<string, string> = {
   password_reset: "Password reset",
   enquiry_nudge: "Enquiry reminder",
   support_reply: "Support reply",
+  staff_invite: "Staff invitation",
   test: "Test",
 };
 

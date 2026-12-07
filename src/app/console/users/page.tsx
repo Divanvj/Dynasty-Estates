@@ -6,6 +6,7 @@ import { ConsoleRequestError, consoleJson, dateTime, timeAgo, useConsole, useCon
 import type { ConsoleUser } from "../_lib/types";
 import { CircleCheckIcon, ShieldCheckIcon, UsersGearIcon } from "../_components/console-icons";
 import { Button, Empty, ErrorNotice, PageHeader, Panel, Pill, RefreshButton, Segmented, SkeletonRows, StatTile, StateBadge, cx } from "../_components/ui";
+import { InviteStaff, UserDrawer } from "./user-drawer";
 
 /*
   Users (console design, part 2): accounts grouped as Buyers, Private listers,
@@ -66,6 +67,8 @@ export default function UsersPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ConsoleRequestError | null>(null);
+  const [openUid, setOpenUid] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
 
   const all = useMemo(() => data?.users ?? [], [data]);
   const counts = useMemo(() => {
@@ -124,8 +127,17 @@ export default function UsersPage() {
       <PageHeader
         title="Users"
         description="Every account, grouped by what it is for. Role changes set the claim the security rules enforce and sign the account out so the change applies at once. Every change is recorded in the event log."
-        actions={<RefreshButton onClick={refresh} loading={loading} loadedAt={loadedAt} />}
+        actions={
+          <>
+            <Button variant="primary" onClick={() => setInviting((v) => !v)} aria-expanded={inviting}>
+              Invite staff
+            </Button>
+            <RefreshButton onClick={refresh} loading={loading} loadedAt={loadedAt} />
+          </>
+        }
       />
+
+      {inviting ? <InviteStaff onDone={() => void refresh()} /> : null}
 
       {error ? <ErrorNotice error={error} onRetry={refresh} /> : null}
 
@@ -244,7 +256,14 @@ export default function UsersPage() {
                   <tr key={u.uid} className={cx("border-b border-white/[0.04] align-top last:border-0", u.disabled && "opacity-60")}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-[var(--ink)]">
-                        {u.email ?? u.phone ?? "no e-mail"} {self ? <Pill tone="brand">you</Pill> : null}
+                        <button
+                          type="button"
+                          onClick={() => setOpenUid(u.uid)}
+                          className="cursor-pointer break-all text-left hover:text-[var(--brand)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
+                        >
+                          {u.email ?? u.phone ?? "no e-mail"}
+                        </button>{" "}
+                        {self ? <Pill tone="brand">you</Pill> : null}
                       </p>
                       <p className="mt-0.5 text-[var(--ink-subtle)]">
                         {u.displayName ?? "no name"} · joined <span title={dateTime(u.createdAt)}>{timeAgo(u.createdAt)}</span>
@@ -362,6 +381,7 @@ export default function UsersPage() {
           </table>
         </div>
       )}
+      {openUid ? <UserDrawer uid={openUid} onClose={() => setOpenUid(null)} onChanged={() => void refresh()} /> : null}
     </>
   );
 }

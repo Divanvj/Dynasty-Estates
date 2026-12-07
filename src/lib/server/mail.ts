@@ -23,7 +23,7 @@ import type { FeatureFlag } from "@/lib/platform-config";
  * by the developer console through the Admin SDK (no client rule allows it).
  */
 
-export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "password_reset" | "ffc_reminder" | "enquiry_nudge" | "support_reply" | "test";
+export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "password_reset" | "ffc_reminder" | "enquiry_nudge" | "support_reply" | "staff_invite" | "test";
 
 /** Which /console/flags switch governs each kind of e-mail. Test e-mails always go. */
 export const MAIL_SWITCH: Record<MailKind, FeatureFlag | null> = {
@@ -43,6 +43,8 @@ export const MAIL_SWITCH: Record<MailKind, FeatureFlag | null> = {
   // Both sent only when a developer asks for it in /console/enquiries.
   enquiry_nudge: null,
   support_reply: null,
+  // Sent only when a developer invites someone in /console/users.
+  staff_invite: null,
   test: null,
 };
 
