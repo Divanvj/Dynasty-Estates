@@ -7,7 +7,9 @@ import {
   statusForDecision,
   type ModerationDecision,
 } from "@/lib/moderation-decisions";
+import { approvalRefusal } from "@/lib/agent-plans";
 import { AdminAuthError, requireModeratorCaller } from "@/lib/server/admin-auth";
+import { liveCountFor, planScopeFor } from "@/lib/server/agent-plans";
 import { AdminUnavailableError, adminDb } from "@/lib/server/firebase-admin";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +56,18 @@ export async function POST(request: Request) {
     const db = adminDb();
     const listingRef = db.doc(`properties/${listingId}`);
     const targetStatus = statusForDecision(decision);
+
+    // Tracker 2.15: going live must fit the owner's plan (Discovery: 3 live
+    // listings). Checked before the transaction: counting reads every listing
+    // of the owner (or their agency), more than a transaction should hold.
+    if (targetStatus === "Published") {
+      const ownerId = (await listingRef.get()).get("ownerId");
+      if (typeof ownerId === "string" && ownerId) {
+        const plan = await planScopeFor(ownerId);
+        const refusal = approvalRefusal(plan, await liveCountFor(ownerId, plan, listingId));
+        if (refusal) throw new DecisionError(refusal, 409);
+      }
+    }
 
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(listingRef);

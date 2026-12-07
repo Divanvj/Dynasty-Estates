@@ -94,8 +94,13 @@ service cloud.firestore {
       // admins as well as private sellers. Online payment is not built yet, so
       // until it is only developer accounts may start one; the payment step
       // adds its own condition here. Listings that already exist are untouched.
+      // A verified practitioner is on a plan, at least the free Discovery plan
+      // (owner, 7 Dec 2026, tracker 2.15), so may start listings; how many go
+      // live is checked when a moderator approves one (/api/admin/moderation).
       function mayStartListing() {
-        return request.auth.token.get('developer', false) == true;
+        return request.auth.token.get('developer', false) == true
+          || (request.auth.token.get('role', '') == 'agent'
+              && get(/databases/$(database)/documents/practitioners/$(request.auth.uid)).data.get('status', '') == 'verified');
       }
       // A listing never carries its owner's e-mail address (audit item 1.5):
       // once published, anyone can read it. Buyers reach the owner through
@@ -370,6 +375,13 @@ service cloud.firestore {
     // verified / rejected, verifiedAt, verifiedBy, decisionNote, and the agent
     // role claim. No client may write those, delete an application, or read
     // anyone else's.
+    // An agent's plan (tracker 2.15): written only by the server (admins set it
+    // in /admin/agents once the invoice is paid); the agent and admins may read it.
+    match /agent_plans/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
     match /practitioners/{uid} {
       function ownerFields() {
         return ['fullName', 'email', 'phone', 'ffcNumber', 'ffcExpiry', 'agencyName', 'status', 'submittedAt'];

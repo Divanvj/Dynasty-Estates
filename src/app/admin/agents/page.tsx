@@ -27,6 +27,8 @@ import {
   type Practitioner,
 } from "@/lib/practitioners";
 
+import { PlanControl, usePlans } from "./plan-control";
+
 // Pattern 10A — Inbox (docs/dashboards/PLAN.md, Phase F). Practitioner
 // applications, checked by hand against the PPRA register (link out) and
 // decided in the row. Verify grants the agent role; both decisions go through
@@ -66,6 +68,7 @@ function AgentsQueue() {
   const [done, setDone] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const noteId = useId();
+  const plans = usePlans(loading ? null : user);
 
   useEffect(() => {
     if (loading || !user) return;
@@ -216,6 +219,21 @@ function AgentsQueue() {
 
                   {row.status === "rejected" && row.decisionNote ? (
                     <p className="mt-2 text-slate-700 dark:text-slate-300">Your note: &ldquo;{row.decisionNote}&rdquo;</p>
+                  ) : null}
+
+                  {row.status === "verified" && user && plans.data ? (
+                    isSelf ? null : (
+                      <PlanControl
+                        key={`${row.uid}-${JSON.stringify(plans.data.rows.find((r) => r.uid === row.uid)?.plan ?? null)}`}
+                        user={user}
+                        uid={row.uid}
+                        row={plans.data.rows.find((r) => r.uid === row.uid)}
+                        plans={plans.data.plans}
+                        onSaved={() => void plans.reload()}
+                      />
+                    )
+                  ) : row.status === "verified" && plans.error ? (
+                    <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">The plan couldn&rsquo;t be loaded.</p>
                   ) : null}
 
                   {actionError?.id === row.uid ? <p role="alert" className={`mt-3 ${errorBoxClass}`}>{actionError.message}</p> : null}
