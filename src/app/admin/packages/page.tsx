@@ -4,7 +4,11 @@ import Link from "next/link";
 
 import { linkClass, PageHeading, panelClass } from "@/components/dashboard-ui";
 import { formatNumber } from "@/lib/formatters";
-import { agentPlans, listingExtensions, listingPackages } from "@/lib/pricing";
+import { VAT_REGISTERED, agentPlans, listingExtensions, listingPackages } from "@/lib/pricing";
+
+// "(incl. VAT)" / "excl. VAT" only once Dynasty is VAT-registered (owner, 7 Dec 2026: not yet).
+const INCL = VAT_REGISTERED ? " (incl. VAT)" : "";
+const EXCL = VAT_REGISTERED ? ", excl. VAT" : "";
 
 // The published price list, moved unchanged from the old "Commercial Packages"
 // tab. Read from src/lib/pricing.ts, the same list /pricing shows. Requests
@@ -21,8 +25,8 @@ export default function AdminPackagesPage() {
       />
       <div className="grid gap-4 lg:grid-cols-3">
         {([
-          ["Private sale (incl. VAT)", listingPackages.filter((pkg) => pkg.audience === "sale"), listingExtensions.find((ext) => ext.audience === "sale")],
-          ["Private rental (incl. VAT)", listingPackages.filter((pkg) => pkg.audience === "rent"), listingExtensions.find((ext) => ext.audience === "rent")],
+          [`Private sale${INCL}`, listingPackages.filter((pkg) => pkg.audience === "sale"), listingExtensions.find((ext) => ext.audience === "sale")],
+          [`Private rental${INCL}`, listingPackages.filter((pkg) => pkg.audience === "rent"), listingExtensions.find((ext) => ext.audience === "rent")],
         ] as const).map(([title, pkgs, ext]) => (
           <div key={title} className={panelClass}>
             <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{title}</h2>
@@ -43,13 +47,13 @@ export default function AdminPackagesPage() {
           </div>
         ))}
         <div className={panelClass}>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Agent plans (per month, excl. VAT)</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Agent plans (per month{EXCL})</h2>
           <ul className="mt-3 divide-y divide-[var(--dash-line)] text-sm text-slate-700 dark:text-slate-300">
             {agentPlans.map((plan) => (
               <li key={plan.id} className="flex justify-between gap-3 py-2.5">
                 <span>{plan.name} · {plan.liveListings ?? "150+"} listings</span>
                 <span className="font-semibold tabular-nums">
-                  {plan.monthlyZAR === null ? "Quoted" : `R ${formatNumber(plan.monthlyZAR)}`}
+                  {plan.monthlyZAR === null ? "Quoted" : plan.monthlyZAR === 0 ? "Free" : `R ${formatNumber(plan.monthlyZAR)}`}
                 </span>
               </li>
             ))}

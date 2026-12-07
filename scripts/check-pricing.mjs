@@ -62,8 +62,17 @@ for (let i = 1; i < priced.length; i++) {
   const b = priced[i];
   if (b.liveListings <= a.liveListings) problems.push(`${b.name} should allow more listings than ${a.name}`);
   if (b.monthlyZAR <= a.monthlyZAR) problems.push(`${b.name} should cost more than ${a.name}`);
-  if (b.monthlyZAR / b.liveListings >= a.monthlyZAR / a.liveListings) {
+  // Starter is an entry price (owner, 7 Dec 2026): the per-listing rule starts from the plan after it.
+  if (a.id !== "starter" && b.monthlyZAR / b.liveListings >= a.monthlyZAR / a.liveListings) {
     problems.push(`${b.name} is not cheaper per listing than ${a.name}`);
+  }
+}
+// A free plan must give fewer listings than every paid plan, or that paid plan is pointless.
+const free = agentPlans.filter((p) => p.monthlyZAR === 0);
+if (free.length > 1) problems.push("agents: more than one free plan");
+for (const f of free) {
+  for (const paid of priced) {
+    if (paid.liveListings <= f.liveListings) problems.push(`${paid.name} (paid) should allow more listings than ${f.name} (free)`);
   }
 }
 if (agentPlans.filter((p) => p.popular).length > 1) problems.push(`agents: more than one "popular" plan`);

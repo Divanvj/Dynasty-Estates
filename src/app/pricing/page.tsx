@@ -5,6 +5,8 @@ import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import PackageRequestButton from "@/components/package-request-button";
 import { formatZAR } from "@/lib/formatters";
 import {
+  VAT_EXCL_LABEL,
+  VAT_INCL_LABEL,
   VAT_REGISTERED,
   agentPlans,
   extensionFor,
@@ -33,7 +35,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "agents", label: "Agents and agencies" },
 ];
 
-const VAT_INCL = VAT_REGISTERED ? " incl. VAT" : "";
+const VAT_INCL = VAT_INCL_LABEL;
 
 function tabFrom(value: string | string[] | undefined): Tab {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -180,7 +182,7 @@ function AgentPlans() {
       </h2>
       <p className="max-w-2xl text-base text-slate-700 dark:text-slate-300">
         A plan sets how many listings you can have live at once. Drafts, paused, sold and let listings
-        don&rsquo;t count. Prices are per month and exclude VAT.
+        don&rsquo;t count. Prices are per month{VAT_REGISTERED ? " and exclude VAT" : ""}.
       </p>
 
       <ul className="mt-6 grid gap-3">
@@ -191,7 +193,7 @@ function AgentPlans() {
             ? "a quote"
             : isFree
               ? "R 0"
-              : `${formatZAR(plan.monthlyZAR!)} a month excl. VAT`;
+              : `${formatZAR(plan.monthlyZAR!)} a month${VAT_EXCL_LABEL}`;
           return (
             <li
               key={plan.id}
@@ -244,7 +246,7 @@ function AgentPlans() {
 
               <PackageRequestButton
                 primary={plan.popular}
-                label={isCustom ? "Ask for a quote" : isFree ? "Request Starter" : "Request this plan"}
+                label={isCustom ? "Ask for a quote" : isFree ? `Start with ${plan.name}` : "Request this plan"}
                 summary={`Agent plan ${plan.name} · ${plan.liveListings ?? "150+"} live listings · ${priceLabel}`}
                 priceLabel={priceLabel}
               />
@@ -277,8 +279,8 @@ function PaymentToday({ tab }: { tab: Tab }) {
     tab === "agents"
       ? [
           "Request a plan. It reaches our team straight away.",
-          "We check your PPRA registration and e-mail an invoice for the first month.",
-          "Once it's paid, you can publish up to your plan's number of live listings.",
+          "We check your PPRA registration and e-mail an invoice for the first month. Discovery is free, so there's no invoice.",
+          "Once it's paid (or straight away on Discovery), you can publish up to your plan's number of live listings.",
         ]
       : [
           "Request a package. It reaches our team straight away.",
