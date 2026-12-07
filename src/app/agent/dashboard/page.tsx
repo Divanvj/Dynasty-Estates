@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useAgencyInvites } from "@/components/agency-membership";
+import { AgentPlanNotice } from "@/components/agent-plan-notice";
 import { useAuth } from "@/components/auth-provider";
 import { DailyBars } from "@/components/charts/daily-bars";
 import { Funnel } from "@/components/charts/funnel";
@@ -211,6 +212,8 @@ export default function AgentDashboard() {
           Part of your dashboard couldn&rsquo;t be loaded. Check your connection and refresh the page.
         </p>
       ) : null}
+
+      <AgentPlanNotice user={user} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <StatementCard

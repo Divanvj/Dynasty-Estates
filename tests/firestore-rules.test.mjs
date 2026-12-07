@@ -223,7 +223,15 @@ await check("agent adds an address to a listing", false, () => updateDoc(doc(age
 await check("seller's edit removes the old address", true, () => updateDoc(doc(seller, "properties/oldWithEmail"), { ownerEmail: deleteField(), title: "Old listing" }));
 await check("buyer starts a listing without a paid package", false, () => setDoc(doc(buyer, "properties/paywall1"), { ownerId: "buyer1", status: "Submitted", agentId: "buyer1" }));
 await check("seller starts a listing without a paid package", false, () => setDoc(doc(seller, "properties/paywall2"), { ownerId: "seller1", status: "Submitted", agentId: "seller1" }));
-await check("agent starts a listing without a paid package", false, () => setDoc(doc(agent, "properties/paywall3"), { ownerId: "agentA", status: "Submitted" }));
+// Tracker 2.15: a verified practitioner is on at least the free Discovery plan, so may start one (agentA is verified).
+await check("verified agent starts a listing (Discovery plan)", true, () => setDoc(doc(agent, "properties/paywall3"), { ownerId: "agentA", status: "Submitted" }));
+await check("verified agent files their listing straight to Published", false, () => setDoc(doc(agent, "properties/paywall3b"), { ownerId: "agentA", status: "Published" }));
+await check("agent whose registration is still pending starts a listing", false, () => setDoc(doc(agentB, "properties/paywall3c"), { ownerId: "agentB", status: "Submitted" }));
+await check("seller (not an agent) starts a listing", false, () => setDoc(doc(seller, "properties/paywall3d"), { ownerId: "seller1", status: "Submitted" }));
+await check("agent reads their own plan", true, () => getDoc(doc(agent, "agent_plans/agentA")));
+await check("agent reads another agent's plan", false, () => getDoc(doc(agent, "agent_plans/agentB")));
+await check("agent sets their own plan", false, () => setDoc(doc(agent, "agent_plans/agentA"), { planId: "branch", status: "active" }));
+await check("admin reads an agent's plan", true, () => getDoc(doc(admin, "agent_plans/agentA")));
 await check("admin starts a listing without a paid package", false, () => setDoc(doc(admin, "properties/paywall4"), { ownerId: "admin1", status: "Submitted" }));
 await check("signed-out visitor creates a listing", false, () => setDoc(doc(stranger, "properties/new4"), { ownerId: "x", status: "Submitted" }));
 await check("seller publishes their own draft", false, () => updateDoc(doc(seller, "properties/draft1"), { status: "Published" }));

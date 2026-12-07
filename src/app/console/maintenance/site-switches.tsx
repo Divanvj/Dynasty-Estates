@@ -28,7 +28,9 @@ function Switch({ checked, onChange, label, disabled }: { checked: boolean; onCh
     >
       <span
         className={cx(
-          "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200",
+          // left-0: without it the knob starts where the button centres its
+          // content, and the slide pushes it past the pill's edge.
+          "absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200",
           checked ? "translate-x-[22px]" : "translate-x-0.5",
         )}
       />
