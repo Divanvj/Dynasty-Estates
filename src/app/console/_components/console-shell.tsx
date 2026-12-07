@@ -30,6 +30,7 @@ import {
   DatabaseIcon,
   ExternalIcon,
   GitIcon,
+  HouseIcon,
   KeyIcon,
   LifebuoyIcon,
   LockSmallIcon,
@@ -78,6 +79,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
   {
     group: "Operations",
     items: [
+      { href: "/console/listings", label: "Listings", icon: HouseIcon },
       { href: "/console/issues", label: "Resolution Center", icon: LifebuoyIcon },
       { href: "/console/maintenance", label: "Maintenance", icon: SlidersIcon },
       { href: "/console/email", label: "E-mail", icon: MailIcon },

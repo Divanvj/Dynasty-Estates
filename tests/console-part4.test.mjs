@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { agentPlans } from "../src/lib/pricing.ts";
 import { checkInvite, cleanDisplayName } from "../src/lib/console-users.ts";
+import { ACTION_STATUS, NOTE_REQUIRED, allowedActions, titleConfirmed } from "../src/lib/console-listings.ts";
 import { STRIP_FIELDS, confirmationMatches, deletionRefusal, withdrawnStatus } from "../src/lib/account-deletion.ts";
 import { NUDGE_GAP_MS, cleanText, maskIdNumber, nudgeAllowed, requestedPlanId, stagePatch } from "../src/lib/console-enquiries.ts";
 
@@ -71,5 +72,21 @@ assert.equal(confirmationMatches(undefined, { email: "x@y.z", uid: "a" }), false
 assert.ok(STRIP_FIELDS.inquiries.includes("contactPhone") && STRIP_FIELDS.inquiries.includes("notes"));
 assert.ok(STRIP_FIELDS.applications.includes("idNumber"));
 assert.ok(STRIP_FIELDS.support_requests.includes("message"));
+
+
+// --- 4c: Listings -----------------------------------------------------------------------------------
+assert.deepEqual(allowedActions("Submitted"), ["approve", "needsChanges", "reject"], "going live is a review decision");
+assert.deepEqual(allowedActions("Published"), ["pause", "archive"]);
+assert.deepEqual(allowedActions("Under offer"), ["pause", "archive"]);
+for (const s of ["Paused", "Needs changes", "Draft"]) assert.deepEqual(allowedActions(s), ["archive"], s);
+assert.deepEqual(allowedActions("Archived"), ["restoreDraft"]);
+for (const s of ["Sold", "Rented", "", "Weird"]) assert.deepEqual(allowedActions(s), [], `${s} is left alone`);
+for (const s of ["Paused", "Archived", "Draft", "Needs changes"]) assert.ok(!allowedActions(s).includes("approve"), `${s} cannot jump straight to live`);
+assert.deepEqual(ACTION_STATUS, { pause: "Paused", archive: "Archived", restoreDraft: "Draft" });
+assert.ok(NOTE_REQUIRED.has("reject") && NOTE_REQUIRED.has("needsChanges") && NOTE_REQUIRED.has("pause") && !NOTE_REQUIRED.has("approve"));
+assert.equal(titleConfirmed("  modern   HOUSE example ", "Modern House Example"), true);
+assert.equal(titleConfirmed("Modern House", "Modern House Example"), false);
+assert.equal(titleConfirmed("", ""), false);
+assert.equal(titleConfirmed(null, "X"), false);
 
 console.log("console part 4: all assertions passed");
