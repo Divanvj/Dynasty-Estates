@@ -2,7 +2,22 @@
 // fails the build, so nothing here (keys, Admin SDK) can reach the browser.
 import "server-only";
 
+import { TWO_STEP_REQUIRED_MESSAGE, twoStepSatisfied } from "@/lib/two-step";
+
 import { AdminUnavailableError, adminAuth } from "./firebase-admin";
+import { readTwoStepSwitch } from "./two-step";
+
+/**
+ * While "require two-step sign-in" is on (/console/security), admin and
+ * moderator API calls need a session that signed in with an authenticator
+ * code. They set it up at /auth/two-step.
+ */
+async function requireTwoStepIfOn(decoded: { firebase?: { sign_in_second_factor?: unknown } }) {
+  const { requireTwoStep } = await readTwoStepSwitch();
+  if (!twoStepSatisfied(decoded, requireTwoStep)) {
+    throw new AdminAuthError(`${TWO_STEP_REQUIRED_MESSAGE} Set it up at /auth/two-step.`, 403);
+  }
+}
 
 /**
  * Who may call an /api/admin route: an account whose `role` claim is "admin",
@@ -33,6 +48,7 @@ export async function requireAdminCaller(request: Request): Promise<AdminCaller>
     throw new AdminAuthError("Your session has expired. Sign in again.", 401);
   }
   if (decoded.role !== "admin") throw new AdminAuthError("Only an admin can do this.", 403);
+  await requireTwoStepIfOn(decoded);
   return { uid: decoded.uid, email: decoded.email ?? null };
 }
 
@@ -57,5 +73,6 @@ export async function requireModeratorCaller(request: Request): Promise<Moderato
   if (decoded.role !== "admin" && decoded.role !== "moderator") {
     throw new AdminAuthError("Only an admin or moderator can do this.", 403);
   }
+  await requireTwoStepIfOn(decoded);
   return { uid: decoded.uid, email: decoded.email ?? null, role: decoded.role };
 }

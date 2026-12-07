@@ -27,3 +27,12 @@ export type GoLiveCheck = Check;
 export type HealthSummary = Awaited<ReturnType<typeof import("@/lib/server/console-health").getHealthSummary>>;
 export type Dashboard = Awaited<ReturnType<typeof import("@/lib/server/console-dashboard").getDashboard>>;
 export type Forms = Awaited<ReturnType<typeof import("@/lib/server/console-forms").getForms>>;
+export type IssuesResponse = Awaited<ReturnType<typeof import("@/lib/server/console-issues").listIssues>>;
+export type IssueRow = IssuesResponse["issues"][number];
+export type IssueSummary = Awaited<ReturnType<typeof import("@/lib/server/console-issues").issueSummary>>;
+export type MaintenanceData = Awaited<ReturnType<typeof import("@/lib/server/console-maintenance").getMaintenance>>;
+export type SecurityData = {
+  setting: import("@/lib/server/two-step").TwoStepSwitch;
+  coverage: import("@/lib/server/two-step").CoverageRow[];
+  you: { secondFactor: boolean };
+};

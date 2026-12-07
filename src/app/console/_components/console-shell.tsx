@@ -7,8 +7,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
+import { TwoStepSetup } from "@/components/two-step-setup";
 import { TEST_ROLE_OPTIONS, useTestRoleSwitch } from "@/components/test-role-switcher";
 import { summarise, type HealthItem } from "@/lib/health-strip";
+
+import type { IssueSummary } from "../_lib/types";
 
 import {
   ConsoleProvider,
@@ -22,12 +25,13 @@ import {
 } from "../_lib/console-client";
 import {
   BellIcon,
-  BugIcon,
   CloseIcon,
   DashboardIcon,
   DatabaseIcon,
   ExternalIcon,
   GitIcon,
+  KeyIcon,
+  LifebuoyIcon,
   LockSmallIcon,
   LogIcon,
   LogoutIcon,
@@ -38,9 +42,8 @@ import {
   RocketIcon,
   ScanIcon,
   ShieldCheckIcon,
-  ToggleIcon,
+  SlidersIcon,
   UsersGearIcon,
-  WrenchIcon,
 } from "./console-icons";
 import { cx, ErrorNotice, Skeleton } from "./ui";
 
@@ -69,15 +72,14 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     group: "Health",
     items: [
       { href: "/console/performance", label: "Speed", icon: PulseIcon },
-      { href: "/console/errors", label: "Errors", icon: BugIcon },
       { href: "/console/events", label: "Event log", icon: LogIcon },
     ],
   },
   {
     group: "Operations",
     items: [
-      { href: "/console/flags", label: "Site switches", icon: ToggleIcon },
-      { href: "/console/tools", label: "Tools", icon: WrenchIcon },
+      { href: "/console/issues", label: "Resolution Center", icon: LifebuoyIcon },
+      { href: "/console/maintenance", label: "Maintenance", icon: SlidersIcon },
       { href: "/console/email", label: "E-mail", icon: MailIcon },
     ],
   },
@@ -89,6 +91,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: "/console/integrity", label: "Data integrity", icon: ScanIcon },
     ],
   },
+  { group: "Account", items: [{ href: "/console/security", label: "Two-step sign-in", icon: KeyIcon }] },
 ];
 
 function isActive(pathname: string | null, href: string) {
@@ -257,21 +260,25 @@ function Sidebar({ caller, onNavigate, onRoleSwitched }: { caller: ConsoleCaller
   );
 }
 
-/** Health problems for the bell: the same items as the dashboard's health strip. */
+/** The bell: the health strip's problems plus open issues assigned to you. */
 function Bell() {
   const { data } = useConsoleData<{ items: HealthItem[] }>("/api/console/health-summary");
+  const { data: issues } = useConsoleData<IssueSummary>("/api/console/issues?summary=1");
   const problems = data ? summarise(data.items).problems : [];
+  const mine = issues?.mine ?? [];
+  const count = problems.length + mine.length;
+  const lines = [...problems.map((p) => `${p.label}: ${p.detail}`), ...mine.map((i) => `Assigned to you: ${i.title}`)];
   return (
     <Link
-      href="/console"
+      href={mine.length && !problems.length ? "/console/issues" : "/console"}
       className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-[var(--ink-muted)] hover:border-white/25 hover:text-[var(--ink)]"
-      aria-label={problems.length ? `${problems.length} thing${problems.length === 1 ? "" : "s"} need${problems.length === 1 ? "s" : ""} attention` : "Nothing needs attention"}
-      title={problems.map((p) => `${p.label}: ${p.detail}`).join("\n") || "Nothing needs attention"}
+      aria-label={count ? `${count} thing${count === 1 ? "" : "s"} need${count === 1 ? "s" : ""} attention` : "Nothing needs attention"}
+      title={lines.join("\n") || "Nothing needs attention"}
     >
       <BellIcon className="h-[18px] w-[18px]" />
-      {problems.length ? (
+      {count ? (
         <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--aurora-rose)] px-1 text-[10px] font-bold text-white">
-          {problems.length}
+          {count}
         </span>
       ) : null}
     </Link>
@@ -306,10 +313,10 @@ function TopBar({ build }: { build: BuildInfo }) {
   );
 }
 
-function Gate({ children }: { children: React.ReactNode }) {
+function Gate({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-16">
-      <div className="glass glass-stroke aurora-in w-full max-w-md p-8 text-center">
+      <div className={cx("glass glass-stroke aurora-in w-full p-8 text-center", wide ? "max-w-2xl" : "max-w-md")}>
         <div className="mb-6 flex justify-center">
           <BrandMark />
         </div>
@@ -329,7 +336,7 @@ type Access =
   | { state: "ok"; caller: ConsoleCaller; build: BuildInfo };
 
 export default function ConsoleShell({ children, fontClassName = "" }: { children: React.ReactNode; fontClassName?: string }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const [access, setAccess] = useState<Access>({ state: "loading" });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -431,6 +438,34 @@ export default function ConsoleShell({ children, fontClassName = "" }: { childre
           <ErrorNotice error={access.error} onRetry={() => setAttempt((n) => n + 1)} />
         </div>
       </div>
+    );
+  } else if (access.caller.twoStepMissing) {
+    // Two-step is required and this session has none: set it up (or sign in
+    // again with the code). Only /api/console/me answers such a session.
+    const enrolled = multiFactor(user!).enrolledFactors.length > 0;
+    content = (
+      <Gate wide>
+        <LockSmallIcon className="mx-auto h-6 w-6 text-[var(--aurora-warn)]" />
+        <h1 className="mt-3 text-xl font-normal text-[var(--ink)]">Two-step sign-in is required</h1>
+        <p className="mx-auto mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[var(--ink-subtle)]">
+          {enrolled
+            ? "Your account has an authenticator app, but this session was started without its code. Sign out, then sign in again and enter the code."
+            : "The console now asks for a code from an authenticator app as well as your password. Set one up below, then sign out and sign in again with the code."}
+        </p>
+        {enrolled ? null : (
+          <div className="mt-6 text-left">
+            <TwoStepSetup user={user!} variant="console" onChanged={() => setAttempt((n) => n + 1)} />
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => void signOut()} className={cx(gateButton, "aurora-grad-fill cursor-pointer text-white")}>
+            Sign out
+          </button>
+          <Link href="/" className={cx(gateButton, "border border-white/12 bg-white/[0.05] text-[var(--ink)] hover:bg-white/[0.09]")}>
+            Back to the site
+          </Link>
+        </div>
+      </Gate>
     );
   } else {
     content = (

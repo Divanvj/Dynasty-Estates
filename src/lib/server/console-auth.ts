@@ -5,9 +5,11 @@ import "server-only";
 import { NextResponse } from "next/server";
 
 import { consoleRoleFor } from "@/lib/console-access";
+import { TWO_STEP_REQUIRED_MESSAGE, twoStepSatisfied } from "@/lib/two-step";
 
 import { testingAs } from "./claims";
 import { AdminUnavailableError, adminAuth, adminDb } from "./firebase-admin";
+import { readTwoStepSwitch } from "./two-step";
 
 /**
  * Who may call a /api/console route: developer accounts only (design
@@ -25,18 +27,27 @@ export type ConsoleCaller = {
   role: ConsoleRole;
   /** The role a developer account is currently testing as, or null. */
   testingAs: string | null;
+  /** This session signed in with an authenticator code. */
+  secondFactor: boolean;
+  /** Two-step is required and this session lacks it (only routes that allow that see such a caller). */
+  twoStepMissing: boolean;
 };
 
 export class ConsoleAuthError extends Error {
   constructor(
     message: string,
     public status: 401 | 403,
+    public twoStep = false,
   ) {
     super(message);
   }
 }
 
-export async function requireConsoleCaller(request: Request): Promise<ConsoleCaller> {
+/**
+ * `allowWithoutTwoStep`: only /api/console/me, so a developer without two-step
+ * can still reach the set-up screen while the switch is on.
+ */
+export async function requireConsoleCaller(request: Request, { allowWithoutTwoStep = false } = {}): Promise<ConsoleCaller> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new ConsoleAuthError("Sign in to use the console.", 401);
@@ -56,7 +67,11 @@ export async function requireConsoleCaller(request: Request): Promise<ConsoleCal
   if (consoleRoleFor(decoded as { role?: unknown; developer?: unknown }) !== "developer") {
     throw new ConsoleAuthError("The developer console is for developer accounts. Admins and moderators use /admin.", 403);
   }
-  return { uid: decoded.uid, email: decoded.email ?? null, role: "developer", testingAs: testingAs(decoded) };
+  const { requireTwoStep } = await readTwoStepSwitch();
+  const secondFactor = twoStepSatisfied(decoded, true);
+  const twoStepMissing = !twoStepSatisfied(decoded, requireTwoStep);
+  if (twoStepMissing && !allowWithoutTwoStep) throw new ConsoleAuthError(TWO_STEP_REQUIRED_MESSAGE, 403, true);
+  return { uid: decoded.uid, email: decoded.email ?? null, role: "developer", testingAs: testingAs(decoded), secondFactor, twoStepMissing };
 }
 
 /** Records a privileged console action. Every write the console makes calls this. */
@@ -86,14 +101,15 @@ export async function recordConsoleEvent(
  */
 export function consoleRoute(
   handler: (request: Request, caller: ConsoleCaller) => Promise<Response>,
+  options: { allowWithoutTwoStep?: boolean } = {},
 ) {
   return async (request: Request) => {
     try {
-      const caller = await requireConsoleCaller(request);
+      const caller = await requireConsoleCaller(request, options);
       return await handler(request, caller);
     } catch (error) {
       if (error instanceof ConsoleAuthError) {
-        return NextResponse.json({ error: error.message }, { status: error.status });
+        return NextResponse.json({ error: error.message, ...(error.twoStep ? { twoStep: true } : {}) }, { status: error.status });
       }
       if (error instanceof AdminUnavailableError) {
         return NextResponse.json({ error: error.message, notConnected: true }, { status: 503 });

@@ -11,6 +11,7 @@ import { authHref } from "@/lib/return-path";
 import { readNextPath, useNextPath } from "@/lib/use-return-path";
 
 import {
+  completeTwoStepSignIn,
   confirmPhoneSignIn,
   createPhoneRecaptcha,
   getFirebaseAuthErrorMessage,
@@ -18,6 +19,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
   startPhoneSignIn,
+  TwoStepRequiredError,
 } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -38,6 +40,10 @@ export default function LoginPage() {
   const [phone, setPhone] = useState("");
   const [smsCode, setSmsCode] = useState("");
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  // Set when the account has two-step sign-in: the first step passed and the
+  // page now asks for the authenticator app's code.
+  const [twoStep, setTwoStep] = useState<TwoStepRequiredError | null>(null);
+  const [totpCode, setTotpCode] = useState("");
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
 
   // A spent verifier cannot be reused, so drop it between attempts.
@@ -97,6 +103,10 @@ export default function LoginPage() {
       router.push(readNextPath() ?? "/");
       router.refresh();
     } catch (submitError) {
+      if (submitError instanceof TwoStepRequiredError) {
+        setTwoStep(submitError);
+        return;
+      }
       setError(getFirebaseAuthErrorMessage(submitError));
     } finally {
       setLoading(false);
@@ -116,6 +126,29 @@ export default function LoginPage() {
           : "/";
       // Back to the page they came from; otherwise their role's home page.
       router.push(readNextPath() ?? targetPath);
+      router.refresh();
+    } catch (submitError) {
+      if (submitError instanceof TwoStepRequiredError) {
+        setTwoStep(submitError);
+        return;
+      }
+      setError(getFirebaseAuthErrorMessage(submitError));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleTwoStepCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!twoStep) return;
+    setError("");
+    setLoading(true);
+    try {
+      const result = await completeTwoStepSignIn(twoStep, totpCode);
+      // E-mail sign-in returns the role's home page; Google returns the user.
+      const initialPath =
+        result && typeof result === "object" && "initialPath" in result && typeof result.initialPath === "string" ? result.initialPath : "/";
+      router.push(readNextPath() ?? initialPath);
       router.refresh();
     } catch (submitError) {
       setError(getFirebaseAuthErrorMessage(submitError));
@@ -173,6 +206,60 @@ export default function LoginPage() {
               <Link href="/" className="text-sm text-slate-600 hover:text-slate-900 transition-colors dark:text-slate-300 dark:hover:text-emerald-400">Back home</Link>
             </div>
 
+            {twoStep ? (
+              <form onSubmit={handleTwoStepCode} className="space-y-4">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Two-step sign-in</p>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    Open your authenticator app and enter the 6-digit code for Dynasty Estates.
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="totp-code" className="mb-2 block text-xs font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">
+                    Code
+                  </label>
+                  <input
+                    id="totp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9 ]{6,7}"
+                    maxLength={7}
+                    autoFocus
+                    value={totpCode}
+                    onChange={(event) => setTotpCode(event.target.value)}
+                    placeholder="123456"
+                    required
+                    className="w-full rounded-control border border-slate-200 bg-[#f6f8f8] px-4 py-3 text-sm tracking-[0.3em] text-slate-800 placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none dark:border-white/10 dark:bg-surface-ink/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
+                  />
+                </div>
+
+                {error ? (
+                  <p className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>
+                ) : null}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="pill-lg w-full bg-[#0f172a] text-sm font-semibold text-white shadow-lg shadow-slate-900/15 hover:bg-slate-800 transition-all disabled:cursor-not-allowed disabled:opacity-70 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)]"
+                >
+                  {loading ? "Checking..." : "Sign in"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTwoStep(null);
+                    setTotpCode("");
+                    setError("");
+                  }}
+                  className="w-full text-center text-xs text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-emerald-400"
+                >
+                  Start again
+                </button>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Lost your phone? Ask a Dynasty Estates developer to remove two-step from your account.</p>
+              </form>
+            ) : (
+            <>
             <div className="space-y-3">
               <button
                 type="button"
@@ -362,6 +449,8 @@ export default function LoginPage() {
                 {loading ? "Signing in..." : "Sign in"}
               </button>
             </form>
+            )}
+            </>
             )}
 
             <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-300">

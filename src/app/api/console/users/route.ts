@@ -14,7 +14,8 @@ type Action =
   | { action: "setRole"; uid: string; role: AssignableRole }
   | { action: "revokeSessions"; uid: string }
   | { action: "setDisabled"; uid: string; disabled: boolean }
-  | { action: "sendPasswordReset"; uid: string };
+  | { action: "sendPasswordReset"; uid: string }
+  | { action: "removeTwoStep"; uid: string };
 
 export const PATCH = consoleRoute(async (request, caller) => {
   const body = (await request.json()) as Action;
@@ -93,6 +94,18 @@ export const PATCH = consoleRoute(async (request, caller) => {
     }
     // Nothing was sent, so nothing to record; the reason goes back to the page.
     return NextResponse.json({ error: text }, { status: outcome.status === "failed" ? 502 : 409 });
+  }
+
+  if (body.action === "removeTwoStep") {
+    // For a lost phone. Your own app is removed in /console/security, where
+    // Firebase checks it is really you.
+    if ((target.multiFactor?.enrolledFactors?.length ?? 0) === 0) {
+      return NextResponse.json({ error: "That account has no authenticator app." }, { status: 409 });
+    }
+    await adminAuth().updateUser(target.uid, { multiFactor: { enrolledFactors: null } });
+    await adminAuth().revokeRefreshTokens(target.uid);
+    await recordConsoleEvent(caller, "users.removeTwoStep", `Removed the authenticator app from ${label} and signed it out everywhere`, { uid: target.uid });
+    return NextResponse.json({ ok: true, note: "Removed, and the account was signed out everywhere. It can set up a new app at /auth/two-step." });
   }
 
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
