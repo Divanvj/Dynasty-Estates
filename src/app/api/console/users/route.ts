@@ -7,6 +7,7 @@ import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
 import { resetOutcomeText, sendPasswordReset } from "@/lib/server/password-reset";
 import { PlanInputError, setAgentPlan } from "@/lib/server/agent-plans";
 import { UserActionError, confirmEmail, inviteStaff, setDisplayName, userDetail } from "@/lib/server/console-users";
+import { DeletionError, deleteAccount } from "@/lib/server/account-deletion";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ type Action =
   | { action: "setDisplayName"; uid: string; name: string }
   | { action: "confirmEmail"; uid: string }
   | { action: "setPlan"; uid: string; planId: string | null; liveListings?: number | null }
+  | { action: "deleteAccount"; uid: string; confirm: string }
   | { action: "removeTwoStep"; uid: string };
 
 export const PATCH = consoleRoute(async (request, caller) => {
@@ -60,13 +62,21 @@ export const PATCH = consoleRoute(async (request, caller) => {
   try {
     if (body.action === "setDisplayName") return NextResponse.json({ ok: true, note: await setDisplayName(body.uid, body.name, caller) });
     if (body.action === "confirmEmail") return NextResponse.json({ ok: true, note: await confirmEmail(body.uid, caller) });
+    if (body.action === "deleteAccount") {
+      const done = await deleteAccount(body.uid, body.confirm, caller);
+      return NextResponse.json({
+        ok: true,
+        deleted: true,
+        note: `Account deleted. ${done.listingsWithdrawn} listing(s) withdrawn; ${done.recordsAnonymised} record(s) kept without personal details.`,
+      });
+    }
     if (body.action === "setPlan") {
       const plan = await setAgentPlan(body.uid, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, caller);
       await recordConsoleEvent(caller, "users.setPlan", `Set an agent's plan to ${plan.kind === "plan" ? plan.name : "none"}`, { uid: body.uid, planId: body.planId });
       return NextResponse.json({ ok: true, note: plan.kind === "plan" ? `Plan: ${plan.name}.` : "Plan saved." });
     }
   } catch (error) {
-    if (error instanceof UserActionError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof UserActionError || error instanceof DeletionError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof PlanInputError) return NextResponse.json({ error: error.message }, { status: 400 });
     throw error;
   }

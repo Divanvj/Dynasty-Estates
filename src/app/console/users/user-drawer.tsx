@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { confirmationMatches, deletionRefusal } from "@/lib/account-deletion";
 import { INVITE_ROLES, INVITE_ROLE_LABEL, type InviteRole } from "@/lib/console-users";
 import { agentPlans } from "@/lib/pricing";
 
@@ -46,7 +47,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function UserDrawer({ uid, onClose, onChanged }: { uid: string; onClose: () => void; onChanged: () => void }) {
+export function UserDrawer({ uid, onClose, onChanged, onDeleted }: { uid: string; onClose: () => void; onChanged: () => void; onDeleted?: (note: string) => void }) {
   const { user, caller } = useConsole();
   const [d, setD] = useState<Detail | null>(null);
   const [loadError, setLoadError] = useState<ConsoleRequestError | null>(null);
@@ -56,6 +57,8 @@ export function UserDrawer({ uid, onClose, onChanged }: { uid: string; onClose: 
   const [name, setName] = useState("");
   const [planId, setPlanId] = useState("discovery");
   const [custom, setCustom] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const self = uid === caller.uid;
 
   const load = useCallback(async () => {
@@ -98,7 +101,25 @@ export function UserDrawer({ uid, onClose, onChanged }: { uid: string; onClose: 
     }
   }
 
+  async function remove() {
+    setDeleting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const body = await consoleJson<{ note: string }>(user, "/api/console/users", { method: "PATCH", body: JSON.stringify({ uid, action: "deleteAccount", confirm: confirmText }) });
+      onChanged();
+      onDeleted?.(body.note);
+      onClose();
+    } catch (err) {
+      setError(err as ConsoleRequestError);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const isAgent = d?.practitioner?.status === "verified";
+  const refusal = d ? deletionRefusal({ uid, role: d.role, developer: d.role === "developer" }, caller.uid) : null;
+  const confirmed = d ? confirmationMatches(confirmText, { email: d.email, uid }) : false;
   const chosen = agentPlans.find((p) => p.id === planId);
 
   return (
@@ -215,6 +236,27 @@ export function UserDrawer({ uid, onClose, onChanged }: { uid: string; onClose: 
                   <p className="mt-2 text-[11px] text-[var(--ink-subtle)]">Set a paid plan once its invoice is paid. Discovery (free, 3 listings) ends a paid plan.</p>
                 </Section>
               ) : null}
+
+              <Section title="Delete account">
+                {refusal ? (
+                  <p className="text-xs text-[var(--ink-subtle)]">{refusal}</p>
+                ) : (
+                  <>
+                    <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                      Following the owner&apos;s decision: their live and draft listings are withdrawn; their sign-in, profile, saved homes and
+                      searches, collections and agency links are deleted; enquiries, applications and support requests they sent are kept
+                      without their personal details. This can&apos;t be undone.
+                    </p>
+                    <label htmlFor="delete-confirm" className="mt-3 block text-xs text-[var(--ink-subtle)]">
+                      Type <span className="font-mono text-[var(--ink)]">{d.email ?? d.uid}</span> to confirm
+                    </label>
+                    <input id="delete-confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" className={cx(field, "mt-1.5 w-full")} />
+                    <Button variant="danger" className="mt-2" disabled={!confirmed} loading={deleting} onClick={() => void remove()}>
+                      Delete this account
+                    </Button>
+                  </>
+                )}
+              </Section>
             </>
           )}
         </div>
