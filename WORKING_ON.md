@@ -10,6 +10,7 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts`; part 3 also: `src/lib/auth.ts` + `src/app/auth/login/page.tsx` (two-step code at sign-in), new `src/app/auth/two-step/`, `src/lib/server/admin-auth.ts`, `src/app/api/cron/nightly/route.ts`, `scripts/two-step-off.mjs` (design: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`) | 2026-12-04 |
+| LEADEPC346 | `LEADEPC346/agent-plans` | Tracker 2.15, plan limits: new `src/lib/agent-plans.ts`, `src/lib/server/agent-plans.ts`, `src/app/api/admin/agent-plans/`, `src/app/api/account/plan/`; `src/app/api/admin/moderation/route.ts`, `src/app/admin/agents/page.tsx`, agent dashboard plan card, `firestore.rules` (mayStartListing, agent_plans) and its tests | 2026-12-07 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
