@@ -1,4 +1,155 @@
-# Handover — build lane (written 20 Nov 2026, DESKTOP-1R37EBU)
+# Handover — 7 Dec 2026 (LEADEPC346)
+
+Read this first, then `COLLABORATION.md`, `WORKING_ON.md` and the go-live tracker (the Claude
+artifact "Dynasty Estates Go-Live Tracker": its **Next session** list, steps 21 onwards, is the
+agreed order of work). The 20 Nov handover is kept at the end for reference only; where they
+disagree, this one is right.
+
+## Where things stand
+
+- **Live:** https://dynastyestates.co.za on **Firebase App Hosting** (backend `dynasty-estates`,
+  us-central1). A merge to `main` is live in about 4 minutes; check
+  `GET /api/platform/build` for the commit. Vercel only redirects `dynasty-estates.vercel.app`
+  and is to be deleted (step 29). Last live build at writing: `d04b20e` (#40).
+- **Firestore rules:** live = `main` (deployed 7 Dec from `4a6866d`, 265/265 rule checks).
+  Deploy with `npm run firebase:deploy:rules` (owner's OK first). The CLI asked for
+  `firebase login --reauth` on 7 Dec; the deploy still went through.
+- **Nightly jobs:** Cloud Scheduler `dynasty-nightly` → `/api/cron/nightly` (00:00 UTC). The jobs live
+  in `src/lib/server/nightly.ts`. Each step's result is kept in `platform_config/nightly`, and a failed
+  step raises an issue in the Resolution Center. "Run now" is in /console/maintenance.
+- **GitHub Actions had a major outage on 7 Dec (evening):** CI did not start for #40, so lint,
+  typecheck, all unit suites and `next build` were run locally before merging. If a PR shows no
+  "Lint, Typecheck & Automated Domain Tests" check, look at githubstatus.com before suspecting the workflow.
+
+## Shipped 5–7 Dec
+
+| PR | What |
+| --- | --- |
+| #31 | Console part 2: Users with password reset, Enquiries & forms, Event log timeline |
+| #32 | Console part 3: Resolution Center (`issues`), Maintenance (switches, tools, roll-back, nightly run-now), two-step sign-in (`/console/security`, `/auth/two-step`, "require two-step" switch, `scripts/two-step-off.mjs`) |
+| #33 | Private seller / landlord on owner-listed homes (2.21); complete `.env.example` (3.1); LSSA 2026 conveyancing and 1 April 2026 Deeds Office fees (2.3) |
+| #34 | A local dev server no longer writes errors or page speeds to the live project (`TELEMETRY_IN_DEV=1` to override) |
+| #35 | Pricing: no VAT labels (not VAT-registered, `VAT_REGISTERED = false`); free **Discovery** plan (3 listings); Starter R99 for 5 listings |
+| #36 | Plan limits (2.15): `lib/agent-plans.ts`, `agent_plans/{uid}`, checked when a listing is approved; `/admin/agents` sets plans; agent dashboard shows "x of y live"; rules: verified agents may start listings |
+| #37 | Console 4a: **Enquiries** you can manage (stages, replies, owner reminders, plan activation, agent decisions, team notes; personal details on request, recorded) |
+| #38 | Console 4b-1: Users drawer (activity, rename, confirm e-mail, plan), **Invite staff** |
+| #39 | Console 4b-2: **Delete account** (decision 15) |
+| #40 | Console 4c: **Listings** (review, take out of search, archive, restore, example, delete; 30-day stats) |
+
+Details of every console part: `docs/console/PLAN.md`.
+
+## Owner decisions, 7 Dec 2026
+
+| # | Decision |
+| --- | --- |
+| Merge & deploy | Approved for #32–#40 (done) |
+| CSP | Enforce on or after 11 Dec if there are no violation reports |
+| Vercel | Delete the project now (Divan's login code) |
+| Two-step | Optional for now: requiring it would lock out developers without an app. Each sets up their own first |
+| Moderators | The owner and Divan, as developers (Use the site as Admin / console Listings) |
+| Roll-back | Grant "Firebase App Hosting Admin" to the backend's service account (owner, in Google Cloud IAM) |
+| `main` | Pull request + passing CI, **no** required review (Divan sets it) |
+| D4 staging | Firebase emulators only, no second project |
+| Examples | Remove at 10 real listings or the launch gate, whichever is first |
+| Dev errors | Stay local (done, #34) |
+| E-mail | info@ for now; enquiries@ later, for form automations and listing submissions |
+| D5 POPIA | Claude prepares a shortlist of reviewers and a brief; the owner is the Information Officer |
+| D15 deleting | Withdraw live listings, delete personal details, keep only what the law requires (built, #39) |
+| D11 prices | Keep published prices + free Discovery tier; Starter R99 for 5 listings |
+| D12 VAT | Not registered (no turnover yet); register as turnover nears R1 million |
+| D13 showcase | No single pilot area: show the whole platform (agent console and private lister's dashboard separately, all tools, automations, statistics and the roadmap) |
+| Payments | Ozow if it confirms card payments this week, otherwise Paystack |
+| D9 AI search | **Build real AI search before go-live; very high priority** |
+| D10 mobile | Native iPhone and Android apps; Android build once the web versions are signed off |
+| Console | Developers may see enquiry messages and contact details, hidden until "Show", each view recorded |
+
+## Next (tracker "Next session", steps 21–30)
+
+1. Owner: brief and images for the UI/UX upgrades (step 21).
+2. Hero refresh with the new images (step 22).
+   - Desktop ≥ 2560 × 1440 and a phone crop 1080 × 1920, WebP.
+   - The scroll camera move (36 frames per size in `public/hero/frames/`) was rendered from the current scene: it goes, or becomes a gentle zoom.
+   - The hero headline styles (`globals.css` `.hh-*`) are still claimed by ALET-ELIZE since 20 Nov with nothing on its branch: release the claim first.
+3. Enforce the CSP on or after 11 Dec (1.2).
+4. "Delete my account" for people themselves, reusing `deleteAccount` (2.5).
+5. Console 4d: one-click integrity fixes, resend failed e-mails.
+6. AI search: a short design for the owner, then build (4.3).
+7. POPIA shortlist and brief (2.4). Needs the owner's full name for the Information Officer.
+8. Local development on the emulators, then test accounts off live (2.1, 2.16).
+
+Also open: 2.7 (listing schema in the rules), 2.19 (funnel tracking), 2.2 (invented agents and demo code), 2.13 (tests).
+
+**Owner and Divan:**
+- IAM role for roll-back.
+- `firebase login --reauth`.
+- Google Search Console.
+- Branch protection (Divan).
+- Delete Vercel (Divan).
+- Ozow's answer on card payments.
+
+## How to test without a password
+
+- **Signed-in browser tests:**
+  1. `.superpowers/sdd/2026-12-04-console-part1/custom-token.mjs` (git-ignored) mints a custom token for this machine's developer account.
+  2. Serve it once from `public/__ct.json`.
+  3. Sign in through the gstatic firebase-auth 12.18.0 [DEFAULT] app.
+  4. Delete the file straight away, and run the script's `revoke` afterwards.
+
+  Two limits:
+  - A custom-token session can't set up two-step (`auth/unsupported-first-factor`).
+  - The safety check refuses switching the test account to Admin, so `/admin` screens are checked by a person.
+- **Server code end to end on the emulators** (used for account deletion and Listings): see `.superpowers/sdd/2026-12-07-part4b2/`.
+  - `loader.mjs` maps `@/`, `server-only` and `next/server`.
+  - Run it with:
+    `npx firebase-tools@15.37.0 emulators:exec --only auth,firestore --project demo-dynasty-rules "node --no-warnings --experimental-transform-types --import ./<dir>/register.mjs ./<dir>/<test>.mjs"`.
+  - Nothing touches the live project.
+- **Unit and rule tests:** the unit suites in `tests/` run in CI; `npm run test:rules` needs Java 21.
+
+## Suggestions: what agents and private sellers would value knowing about their listings
+
+Most of the data for these is already collected. The ones marked **now** need no new tracking.
+
+1. **"Buyers looking for a home like yours"** (now).
+   - **Shows:** how many saved searches match the listing (`saved_searches` + `matchesCriteria`), and how many people saved it. It's the clearest sign of demand, it reassures private sellers, and it gives agents a figure for the seller. Counts only, never who.
+2. **Listing health checklist with next steps** (now).
+   - **Checks:** photo count and any photo-check warnings, floor plan, tour link, description length, and the living-cost fields buyers filter on (levies, rates, backup power, water, fibre, security: 3.10).
+   - **Shows:** each gap as one action ("Add the monthly levy"). Start with a checklist, not invented percentages.
+3. **Price position and what a change would do** (now).
+   - **Shows:** the asking price against the median of similar live listings (suburb, type, price band, price per m² where floor size is given), and days on the market against them.
+   - **"A 5% drop would alert 12 people":** the price-drop job already knows who watches the home and whose searches match.
+   - Show the comparison only when there are enough similar homes (say 5); otherwise say so.
+4. **Week-on-week performance with context** (now; benchmarks later).
+   - **Shows:** views, saves and contact clicks against last week (the Monday report already has these), later against similar homes ("30% fewer views than similar homes this week").
+5. **Enquiry pipeline and response time** (now).
+   - **Shows:** first-reply time, enquiries waiting more than a day, and conversion through the stages (new → contacted → viewing → offer → won). Buyers who hear back within a day view far more often, so make it visible and nudge.
+6. **Package and plan clock** (now).
+   - **Private sellers:** days left on their package, with a reminder 7 days before it ends and a one-click extension.
+   - **Agents:** "x of y live listings" (built in #36) with an upgrade prompt when full.
+7. **Review status in plain words** (now).
+   - **Shows:** where the listing is in review, the moderator's note and what to fix. The note is already stored (`moderationFeedback`).
+8. **The search funnel and where viewers come from** (new tracking, 2.19).
+   - **Shows:** impressions in search → opens → saves → enquiries, and the source: search, map, AI search, or links shared on WhatsApp.
+9. **Best times for a show day** (new tracking: views by weekday and hour).
+   - **Shows:** suggested on-show slots from when people actually look.
+10. **For agents:**
+    - a portfolio view that flags listings that underperform;
+    - mandate end dates per listing, with reminders;
+    - the printable report e-mailed to the seller weekly, automatically;
+    - certificate expiry countdown (built);
+    - for agency principals, a team view.
+11. **For private sellers:**
+    - a guide from offer to transfer, using the existing transfer duty and conveyancing calculators;
+    - a documents checklist: FICA, electrical, beetle, gas and electric-fence compliance certificates, levy clearance;
+    - viewing safety tips;
+    - recording the sale (built).
+12. **Instant lead alerts on WhatsApp or SMS** (4.10): the quickest reply usually wins the buyer.
+
+Keep the honesty rule: a figure appears only when it is real, and "not enough data yet" is a
+valid answer.
+
+---
+
+## Earlier handover — build lane (written 20 Nov 2026, DESKTOP-1R37EBU), kept for reference
 
 **Taken over 20 Nov 2026 by ALET-ELIZE, which now runs the build lane.** S1-8 is
 done and merged; the next item is S1-9. The sections below are kept because the
@@ -8,7 +159,7 @@ they are not a to-do list any more. The plan is `docs/TO-DO.md`.
 For the agent on the owner's other device, picking up the **build lane** exactly
 where it stopped. Read this, then `docs/TO-DO.md` (the plan) and `COLLABORATION.md`.
 
-## Where it stopped
+### Where it stopped
 
 - ~~**Next item: S1-8 — set "Under offer" from the agent and seller portals, and back to live.**~~
   Done 20 Nov on ALET-ELIZE (`ALET-ELIZE/under-offer`): `PUT /api/listings/[id]/status`,
@@ -23,7 +174,7 @@ where it stopped. Read this, then `docs/TO-DO.md` (the plan) and `COLLABORATION.
   pass over search, map, area pages, compare and card photos. Don't touch those files
   without checking `WORKING_ON.md`.
 
-## Open owner decisions (don't build these without an answer)
+### Open owner decisions (don't build these without an answer)
 
 D2 payments · D3 market data · D4 paid e-mail + domain · D5 support inbox ·
 D6 photography/logo · **D7** may any agent edit/delete other agents' listings
@@ -31,7 +182,7 @@ D6 photography/logo · **D7** may any agent edit/delete other agents' listings
 Owner steps O1–O5 are still open (O1 = partner adds the Brevo DNS records; until then
 site e-mail may land in spam).
 
-## How the work is done (the owner expects all of this)
+### How the work is done (the owner expects all of this)
 
 1. `git pull`, claim the item in `WORKING_ON.md` and push the claim **before** coding.
 2. Branch `<machine>/<task>`; small diffs; release the claim and leave a
@@ -50,7 +201,7 @@ site e-mail may land in spam).
    additions the owner allowed). Ask before deleting live data, deploying rules,
    or anything outward-facing.
 
-## XCORE (the owner's project tracker)
+### XCORE (the owner's project tracker)
 
 https://xcore-777.web.app — the owner signs in; never type their password.
 - **Dynasty Estates Website** `/project?id=60CgLP5qR6ZVbyR2gjmF`: Sprint 1/2/3, Owner
@@ -64,7 +215,7 @@ https://xcore-777.web.app — the owner signs in; never type their password.
   "Expand tasks for …" first; titles rename on click; "+ Phase" has a project select —
   check it before saving.
 
-## Live state worth knowing
+### Live state worth knowing
 
 - **Firestore rules** deployed to live 19 Nov 14:53 UTC; live = `main`. To deploy (owner's OK first):
   `npm run firebase:deploy:rules` (also `:indexes`, `:storage`; `-- --dry-run` checks only). Fixed in S1-12:
@@ -86,7 +237,7 @@ https://xcore-777.web.app — the owner signs in; never type their password.
 - Catalogue pages (home, /for-sale, /to-rent, /agents/[slug], sitemap) rebuild every
   5 minutes (`export const revalidate = 300`).
 
-## For S1-8 specifically (a head start, not yet checked in code)
+### For S1-8 specifically (a head start, not yet checked in code)
 
 - Status values live in `src/lib/types/domain.ts`; "Under offer" is already a public
   status in `firestore.rules` (`publicStatuses()`), so the catalogue shows it.

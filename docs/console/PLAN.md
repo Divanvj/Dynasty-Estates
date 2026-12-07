@@ -56,7 +56,39 @@ Part 3 (5 Dec 2026, plan [2026-12-05-console-part3.md](../superpowers/plans/2026
 - **Testing note:** the custom-token sign-in used for password-free browser testing has no
   second factor, so it cannot use the console while two-step is required.
 
-Still to build: part 4 (Finance shell, once payments exist). The tables below describe the original console; where they say "admin" or
+Part 4 (7 Dec 2026, design [2026-12-07-console-management-design.md](../superpowers/specs/2026-12-07-console-management-design.md)):
+the console manages, not only shows (owner: "it feels like a viewer").
+
+- **Owner decision on personal details:** developers may see enquiry messages and contact details,
+  hidden until "Show personal details"; each view is recorded as `privacy.reveal`. `/admin` is unchanged.
+- **4a Enquiries** (`/console/enquiries`, was "Enquiries & forms"; #37): a row opens a drawer. Per type:
+  - listing enquiry: stage, remind the owner (`enquiry_nudge`, once a day), spam;
+  - application: status, with the ID number masked;
+  - support: reply by e-mail (`support_reply`), status;
+  - package: invoiced / paid, activate an agent plan;
+  - agent application: verify / turn down (`lib/server/practitioner-decision.ts`, shared with `/admin/agents`).
+
+  Team notes are kept in the server-only `enquiry_notes`.
+- **Plan limits (tracker 2.15, #36):**
+  - The plan rules are in `lib/agent-plans.ts`, and `agent_plans/{uid}` is written by the server only.
+  - Verified agents are on Discovery (3 live listings) unless an admin sets a plan; approval refuses a listing beyond the plan.
+  - Rules: a verified agent may start a listing (deployed 7 Dec).
+- **4b Users** (#38, #39): an account drawer with:
+  - activity (listings, enquiries, applications, support, saved searches) and plan;
+  - rename, confirm the e-mail, set the plan;
+  - **Invite staff** (`staff_invite`);
+  - **Delete account** (decision 15, `lib/server/account-deletion.ts`, typed e-mail confirmation, refused for yourself and staff; `deleted_accounts/{uid}` records progress).
+- **4c Listings** (`/console/listings`, #40):
+  - every listing, filtered and searchable, with 30-day views, saves and contact clicks;
+  - approve / needs changes / reject (`lib/server/moderation-decision.ts`, shared with `/admin/moderation`, plan check included);
+  - take out of search, archive, restore as a draft, example on/off;
+  - delete (typed title; fingerprints, stats and an unused home record go; enquiries stay).
+- **Testing:** server code runs end to end on the Auth and Firestore emulators with a small Node
+  loader (maps `@/`, `server-only`, `next/server`; needs `--experimental-transform-types`). See
+  `docs/HANDOVER.md`.
+
+Still to build: 4d (one-click integrity fixes, resend failed e-mails), then part 5 (Finance, once
+payments exist). The tables below describe the original console; where they say "admin" or
 "Vercel", the notes above win.
 
 Owner request (2026-11-09): a developer/admin console like the Credicore
