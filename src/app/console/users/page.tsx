@@ -381,7 +381,7 @@ export default function UsersPage() {
           </table>
         </div>
       )}
-      {openUid ? <UserDrawer uid={openUid} onClose={() => setOpenUid(null)} onChanged={() => void refresh()} /> : null}
+      {openUid ? <UserDrawer uid={openUid} onClose={() => setOpenUid(null)} onChanged={() => void refresh()} onDeleted={setMessage} /> : null}
     </>
   );
 }

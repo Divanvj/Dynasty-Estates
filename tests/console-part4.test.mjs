@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { agentPlans } from "../src/lib/pricing.ts";
 import { checkInvite, cleanDisplayName } from "../src/lib/console-users.ts";
+import { STRIP_FIELDS, confirmationMatches, deletionRefusal, withdrawnStatus } from "../src/lib/account-deletion.ts";
 import { NUDGE_GAP_MS, cleanText, maskIdNumber, nudgeAllowed, requestedPlanId, stagePatch } from "../src/lib/console-enquiries.ts";
 
 const NOW = Date.UTC(2026, 11, 7, 10);
@@ -51,5 +52,24 @@ assert.match(checkInvite({ email: "a@b.co", name: "", role: "admin" }).error, /n
 assert.match(checkInvite({ email: "a@b.co", name: "A B", role: "agent" }).error, /admin, moderator or developer/, "agents sign up themselves");
 assert.match(checkInvite({ email: "a@b.co", name: "A B", role: "buyer" }).error, /admin, moderator or developer/);
 assert.equal(checkInvite({ email: "a@b.co", name: "A B", role: "developer" }).role, "developer");
+
+
+// --- 4b-2: deleting an account (decision 15) -----------------------------------------------------
+for (const s of ["Published", "Under offer", "Draft", "Submitted", "Paused", "Needs changes", "Rejected"]) assert.equal(withdrawnStatus(s), "Archived", s);
+for (const s of ["Archived", "Sold", "Rented"]) assert.equal(withdrawnStatus(s), null, `${s} stays`);
+assert.match(deletionRefusal({ uid: "a", role: "buyer", developer: false }, "a"), /your own/);
+assert.match(deletionRefusal({ uid: "a", role: "admin", developer: false }, "b"), /staff account/);
+assert.match(deletionRefusal({ uid: "a", role: "moderator", developer: false }, "b"), /staff account/);
+assert.match(deletionRefusal({ uid: "a", role: "agent", developer: true }, "b"), /staff account/, "a developer testing as agent is still staff");
+assert.equal(deletionRefusal({ uid: "a", role: "agent", developer: false }, "b"), null);
+assert.equal(deletionRefusal({ uid: "a", role: null, developer: false }, "b"), null);
+assert.equal(confirmationMatches(" Someone@Example.com ", { email: "someone@example.com", uid: "a" }), true);
+assert.equal(confirmationMatches("someone@example.co", { email: "someone@example.com", uid: "a" }), false);
+assert.equal(confirmationMatches("uid123", { email: null, uid: "uid123" }), true);
+assert.equal(confirmationMatches(undefined, { email: "x@y.z", uid: "a" }), false);
+// Every field that identifies a person on a kept record is stripped.
+assert.ok(STRIP_FIELDS.inquiries.includes("contactPhone") && STRIP_FIELDS.inquiries.includes("notes"));
+assert.ok(STRIP_FIELDS.applications.includes("idNumber"));
+assert.ok(STRIP_FIELDS.support_requests.includes("message"));
 
 console.log("console part 4: all assertions passed");
