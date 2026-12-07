@@ -14,11 +14,13 @@
  *    for the same or more days, so an extension cannot undercut a package;
  *  - an agent plan's price per listing falls as the plan grows.
  *
- * VAT: private sellers and landlords are consumers, so their prices are shown
- * including VAT (VAT Act s65; the displayed price is binding under CPA s23).
- * Agent plans are business prices, shown excluding VAT and labelled so.
- * Whether Dynasty is VAT-registered is still the owner's decision; if it is
- * not, it cannot charge VAT and the "incl. VAT" labels come off (VAT_REGISTERED).
+ * VAT: Dynasty is not VAT-registered (owner, 7 Dec 2026: a start-up with no
+ * turnover yet; it registers as yearly turnover nears R1 million). A vendor
+ * that is not registered may not charge VAT or show prices as "incl." or
+ * "excl. VAT", so every price is simply the price (VAT_REGISTERED = false).
+ * When Dynasty registers, set VAT_REGISTERED = true: private sellers' and
+ * landlords' prices are then shown including VAT (VAT Act s65; the displayed
+ * price is binding under CPA s23) and agent plans excluding VAT, labelled so.
  *
  * Nothing here is paid online yet. A request is filed with the Dynasty team
  * (support_requests, read on /admin), who invoice by hand.
@@ -28,7 +30,12 @@
 // with Node's type stripping. Format prices with formatZAR from formatters.
 
 export const VAT_RATE = 0.15;
-export const VAT_REGISTERED = true;
+export const VAT_REGISTERED = false;
+
+/** " incl. VAT" after a consumer price, or nothing while Dynasty is not VAT-registered. */
+export const VAT_INCL_LABEL = VAT_REGISTERED ? " incl. VAT" : "";
+/** " excl. VAT" after an agent plan's price, or nothing while Dynasty is not VAT-registered. */
+export const VAT_EXCL_LABEL = VAT_REGISTERED ? " excl. VAT" : "";
 
 export type PackageAudience = "sale" | "rent";
 
@@ -37,7 +44,7 @@ export type ListingPackage = {
   audience: PackageAudience;
   name: string;
   durationDays: number;
-  /** Rand, including VAT. What the consumer pays. */
+  /** Rand: what the consumer pays (including VAT once Dynasty is VAT-registered). */
   priceZAR: number;
   popular?: boolean;
   /** One line on who it suits. */
@@ -55,7 +62,7 @@ export type AgentPlan = {
   name: string;
   /** Live listings at once. `null` for Enterprise (agreed per contract). */
   liveListings: number | null;
-  /** Rand per month, excluding VAT. `null` means priced per agreement. */
+  /** Rand per month (excluding VAT once Dynasty is VAT-registered); 0 is free. `null` means priced per agreement. */
   monthlyZAR: number | null;
   note: string;
   popular?: boolean;
@@ -78,9 +85,15 @@ export const listingExtensions: ListingExtension[] = [
   { audience: "rent", durationDays: 14, priceZAR: 129 },
 ];
 
-/** Only live listings count towards a plan: drafts, paused, sold and let do not. */
+/**
+ * Only live listings count towards a plan: drafts, paused, sold and let do not.
+ * Discovery is free (owner, 7 Dec 2026, tracker 2.15) and Starter grew from 2
+ * to 5 listings so it is still worth paying for. Starter is an entry price:
+ * from Solo up, a bigger plan costs less per listing (scripts/check-pricing.mjs).
+ */
 export const agentPlans: AgentPlan[] = [
-  { id: "starter", name: "Starter", liveListings: 2, monthlyZAR: 99, note: "For a newly registered agent getting started." },
+  { id: "discovery", name: "Discovery", liveListings: 3, monthlyZAR: 0, note: "Free: try Dynasty with a few listings." },
+  { id: "starter", name: "Starter", liveListings: 5, monthlyZAR: 99, note: "For a newly registered agent getting started." },
   { id: "solo", name: "Solo", liveListings: 10, monthlyZAR: 399, note: "An individual practitioner." },
   { id: "team", name: "Team", liveListings: 25, monthlyZAR: 799, popular: true, note: "A small team or a busy agent." },
   { id: "agency", name: "Agency", liveListings: 60, monthlyZAR: 1499, note: "An independent agency." },
