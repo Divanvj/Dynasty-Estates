@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { agentPlans } from "../src/lib/pricing.ts";
+import { checkInvite, cleanDisplayName } from "../src/lib/console-users.ts";
 import { NUDGE_GAP_MS, cleanText, maskIdNumber, nudgeAllowed, requestedPlanId, stagePatch } from "../src/lib/console-enquiries.ts";
 
 const NOW = Date.UTC(2026, 11, 7, 10);
@@ -36,5 +37,19 @@ assert.equal(cleanText("  hello \r\n there ", 100), "hello \n there");
 assert.equal(cleanText("   ", 100), null);
 assert.equal(cleanText("x".repeat(101), 100), null);
 assert.equal(cleanText(5, 100), null);
+
+
+// --- 4b, Users: display names and staff invitations ------------------------------------------
+assert.equal(cleanDisplayName("  Thandi   Nkosi "), "Thandi Nkosi");
+assert.equal(cleanDisplayName("A"), null);
+assert.equal(cleanDisplayName("x".repeat(81)), null);
+assert.equal(cleanDisplayName("BadName"), "BadName");
+assert.equal(cleanDisplayName(42), null);
+assert.deepEqual(checkInvite({ email: " New.Admin@Example.co.za ", name: "New Admin", role: "admin" }), { email: "new.admin@example.co.za", name: "New Admin", role: "admin" });
+assert.match(checkInvite({ email: "not-an-email", name: "X Y", role: "admin" }).error, /e-mail/);
+assert.match(checkInvite({ email: "a@b.co", name: "", role: "admin" }).error, /name/);
+assert.match(checkInvite({ email: "a@b.co", name: "A B", role: "agent" }).error, /admin, moderator or developer/, "agents sign up themselves");
+assert.match(checkInvite({ email: "a@b.co", name: "A B", role: "buyer" }).error, /admin, moderator or developer/);
+assert.equal(checkInvite({ email: "a@b.co", name: "A B", role: "developer" }).role, "developer");
 
 console.log("console part 4: all assertions passed");
