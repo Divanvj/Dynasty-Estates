@@ -11,7 +11,15 @@ import {
   XMarkIcon,
 } from "@/components/icons";
 import TenantApplicationModal from "@/components/tenant-application-modal";
-import { monthlyRepayment, TRANSFER_DUTY_THRESHOLD, transferDuty as dutyFor } from "@/lib/finance";
+import {
+  conveyancingGuidelineFee,
+  deedsBondFee,
+  deedsTransferFee,
+  monthlyRepayment,
+  TRANSFER_DUTY_THRESHOLD,
+  transferDuty as dutyFor,
+  VAT_RATE,
+} from "@/lib/finance";
 import { formatNumber } from "@/lib/formatters";
 
 export default function TrueCostCalculator({
@@ -123,10 +131,11 @@ export default function TrueCostCalculator({
     const bond = monthlyRepayment(loan, interestRate, tenureYears);
 
     const duty = dutyFor(purchasePrice);
-    const legalConveyancing =
-      purchasePrice > 0 ? Math.round(18000 + Math.min(purchasePrice, 10000000) * 0.0055) : 0;
-    const legalBond =
-      loan > 0 ? Math.round(16000 + Math.min(loan, 10000000) * 0.0045) : 0;
+    // Attorney's fee (LSSA guideline 2026) with VAT, plus the Deeds Office
+    // fee (2026 schedule): the same figures as /calculators (lib/finance.ts).
+    const withVat = (fee: number) => Math.round(fee * (1 + VAT_RATE));
+    const legalConveyancing = purchasePrice > 0 ? withVat(conveyancingGuidelineFee(purchasePrice)) + deedsTransferFee(purchasePrice) : 0;
+    const legalBond = loan > 0 ? withVat(conveyancingGuidelineFee(loan)) + deedsBondFee(loan) : 0;
     const insurance = includeInsurance
       ? Math.round(purchasePrice * 0.00035 + loan * 0.00045)
       : 0;
@@ -1024,11 +1033,11 @@ export default function TrueCostCalculator({
                 </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
-                <span>Conveyancing attorney fees (est):</span>
+                <span>Transfer attorney and Deeds Office (est):</span>
                 <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(conveyancingFee)}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/10">
-                <span>Bond registration legal fees (est):</span>
+                <span>Bond attorney and Deeds Office (est):</span>
                 <span className="font-bold text-slate-900 dark:text-white">R {formatNumber(bondRegFee)}</span>
               </div>
               <div className="flex justify-between py-2 border-t-2 border-slate-900 text-sm font-extrabold text-slate-950 dark:border-white/20 dark:text-white">
@@ -1038,7 +1047,7 @@ export default function TrueCostCalculator({
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
-              Official South African statutory tariffs apply. Exact conveyancing disbursements and Deeds Office levies will be billed by the transfer attorney.
+              Attorney fees follow the Law Society&apos;s 2026 guideline with VAT, which attorneys may charge more or less than; Deeds Office fees are the 2026 schedule. Postage, FICA and similar costs come on top: ask the attorney for a quote.
             </div>
 
             <button

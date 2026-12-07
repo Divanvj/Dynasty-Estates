@@ -21,6 +21,11 @@ import {
   transferDuty as dutyFor,
   transferDutyBracket,
   VAT_RATE,
+  CONVEYANCING_GUIDELINE_LABEL,
+  conveyancingGuidelineFee,
+  DEEDS_FEES_LABEL,
+  deedsBondFee as deedsBondFeeFor,
+  deedsTransferFee as deedsTransferFeeFor,
 } from "@/lib/finance";
 import { PageHeading } from "@/components/dashboard-ui";
 import { formatNumber } from "@/lib/formatters";
@@ -123,23 +128,11 @@ export default function CalculatorsView({
 
   // Tab 4: Full Conveyancing & Bond Legal Fees Schedule
   const conveyancingSchedule = useMemo(() => {
-    // Conveyancing Attorney Fee (LPC / LSSA sliding tariff guidelines)
-    let transferAttorneyFee = 26500;
-    if (conveyPrice > 1000000 && conveyPrice <= 3000000) {
-      transferAttorneyFee = 26500 + Math.round((conveyPrice - 1000000) * 0.011);
-    } else if (conveyPrice > 3000000 && conveyPrice <= 7000000) {
-      transferAttorneyFee = 48500 + Math.round((conveyPrice - 3000000) * 0.0075);
-    } else if (conveyPrice > 7000000) {
-      transferAttorneyFee = 78500 + Math.round((conveyPrice - 7000000) * 0.005);
-    }
+    // The attorney's fee: the LSSA guideline (2026) on the price; the Deeds
+    // Office fee: the 2026 Deeds Registries schedule (both in lib/finance.ts).
+    const transferAttorneyFee = conveyancingGuidelineFee(conveyPrice);
     const transferVat = Math.round(transferAttorneyFee * VAT_RATE);
-
-    // Deeds Office Transfer Fee
-    let deedsTransferFee = 1185;
-    if (conveyPrice > 1000000 && conveyPrice <= 2000000) deedsTransferFee = 1515;
-    else if (conveyPrice > 2000000 && conveyPrice <= 4000000) deedsTransferFee = 1940;
-    else if (conveyPrice > 4000000 && conveyPrice <= 6000000) deedsTransferFee = 2420;
-    else if (conveyPrice > 6000000) deedsTransferFee = 3025;
+    const deedsTransferFee = deedsTransferFeeFor(conveyPrice);
 
     const transferPetties = 1450; // FICA & disbursements
 
@@ -148,30 +141,14 @@ export default function CalculatorsView({
 
     const totalTransferCosts = transferAttorneyFee + transferVat + deedsTransferFee + transferPetties + duty;
 
-    // Bond Registration Attorney Fee
-    let bondAttorneyFee = 0;
-    let bondVat = 0;
-    let deedsBondFee = 0;
+    // The bond attorney's fee: the same LSSA scale, on the bond amount.
+    const bondAttorneyFee = conveyancingGuidelineFee(conveyBond);
+    const bondVat = Math.round(bondAttorneyFee * VAT_RATE);
+    const deedsBondFee = deedsBondFeeFor(conveyBond);
+    // The National Credit Act's ceiling on a home loan's initiation fee
+    // (R6 037.50 including VAT); banks usually charge it in full.
     const bankInitiationFee = conveyBond > 0 ? 6037 : 0;
     const bondPetties = conveyBond > 0 ? 1250 : 0;
-
-    if (conveyBond > 0) {
-      if (conveyBond <= 1000000) {
-        bondAttorneyFee = Math.round(24000 * (conveyBond / 1000000));
-      } else if (conveyBond <= 3000000) {
-        bondAttorneyFee = 24000 + Math.round((conveyBond - 1000000) * 0.0095);
-      } else if (conveyBond <= 7000000) {
-        bondAttorneyFee = 43000 + Math.round((conveyBond - 3000000) * 0.0065);
-      } else {
-        bondAttorneyFee = 69000 + Math.round((conveyBond - 7000000) * 0.0045);
-      }
-      bondVat = Math.round(bondAttorneyFee * VAT_RATE);
-
-      if (conveyBond <= 1000000) deedsBondFee = 1185;
-      else if (conveyBond <= 2000000) deedsBondFee = 1515;
-      else if (conveyBond <= 4000000) deedsBondFee = 1940;
-      else deedsBondFee = 2420;
-    }
 
     const totalBondCosts = bondAttorneyFee + bondVat + deedsBondFee + bankInitiationFee + bondPetties;
     const totalLegalCosts = totalTransferCosts + totalBondCosts;
@@ -816,13 +793,13 @@ export default function CalculatorsView({
               <div className="rounded-panel border border-white/80 bg-white/70 p-5 sm:p-6 shadow-md backdrop-blur-xl space-y-5 text-xs dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-emerald-800 dark:text-emerald-400 font-bold">
-                    Legal Practice Council (LSSA) Fee Guidelines
+                    Law Society (LSSA) fee guideline, 2026
                   </span>
                   <h2 className="text-lg font-bold text-slate-950 mt-1 dark:text-white">
                     Conveyancing and bond legal cost estimator
                   </h2>
                   <p className="text-slate-600 mt-0.5 dark:text-slate-400">
-                    Calculates statutory conveyancer fees, bond registration fees, deeds office levies, and bank initiation costs.
+                    Estimates the transfer and bond attorneys&apos; fees, Deeds Office fees, transfer duty and the bank&apos;s initiation fee.
                   </p>
                 </div>
 
@@ -987,6 +964,10 @@ export default function CalculatorsView({
                         <span>R {formatNumber(conveyancingSchedule.deedsTransferFee)}</span>
                       </div>
                       <div className="flex justify-between pl-3 text-xs">
+                        <span>• Postage, FICA and other costs (estimate):</span>
+                        <span>R {formatNumber(conveyancingSchedule.transferPetties)}</span>
+                      </div>
+                      <div className="flex justify-between pl-3 text-xs">
                         <span>• SARS Transfer Duty:</span>
                         <span className="font-bold text-emerald-800 dark:text-emerald-400">
                           {conveyancingSchedule.duty === 0 ? "R 0 (Exempt)" : `R ${formatNumber(conveyancingSchedule.duty)}`}
@@ -1017,8 +998,16 @@ export default function CalculatorsView({
                           <span>• Bank Initiation Fee (NCA):</span>
                           <span>R {formatNumber(conveyancingSchedule.bankInitiationFee)}</span>
                         </div>
+                        <div className="flex justify-between pl-3 text-xs">
+                          <span>• Postage and other costs (estimate):</span>
+                          <span>R {formatNumber(conveyancingSchedule.bondPetties)}</span>
+                        </div>
                       </div>
                     )}
+                    <p className="border-t border-slate-100 pt-2 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-slate-400">
+                      Attorney fees follow the {CONVEYANCING_GUIDELINE_LABEL}; attorneys may charge more or less, so ask for a quote.
+                      Registration fees: {DEEDS_FEES_LABEL}.
+                    </p>
                   </div>
                 </div>
 
