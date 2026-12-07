@@ -10,7 +10,6 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts`; part 3 also: `src/lib/auth.ts` + `src/app/auth/login/page.tsx` (two-step code at sign-in), new `src/app/auth/two-step/`, `src/lib/server/admin-auth.ts`, `src/app/api/cron/nightly/route.ts`, `scripts/two-step-off.mjs` (design: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`) | 2026-12-04 |
-| LEADEPC346 | `LEADEPC346/tracker-small-items` | Tracker 2.21, 3.1, 2.3: `src/app/property/[slug]/page.tsx` (who listed the home), new `src/lib/server/listing-lister.ts`, `.env.example`, conveyancing / Deeds fee figures (`src/lib/finance.ts`, `src/app/calculators/conveyancing-fees/`) | 2026-12-06 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
