@@ -19,6 +19,8 @@ const KIND: Record<string, string> = {
   saved_search: "Saved-search alert",
   verify_email: "Confirm e-mail address",
   password_reset: "Password reset",
+  enquiry_nudge: "Enquiry reminder",
+  support_reply: "Support reply",
   test: "Test",
 };
 

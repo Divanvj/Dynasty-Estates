@@ -476,3 +476,34 @@ export function passwordResetEmail(input: { name: string | null; link: string })
     ),
   };
 }
+
+/** Console part 4a: a developer reminds a listing's owner about an enquiry still waiting for a reply. */
+export function enquiryNudgeEmail(input: { name: string | null; propertyTitle: string; receivedOn: string; portalPath: string }) {
+  const hello = input.name ? `Hi ${line(input.name, 80)},` : "Hi,";
+  const title = line(input.propertyTitle, 200);
+  const link = `${SITE_URL}${input.portalPath}`;
+  return {
+    subject: `A buyer is waiting to hear from you: ${line(input.propertyTitle, 80)}`,
+    text: [hello, "", `An enquiry about ${title} has been waiting for a reply since ${input.receivedOn}.`, "Buyers who hear back within a day are far more likely to view the home.", "", `Open your enquiries: ${link}`].join("\n"),
+    html: layout(
+      "A buyer is waiting for your reply",
+      paragraph(hello) +
+        paragraph(`An enquiry about ${title} has been waiting for a reply since ${input.receivedOn}.`) +
+        paragraph("Buyers who hear back within a day are far more likely to view the home."),
+      { label: "Open your enquiries", href: link },
+    ),
+  };
+}
+
+/** Console part 4a: the Dynasty team answers a support request by e-mail. */
+export function supportReplyEmail(input: { name: string | null; reply: string; receivedOn: string }) {
+  const hello = input.name ? `Hi ${line(input.name, 80)},` : "Hi,";
+  return {
+    subject: "Your message to Dynasty Estates",
+    text: [hello, "", input.reply, "", "--", `This answers the message you sent us on ${input.receivedOn}. Reply to this e-mail if you need anything else.`].join("\n"),
+    html: layout(
+      "Our reply to your message",
+      paragraph(hello) + quote(input.reply) + paragraph(`This answers the message you sent us on ${input.receivedOn}. Reply to this e-mail if you need anything else.`),
+    ),
+  };
+}
