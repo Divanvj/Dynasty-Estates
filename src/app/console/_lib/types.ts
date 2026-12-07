@@ -36,3 +36,5 @@ export type SecurityData = {
   coverage: import("@/lib/server/two-step").CoverageRow[];
   you: { secondFactor: boolean };
 };
+export type ListingsData = Awaited<ReturnType<typeof import("@/lib/server/console-listings").listListings>>;
+export type ListingDetail = Awaited<ReturnType<typeof import("@/lib/server/console-listings").listingDetail>>;
