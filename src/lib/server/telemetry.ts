@@ -82,8 +82,19 @@ export function fingerprint(report: Pick<ErrorReport, "name" | "message" | "stac
     .slice(0, 16);
 }
 
+/**
+ * Whether to store telemetry at all. A local dev server (next dev) is signed
+ * in to the live project, so its errors and page speeds used to land in the
+ * live log and inflate the console's counts (owner, 7 Dec 2026: "development
+ * errors stay local"). Set TELEMETRY_IN_DEV=1 to send them anyway. A test
+ * error is always stored: it exists to check the pipeline end to end.
+ */
+export function telemetryWanted(test = false): boolean {
+  return test || process.env.NODE_ENV === "production" || process.env.TELEMETRY_IN_DEV === "1";
+}
+
 export async function recordError(report: ErrorReport): Promise<boolean> {
-  if (!adminApp()) return false;
+  if (!adminApp() || !telemetryWanted(report.test === true)) return false;
   const message = clip(report.message, 1000) ?? "Unknown error";
   await adminDb()
     .collection("app_errors")
@@ -117,7 +128,7 @@ export type VitalReport = {
 const VITALS = new Set(["LCP", "INP", "CLS", "FCP", "TTFB", "FID"]);
 
 export async function recordVitals(reports: VitalReport[]): Promise<number> {
-  if (!adminApp()) return 0;
+  if (!adminApp() || !telemetryWanted()) return 0;
   const valid = reports.filter(
     (r) => VITALS.has(r.name) && typeof r.value === "number" && Number.isFinite(r.value) && r.value >= 0,
   );
