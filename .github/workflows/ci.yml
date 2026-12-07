@@ -94,6 +94,9 @@ jobs:
       - name: Run agent plan tests (plan limits, Discovery, agencies)
         run: node tests/agent-plans.test.mjs
 
+      - name: Run console part 4 tests (enquiry stages, masking, reminders, plan requests)
+        run: node tests/console-part4.test.mjs
+
       - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
         run: node tests/hosting-env.test.mjs
 

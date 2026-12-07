@@ -22,7 +22,7 @@ const FILTERS: Array<{ id: Filter; label: string; match: (e: LogEvent) => boolea
   { id: "faults", label: "Faults & errors", match: (e) => e.severity !== "info" || e.category === "errors" },
   { id: "people", label: "People", match: (e) => e.category === "accounts" },
   { id: "listings", label: "Listings", match: (e) => e.category === "listings" || e.category === "admin" },
-  { id: "forms", label: "Enquiries & forms", match: (e) => e.category === "enquiries" || e.category === "support" },
+  { id: "forms", label: "Enquiries", match: (e) => e.category === "enquiries" || e.category === "support" },
   { id: "deploys", label: "Deploys & maintenance", match: (e) => e.category === "deploys" || e.category === "code" || e.category === "console" },
   { id: "security", label: "Security", match: (e) => e.category === "security" },
 ];

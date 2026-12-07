@@ -401,7 +401,7 @@ export default function DashboardPage() {
       </SectionTitle>
       <HealthRow health={health} goLive={goLive} overview={overview} />
 
-      <SectionTitle hint={<PanelLink href="/console/forms">Enquiries & forms</PanelLink>}>
+      <SectionTitle hint={<PanelLink href="/console/enquiries">Enquiries</PanelLink>}>
         <span className="inline-flex items-center gap-2">
           <UsersGearIcon className="h-4 w-4" /> People & enquiries
         </span>

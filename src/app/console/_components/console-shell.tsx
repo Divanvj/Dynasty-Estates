@@ -66,7 +66,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
   },
   { group: "People", items: [
     { href: "/console/users", label: "Users", icon: UsersGearIcon },
-    { href: "/console/forms", label: "Enquiries & forms", icon: InboxIcon },
+    { href: "/console/enquiries", label: "Enquiries", icon: InboxIcon },
   ] },
   {
     group: "Health",
