@@ -11,6 +11,7 @@ import SiteHeader from "@/components/site-header";
 import VerifyEmailBanner from "@/components/verify-email-banner";
 import TelemetryReporter from "@/components/telemetry-reporter";
 import TestRoleDock from "@/components/test-role-switcher";
+import { ChevronDownIcon } from "@/components/icons";
 import { ThemeProvider } from "@/components/theme-provider";
 import { jsonLd } from "@/lib/json-ld";
 import { SITE_URL } from "@/lib/site-url";
@@ -152,12 +153,16 @@ export default function RootLayout({
         className="min-h-full bg-[var(--background)] text-[var(--foreground)] transition-colors duration-300 antialiased pb-[calc(var(--dyn-mobile-nav-h)+env(safe-area-inset-bottom))] lg:pb-0"
       >
         {/* Keyboard and screen-reader users jump past the header and menus
-            (tracker 2.26). Hidden until it has focus: the first Tab on any page. */}
+            (tracker 2.26). Hidden until it has focus (the first Tab on any
+            page), then shown as a pill in the bottom-right corner (owner,
+            9 Dec): clear of the header and of the developer dock on the left,
+            and above the phone tab bar. */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:bg-surface-panel dark:focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:bottom-[calc(var(--dyn-mobile-nav-h)+env(safe-area-inset-bottom)+16px)] focus:z-[100] focus:inline-flex focus:items-center focus:gap-2 focus:rounded-full focus:bg-[var(--brand-teal-deep)] focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[0_14px_34px_rgba(7,57,58,0.35)] focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-[var(--brand-teal-deep)] lg:focus:right-6 lg:focus:bottom-6 dark:focus:ring-white/30"
         >
           Skip to content
+          <ChevronDownIcon className="h-4 w-4" />
         </a>
         <ThemeProvider>
           <AuthProvider>
