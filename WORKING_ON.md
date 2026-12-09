@@ -10,6 +10,9 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts`; part 3 also: `src/lib/auth.ts` + `src/app/auth/login/page.tsx` (two-step code at sign-in), new `src/app/auth/two-step/`, `src/lib/server/admin-auth.ts`, `src/app/api/cron/nightly/route.ts`, `scripts/two-step-off.mjs`; part 4 (management) also: `src/lib/server/mail.ts` + `mail-templates.ts` (new kinds), `src/app/api/admin/practitioners/route.ts` (shared decision), new `src/lib/server/practitioner-decision.ts`; 4c also `src/app/api/admin/moderation/route.ts` + new `src/lib/server/moderation-decision.ts` (shared listing decisions) (designs: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`, `2026-12-07-console-management-design.md`) | 2026-12-04 |
+| LEADEPC346 | `LEADEPC346/listing-insights` | Listing insights (tracker 2.22): `src/components/listing-detail.tsx`, `src/app/agent/dashboard/page.tsx` (plan card), new `src/app/api/listings/[id]/insights/`, new `src/app/api/account/plan/`, new `src/lib/listing-demand.ts`, `src/lib/listing-review.ts`, `src/lib/server/listing-demand.ts`; `src/lib/listing-stats.ts` (week-on-week helper) | 2026-12-09 |
+| LEADEPC346 | `LEADEPC346/listing-freshness` | "Listed N days ago" (tracker 2.25): property card date line, listing page facts | 2026-12-09 |
+| LEADEPC346 | `LEADEPC346/emulator-dev` | Local development on the emulators (tracker 2.1): `src/lib/firebase.ts` (connect when `NEXT_PUBLIC_USE_EMULATORS=1`), `src/lib/server/firebase-admin.ts`, `package.json` scripts, new `scripts/seed-emulators.mjs` | 2026-12-09 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
