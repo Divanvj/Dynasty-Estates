@@ -4,7 +4,15 @@ import assert from "node:assert/strict";
 import { agentPlans } from "../src/lib/pricing.ts";
 import { checkInvite, cleanDisplayName } from "../src/lib/console-users.ts";
 import { ACTION_STATUS, NOTE_REQUIRED, allowedActions, titleConfirmed } from "../src/lib/console-listings.ts";
-import { STRIP_FIELDS, confirmationMatches, deletionRefusal, withdrawnStatus } from "../src/lib/account-deletion.ts";
+import {
+  SELF_DELETE_SIGN_IN_WINDOW_S,
+  STRIP_FIELDS,
+  confirmationMatches,
+  deletionRefusal,
+  selfDeletionRefusal,
+  signInTooOld,
+  withdrawnStatus,
+} from "../src/lib/account-deletion.ts";
 import { NUDGE_GAP_MS, cleanText, maskIdNumber, nudgeAllowed, requestedPlanId, stagePatch } from "../src/lib/console-enquiries.ts";
 
 const NOW = Date.UTC(2026, 11, 7, 10);
@@ -64,6 +72,25 @@ assert.match(deletionRefusal({ uid: "a", role: "moderator", developer: false }, 
 assert.match(deletionRefusal({ uid: "a", role: "agent", developer: true }, "b"), /staff account/, "a developer testing as agent is still staff");
 assert.equal(deletionRefusal({ uid: "a", role: "agent", developer: false }, "b"), null);
 assert.equal(deletionRefusal({ uid: "a", role: null, developer: false }, "b"), null);
+
+// "Delete my account" (tracker 2.5): staff are deleted from the console only;
+// an agency principal removes their members first; the sign-in must be recent.
+assert.match(selfDeletionRefusal({ role: "developer", developer: true, agencyMembers: 0 }), /staff account/);
+assert.match(selfDeletionRefusal({ role: "buyer", developer: true, agencyMembers: 0 }), /staff account/, "a developer testing as buyer is still staff");
+assert.match(selfDeletionRefusal({ role: "admin", developer: false, agencyMembers: 0 }), /staff account/);
+assert.match(selfDeletionRefusal({ role: "moderator", developer: false, agencyMembers: 0 }), /staff account/);
+assert.match(selfDeletionRefusal({ role: "agent", developer: false, agencyMembers: 1 }), /1 member\. Remove them under Agency > Team/);
+assert.match(selfDeletionRefusal({ role: "agent", developer: false, agencyMembers: 3 }), /3 members\. Remove them all/);
+for (const role of ["buyer", "seller", "agent", null]) {
+  assert.equal(selfDeletionRefusal({ role, developer: false, agencyMembers: 0 }), null, String(role));
+}
+assert.equal(SELF_DELETE_SIGN_IN_WINDOW_S, 300);
+const nowMs = 1_800_000_000_000;
+assert.equal(signInTooOld(nowMs / 1000 - 60, nowMs), false, "a minute ago");
+assert.equal(signInTooOld(nowMs / 1000 - 300, nowMs), false, "exactly five minutes");
+assert.equal(signInTooOld(nowMs / 1000 - 301, nowMs), true, "just over five minutes");
+assert.equal(signInTooOld(undefined, nowMs), true, "no sign-in time");
+assert.equal(signInTooOld("1800000000", nowMs), true, "not a number");
 assert.equal(confirmationMatches(" Someone@Example.com ", { email: "someone@example.com", uid: "a" }), true);
 assert.equal(confirmationMatches("someone@example.co", { email: "someone@example.com", uid: "a" }), false);
 assert.equal(confirmationMatches("uid123", { email: null, uid: "uid123" }), true);

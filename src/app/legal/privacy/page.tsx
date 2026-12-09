@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DeleteMyAccount from "@/components/delete-my-account";
 import DownloadMyData from "@/components/download-my-data";
 import { PageHeading } from "@/components/dashboard-ui";
 import { absoluteUrl } from "@/lib/site-url";
@@ -38,9 +39,14 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">2. EXIF & Metadata Scrubbing on Property Media</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">2. Location and camera details in photos</h3>
+            {/* Says what the code does (lib/photo-intake.ts toUploadBlob). It used to
+                promise server-side stripping of every file, which is tracker 2.6
+                and not built yet; floor plans are uploaded as given. */}
             <p>
-              In compliance with Section 14 (Security Measures on Integrity of Personal Information), all property photographs uploaded by private sellers or practitioners undergo automated server-side EXIF metadata stripping. Embedded GPS coordinates and camera hardware identifiers are completely removed prior to public CDN delivery.
+              Before a listing photo is uploaded, your browser redraws it at listing size, which removes the location (GPS) and
+              camera details a phone stores in it. Floor plans are uploaded as you provide them, so remove any location details
+              from a floor plan file before you add it.
             </p>
           </section>
 
@@ -58,7 +64,15 @@ export default function PrivacyPolicyPage() {
               <a href="mailto:info@dynastyestates.co.za" className="font-bold text-slate-900 underline-offset-2 hover:underline dark:text-white">
                 info@dynastyestates.co.za
               </a>
-              .
+              . You can also{" "}
+              <a href="#your-data" className="font-bold text-slate-900 underline-offset-2 hover:underline dark:text-white">
+                download your data
+              </a>{" "}
+              or{" "}
+              <a href="#delete-account" className="font-bold text-slate-900 underline-offset-2 hover:underline dark:text-white">
+                delete your account
+              </a>{" "}
+              yourself, below.
             </p>
           </section>
         </article>
@@ -71,6 +85,35 @@ export default function PrivacyPolicyPage() {
             applications you sent, your listings and your e-mail settings.
           </p>
           <DownloadMyData />
+        </section>
+
+        {/* Deleting your own account (POPIA section 24; tracker 2.5, decision 15). */}
+        <section
+          id="delete-account"
+          className="mt-6 scroll-mt-24 space-y-3 rounded-2xl border border-rose-600/20 bg-rose-50/50 p-5 dark:border-rose-500/20 dark:bg-rose-950/20"
+        >
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">Delete your account</h2>
+          <p className="text-sm text-slate-700 dark:text-slate-300">This can&apos;t be undone. When you delete your account:</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+            <li>Your listings are taken off the site.</li>
+            <li>
+              Your profile, saved homes, collections, saved searches and e-mail settings are deleted, and you can no longer sign
+              in.
+            </li>
+            <li>
+              Enquiries and applications you sent stay with the agent or seller who received them, without your name, e-mail
+              address or phone number.
+            </li>
+            <li>
+              If you are a registered property practitioner, your name, certificate number and verification are kept as a
+              compliance record; your contact details are deleted.
+            </li>
+          </ul>
+          <p className="text-sm text-slate-700 dark:text-slate-300">
+            Download your data first if you&apos;d like a copy. For your safety you&apos;ll need to have signed in within the last
+            five minutes.
+          </p>
+          <DeleteMyAccount />
         </section>
       </div>
     </main>

@@ -38,6 +38,32 @@ export function deletionRefusal(target: { uid: string; role: string | null; deve
   return null;
 }
 
+/**
+ * "Delete my account" (tracker 2.5): how recently the person must have signed
+ * in. Someone at an unlocked computer, or holding a stolen session, should not
+ * be able to delete the account; signing in again proves it is them.
+ */
+export const SELF_DELETE_SIGN_IN_WINDOW_S = 5 * 60;
+
+/** True when the sign-in (`auth_time` in the ID token, in seconds) is too old to delete the account. */
+export function signInTooOld(authTimeSeconds: unknown, nowMs: number): boolean {
+  if (typeof authTimeSeconds !== "number" || !Number.isFinite(authTimeSeconds)) return true;
+  return nowMs / 1000 - authTimeSeconds > SELF_DELETE_SIGN_IN_WINDOW_S;
+}
+
+/** Why a person may not delete their own account themselves, or null when they may. */
+export function selfDeletionRefusal(account: { role: string | null; developer: boolean; agencyMembers: number }): string | null {
+  if (account.developer || account.role === "developer" || account.role === "admin" || account.role === "moderator") {
+    // A developer could otherwise lock the team out of the console by mistake.
+    return "This is a staff account. Ask a developer to delete it from the console.";
+  }
+  if (account.agencyMembers > 0) {
+    const n = account.agencyMembers;
+    return `Your agency still has ${n} member${n === 1 ? "" : "s"}. Remove ${n === 1 ? "them" : "them all"} under Agency > Team first, so their listings and enquiries are not left without an agency.`;
+  }
+  return null;
+}
+
 /** The typed confirmation must be the account's e-mail address (or, without one, its id), case aside. */
 export function confirmationMatches(typed: unknown, account: { email: string | null; uid: string }): boolean {
   if (typeof typed !== "string") return false;
