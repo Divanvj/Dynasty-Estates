@@ -143,7 +143,13 @@ function env(name: string): string {
   return (process.env[name] ?? "").trim();
 }
 
+/** `npm run dev:emulators`: nothing leaves the machine, whatever keys .env.local holds (tracker 2.1). */
+export function onEmulators(): boolean {
+  return process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
+}
+
 function provider(): Provider | null {
+  if (onEmulators()) return null;
   if (env("BREVO_API_KEY")) return brevo(env("BREVO_API_KEY"));
   if (env("RESEND_API_KEY")) return resend(env("RESEND_API_KEY"));
   return null;
@@ -212,6 +218,8 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   // The recipient's own choice first, so the log says why plainly.
   if (!wanted) {
     result = { status: "skipped", reason: `Turned off by the recipient (${message.optOut!.pref}).` };
+  } else if (onEmulators()) {
+    result = { status: "skipped", reason: "Running on the local emulators: e-mail is never sent." };
   } else if (!p) {
     result = { status: "skipped", reason: "No e-mail provider key is set (BREVO_API_KEY or RESEND_API_KEY)." };
   } else if (!fromEmail) {
