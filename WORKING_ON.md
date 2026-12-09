@@ -13,6 +13,7 @@ lines keep its own merges trivial.
 | LEADEPC346 | `LEADEPC346/listing-insights` | Listing insights (tracker 2.22): `src/components/listing-detail.tsx`, `src/app/agent/dashboard/page.tsx` (plan card), new `src/app/api/listings/[id]/insights/`, new `src/app/api/account/plan/`, new `src/lib/listing-demand.ts`, `src/lib/listing-review.ts`, `src/lib/server/listing-demand.ts`; `src/lib/listing-stats.ts` (week-on-week helper) | 2026-12-09 |
 | LEADEPC346 | `LEADEPC346/listing-freshness` | "Listed N days ago" (tracker 2.25): property card date line, listing page facts | 2026-12-09 |
 | LEADEPC346 | `LEADEPC346/emulator-dev` | Local development on the emulators (tracker 2.1): `src/lib/firebase.ts` (connect when `NEXT_PUBLIC_USE_EMULATORS=1`), `src/lib/server/firebase-admin.ts`, `package.json` scripts, new `scripts/seed-emulators.mjs` | 2026-12-09 |
+| LEADEPC346 | `LEADEPC346/a11y-pass` | Accessibility pass (tracker 2.26): `src/components/true-cost-calculator.tsx` (switch name), `src/components/expandable-search-panel.tsx` (focus ring on the search box; class only) | 2026-12-09 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
