@@ -58,3 +58,6 @@ next-env.d.ts
 # UX audit screenshots: ~28MB and regenerable from the capture harness.
 # The markdown references them by path; keep them locally, out of the repo.
 docs/ux-audit/screenshots/
+
+# Local emulator data (npm run dev:emulators)
+.emulator-data/
