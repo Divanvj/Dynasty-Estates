@@ -2,11 +2,28 @@
 
 import { useState } from "react";
 
+import { MAIL_RETRY_DAYS, resendExpired } from "@/lib/mail-retry";
+
 import { ConsoleRequestError, consoleJson, dateTime, useConsole, useConsoleData } from "../_lib/console-client";
 import { Button, Empty, ErrorNotice, Facts, PageHeader, Panel, Pill, RefreshButton, SkeletonRows, StateBadge } from "../_components/ui";
 
 type Setup = { provider: string | null; fromEmail: string | null; fromName: string; alertsTo: string[]; ready: boolean };
-type LogRow = { id: string; kind: string; to: string; subject: string; ref: string | null; status: "sent" | "skipped" | "failed"; provider: string | null; detail: string | null; at: string };
+type LogRow = {
+  id: string;
+  kind: string;
+  to: string;
+  subject: string;
+  ref: string | null;
+  status: "sent" | "skipped" | "failed";
+  provider: string | null;
+  detail: string | null;
+  at: string;
+  /** A failed e-mail kept whole for a resend (lib/mail-retry.ts). */
+  resendable?: boolean;
+  resentAt?: string;
+  resentBy?: string;
+  resentStatus?: "sent" | "skipped" | "failed";
+};
 type EmailResponse = { setup: Setup; log: LogRow[] };
 type TestResult = { result: { status: string; reason?: string; error?: string; messageId?: string | null } };
 
@@ -17,6 +34,8 @@ const KIND: Record<string, string> = {
   ops_alert: "Nightly alert",
   weekly_report: "Weekly report",
   saved_search: "Saved-search alert",
+  price_drop: "Price-drop alert",
+  ffc_reminder: "Certificate reminder",
   verify_email: "Confirm e-mail address",
   password_reset: "Password reset",
   enquiry_nudge: "Enquiry reminder",
@@ -33,6 +52,24 @@ export default function EmailPage() {
   const [sending, setSending] = useState(false);
   const [testError, setTestError] = useState<ConsoleRequestError | null>(null);
   const [testOutcome, setTestOutcome] = useState<string | null>(null);
+  const [resending, setResending] = useState<string | null>(null);
+  const [resent, setResent] = useState<Record<string, string>>({});
+
+  async function resend(row: LogRow) {
+    setResending(row.id);
+    try {
+      const { result } = await consoleJson<TestResult>(user, "/api/console/email", { method: "POST", body: JSON.stringify({ action: "resend", id: row.id }) });
+      setResent((r) => ({
+        ...r,
+        [row.id]: result.status === "sent" ? "Resent." : result.status === "skipped" ? `Not sent: ${result.reason}` : `Failed again: ${result.error}`,
+      }));
+      refresh();
+    } catch (err) {
+      setResent((r) => ({ ...r, [row.id]: (err as ConsoleRequestError).message }));
+    } finally {
+      setResending(null);
+    }
+  }
 
   async function sendTest(to: "me" | "alerts") {
     setSending(true);
@@ -141,7 +178,10 @@ export default function EmailPage() {
         </Panel>
       </div>
 
-      <Panel title="Recent e-mails" description="The last 50 attempts, newest first. Recipients are partly hidden.">
+      <Panel
+        title="Recent e-mails"
+        description={`The last 50 attempts, newest first. Recipients are partly hidden. A failed e-mail can be resent for ${MAIL_RETRY_DAYS} days, except those carrying a one-time link (confirm e-mail, password reset, staff invitation): the person asks for a new one.`}
+      >
         {!data ? (
           <SkeletonRows rows={5} />
         ) : data.log.length === 0 ? (
@@ -157,8 +197,26 @@ export default function EmailPage() {
                     {row.provider ? ` · ${row.provider}` : ""}
                   </p>
                   {row.status !== "sent" && row.detail ? <p className="mt-0.5 text-[var(--ink-subtle)]">{row.detail}</p> : null}
+                  {row.resentAt ? (
+                    <p className="mt-0.5 text-[var(--ink-subtle)]">
+                      Resent {dateTime(row.resentAt)}
+                      {row.resentBy ? ` by ${row.resentBy}` : ""}: {row.resentStatus === "sent" ? "sent" : row.resentStatus === "skipped" ? "skipped (see the newer row)" : "failed again (see the newer row)"}
+                    </p>
+                  ) : null}
+                  {resent[row.id] ? (
+                    <p role="status" className="mt-0.5 text-[var(--ink)]">
+                      {resent[row.id]}
+                    </p>
+                  ) : null}
                 </div>
-                <StateBadge state={row.status === "sent" ? "ok" : row.status === "skipped" ? "warning" : "error"} label={row.status === "sent" ? "Sent" : row.status === "skipped" ? "Skipped" : "Failed"} />
+                <div className="flex items-center gap-2">
+                  {row.status === "failed" && row.resendable && !row.resentAt && !resendExpired(row.at, Date.now()) ? (
+                    <Button loading={resending === row.id} disabled={resending !== null && resending !== row.id} onClick={() => void resend(row)}>
+                      Resend
+                    </Button>
+                  ) : null}
+                  <StateBadge state={row.status === "sent" ? "ok" : row.status === "skipped" ? "warning" : "error"} label={row.status === "sent" ? "Sent" : row.status === "skipped" ? "Skipped" : "Failed"} />
+                </div>
               </li>
             ))}
           </ul>
