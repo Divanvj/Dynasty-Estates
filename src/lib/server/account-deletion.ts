@@ -147,6 +147,8 @@ async function runDeletion(user: UserRecord, by: { caller: ConsoleCaller | null 
     ...(await refs(db().collection("saved_searches").where("userId", "==", uid))),
     ...(await refs(db().collection("agency_members").where("memberUid", "==", uid))),
     ...(user.email ? await refs(db().collection("agency_invites").where("email", "==", user.email.toLowerCase())) : []),
+    // Failed e-mails kept for a resend (console part 4d) hold the address and the text.
+    ...(user.email ? await refs(db().collection("mail_retry").where("toEmail", "==", user.email.toLowerCase())) : []),
   ];
   const isPrincipal = (await db().doc(`agencies/${uid}`).get()).exists;
   if (isPrincipal) {
