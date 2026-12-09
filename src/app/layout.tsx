@@ -151,6 +151,14 @@ export default function RootLayout({
            the bar is sized from. */
         className="min-h-full bg-[var(--background)] text-[var(--foreground)] transition-colors duration-300 antialiased pb-[calc(var(--dyn-mobile-nav-h)+env(safe-area-inset-bottom))] lg:pb-0"
       >
+        {/* Keyboard and screen-reader users jump past the header and menus
+            (tracker 2.26). Hidden until it has focus: the first Tab on any page. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:bg-surface-panel dark:focus:text-white"
+        >
+          Skip to content
+        </a>
         <ThemeProvider>
           <AuthProvider>
             {/* Before `{children}`, so the sticky bar pins to the top of the
@@ -167,6 +175,8 @@ export default function RootLayout({
             <SiteChrome>
               <SiteHeader />
             </SiteChrome>
+            {/* Where "Skip to content" lands; the page's own content follows. */}
+            <div id="main-content" tabIndex={-1} className="scroll-mt-24 outline-none" />
             {children}
             {/* One footer under every page (hidden on the console, sign-in and
                 map search, which fill the screen with their own frame). */}
