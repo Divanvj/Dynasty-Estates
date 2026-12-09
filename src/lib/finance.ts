@@ -12,6 +12,28 @@
 /** South African VAT, as a fraction. */
 export const VAT_RATE = 0.15;
 
+/**
+ * South Africa's prime lending rate, in percent (tracker 2.24). By convention
+ * prime is the Reserve Bank's repo rate plus 3.5 points: repo 7.25%, held at
+ * the Monetary Policy Committee meeting of 19 November 2026. The committee
+ * meets about every two months, so check this after each meeting (next:
+ * January 2027) and change PRIME_RATE and PRIME_RATE_AS_AT together. Both
+ * calculators start at this rate and show the date beside it, so a stale
+ * figure is visible rather than presented as current.
+ */
+export const PRIME_RATE = 10.75;
+export const PRIME_RATE_AS_AT = "19 Nov 2026";
+
+/** The calculators' quick-pick rates: prime minus one point, prime, prime plus one. */
+export function primeRateChoices(): { label: string; value: number }[] {
+  const fmt = (rate: number) => `${rate.toFixed(2)}%`;
+  return [
+    { label: `Prime - 1% (${fmt(PRIME_RATE - 1)})`, value: PRIME_RATE - 1 },
+    { label: `Prime (${fmt(PRIME_RATE)})`, value: PRIME_RATE },
+    { label: `Prime + 1% (${fmt(PRIME_RATE + 1)})`, value: PRIME_RATE + 1 },
+  ];
+}
+
 export type DutyBracket = {
   /** Duty is charged on the value above this (rand). */
   from: number;

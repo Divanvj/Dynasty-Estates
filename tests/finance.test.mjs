@@ -11,6 +11,9 @@ import {
   describeDutyRange,
   maxLoanForRepayment,
   monthlyRepayment,
+  PRIME_RATE,
+  PRIME_RATE_AS_AT,
+  primeRateChoices,
   TRANSFER_DUTY_BRACKETS,
   TRANSFER_DUTY_THRESHOLD,
   transferDuty,
@@ -115,5 +118,19 @@ assert.equal(deedsBondFee(30_000_000), 6_781);
 assert.equal(deedsBondFee(30_000_001), 9_690);
 
 assert.equal(VAT_RATE, 0.15);
+
+// --- Prime lending rate (tracker 2.24): repo 7.25% + 3.5, held by the
+// Reserve Bank on 19 November 2026. Both calculators and /sell start here.
+assert.equal(PRIME_RATE, 10.75);
+assert.equal(PRIME_RATE_AS_AT, "19 Nov 2026");
+assert.deepEqual(
+  primeRateChoices().map((c) => [c.label, c.value]),
+  [
+    ["Prime - 1% (9.75%)", 9.75],
+    ["Prime (10.75%)", 10.75],
+    ["Prime + 1% (11.75%)", 11.75],
+  ],
+);
+assert.equal(monthlyRepayment(4_850_000, PRIME_RATE, 20), 49_239);
 
 console.log("finance: ok");

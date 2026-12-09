@@ -16,6 +16,9 @@ import {
   deedsBondFee,
   deedsTransferFee,
   monthlyRepayment,
+  PRIME_RATE,
+  PRIME_RATE_AS_AT,
+  primeRateChoices,
   TRANSFER_DUTY_THRESHOLD,
   transferDuty as dutyFor,
   VAT_RATE,
@@ -49,7 +52,7 @@ export default function TrueCostCalculator({
 }) {
   const [purchasePrice, setPurchasePrice] = useState<number>(askingPriceZAR);
   const [depositPercent, setDepositPercent] = useState<number>(10);
-  const [interestRate, setInterestRate] = useState<number>(11.75); // SA benchmark prime
+  const [interestRate, setInterestRate] = useState<number>(PRIME_RATE);
   const [tenureYears, setTenureYears] = useState<number>(20);
   const [levy, setLevy] = useState<number>(monthlyLevy);
   const [rates, setRates] = useState<number>(monthlyRates);
@@ -158,7 +161,7 @@ export default function TrueCostCalculator({
   function handleReset() {
     setPurchasePrice(askingPriceZAR);
     setDepositPercent(10);
-    setInterestRate(11.75);
+    setInterestRate(PRIME_RATE);
     setTenureYears(20);
     setLevy(monthlyLevy);
     setRates(monthlyRates);
@@ -778,7 +781,7 @@ export default function TrueCostCalculator({
               Interest Rate ({interestRate.toFixed(2)}%)
             </label>
             <span className="text-slate-600 font-medium text-xs dark:text-slate-400">
-              Prime rate: 11.75%
+              Prime rate: {PRIME_RATE.toFixed(2)}% ({PRIME_RATE_AS_AT})
             </span>
           </div>
 
@@ -816,11 +819,7 @@ export default function TrueCostCalculator({
 
           {/* Quick Rate Chips */}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {[
-              { label: "Prime - 1% (10.75%)", value: 10.75 },
-              { label: "Prime (11.75%)", value: 11.75 },
-              { label: "Prime + 1% (12.75%)", value: 12.75 },
-            ].map((chip) => (
+            {primeRateChoices().map((chip) => (
               <button
                 key={chip.label}
                 type="button"

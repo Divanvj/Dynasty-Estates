@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CheckIcon, SunIcon } from "@/components/icons";
+import { monthlyRepayment, PRIME_RATE } from "@/lib/finance";
 import { formatZAR } from "@/lib/formatters";
 import { VAT_REGISTERED, packagesFor, perMonth } from "@/lib/pricing";
 import { absoluteUrl } from "@/lib/site-url";
@@ -23,13 +24,10 @@ const panel =
   "rounded-panel border border-white/70 bg-white/55 shadow-[0_20px_45px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel/80 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]";
 
 /** The example listing card. Figures use the same bond maths and defaults as
- *  the True Cost calculator on a real listing (10% deposit, 11.75%, 20 years). */
+ *  the True Cost calculator on a real listing (10% deposit, prime, 20 years). */
 const EXAMPLE = { price: 1_850_000, levy: 1_450, rates: 1_120 };
 function exampleBond(price: number): number {
-  const loan = price - Math.round(price * 0.1);
-  const r = 11.75 / 100 / 12;
-  const n = 20 * 12;
-  return Math.round((loan * (r * Math.pow(1 + r, n))) / (Math.pow(1 + r, n) - 1));
+  return monthlyRepayment(price - Math.round(price * 0.1), PRIME_RATE, 20);
 }
 
 function WaterDropIcon() {
@@ -126,7 +124,7 @@ export default function SellPage() {
                   <dd className="tabular-nums">{formatZAR(trueCost)}</dd>
                 </div>
               </dl>
-              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">10% deposit, 11.75% over 20 years</p>
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">10% deposit, {PRIME_RATE.toFixed(2)}% over 20 years</p>
             </div>
 
             <ul className="mt-4 flex flex-wrap gap-2 text-sm font-medium">
