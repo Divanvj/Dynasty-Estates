@@ -39,8 +39,9 @@ const accounts = [
   { uid: "buyer2-local", email: "buyer2@dynasty.test", displayName: "Ben Buyer", claims: { role: "buyer" } },
 ];
 for (const a of accounts) {
-  const fields = { email: a.email, displayName: a.displayName, password: LOCAL_PASSWORD, emailVerified: true };
-  await auth.updateUser(a.uid, fields).catch(() => auth.createUser({ uid: a.uid, ...fields }));
+  const fields = { email: a.email, displayName: a.displayName, emailVerified: true };
+  // The password only on creation: setting it again would sign everyone out.
+  await auth.updateUser(a.uid, fields).catch(() => auth.createUser({ uid: a.uid, ...fields, password: LOCAL_PASSWORD }));
   await auth.setCustomUserClaims(a.uid, a.claims);
   await db.doc(`users/${a.uid}`).set({
     uid: a.uid,
