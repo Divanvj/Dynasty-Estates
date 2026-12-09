@@ -10,6 +10,7 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | LEADEPC346 | `LEADEPC346/console-*` | Developer console overhaul ("Aurora Glass"): `src/app/console/**`, `src/app/api/console/**`, `src/lib/server/console-*.ts`, `src/lib/server/platform-checks.ts`; part 3 also: `src/lib/auth.ts` + `src/app/auth/login/page.tsx` (two-step code at sign-in), new `src/app/auth/two-step/`, `src/lib/server/admin-auth.ts`, `src/app/api/cron/nightly/route.ts`, `scripts/two-step-off.mjs`; part 4 (management) also: `src/lib/server/mail.ts` + `mail-templates.ts` (new kinds), `src/app/api/admin/practitioners/route.ts` (shared decision), new `src/lib/server/practitioner-decision.ts`; 4c also `src/app/api/admin/moderation/route.ts` + new `src/lib/server/moderation-decision.ts` (shared listing decisions) (designs: `docs/superpowers/specs/2026-12-04-console-aurora-design.md`, `2026-12-07-console-management-design.md`) | 2026-12-04 |
+| LEADEPC346 | `LEADEPC346/prime-rate`, `LEADEPC346/seo-cleanup` | Prime rate: `src/lib/finance.ts`, `src/components/true-cost-calculator.tsx`, `src/components/calculators-view.tsx`. SEO: `src/app/for-sale/**`, `src/app/to-rent/**`, `src/app/sitemap.ts`, `src/components/seo-structured-data.tsx`, `src/app/layout.tsx` (site JSON-LD only) | 2026-12-09 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 
 ## Recently merged
