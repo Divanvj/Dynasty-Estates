@@ -47,6 +47,9 @@ jobs:
       - name: Run automated SEO test suite
         run: node tests/seo.test.mjs
 
+      - name: Run area-page tests (made-up places 404, empty areas not indexed)
+        run: node tests/area-pages.test.mjs
+
       - name: Run automated duplicate detection test suite
         run: node tests/duplicate-detector.test.mjs
 

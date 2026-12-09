@@ -5,8 +5,7 @@ import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
 
-import { getPropertyList } from "@/lib/property-data";
-import { getRecordsByLocation } from "@/lib/property-service";
+import { loadCityPage } from "@/lib/area-page-data";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { jsonLd } from "@/lib/json-ld";
 
@@ -16,29 +15,22 @@ import { jsonLd } from "@/lib/json-ld";
 // still showed on the live home page).
 export const revalidate = 300;
 
-function capitalize(str: string): string {
-  return str
-    .split(/[-_ ]+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ province: string; city: string }>;
 }): Promise<Metadata> {
   const { province, city } = await params;
-  const provName = capitalize(province);
-  const cityName = capitalize(city);
+  const { provName, cityName, provSlug, citySlug, robots } = await loadCityPage({ province, city, deal: "rent" });
 
   const title = `Properties & Apartments To Rent in ${cityName}, ${provName}`;
   const description = `Discover verified executive rentals and luxury apartments in ${cityName}, ${provName}. Features instant digital tenancy applications, move-in cost schedules, and high security.`;
-  const canonicalUrl = absoluteUrl(`/to-rent/${province.toLowerCase()}/${city.toLowerCase()}`);
+  const canonicalUrl = absoluteUrl(`/to-rent/${provSlug}/${citySlug}`);
 
   return {
     title,
     description,
+    robots,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -58,18 +50,8 @@ export default async function ToRentLocationPage({
   params: Promise<{ province: string; city: string }>;
 }) {
   const { province, city } = await params;
-  const provName = capitalize(province);
-  const cityName = capitalize(city);
-  const provSlug = province.toLowerCase();
-  const citySlug = city.toLowerCase();
-
-  const allProperties = await getPropertyList();
-  const properties = getRecordsByLocation({
-    province: provName,
-    city: cityName,
-    transactionType: "rent",
-    properties: allProperties,
-  });
+  // A made-up place is a 404 (tracker 2.23).
+  const { provName, cityName, provSlug, citySlug, properties } = await loadCityPage({ province, city, deal: "rent" });
 
 
   const breadcrumbSchema = {

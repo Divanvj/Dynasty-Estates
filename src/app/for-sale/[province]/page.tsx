@@ -5,8 +5,7 @@ import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
 
-import { getPropertyList, matchProvinceName, southAfricanCitiesByProvince } from "@/lib/property-data";
-import { getRecordsByLocation } from "@/lib/property-service";
+import { loadProvincePage } from "@/lib/area-page-data";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { jsonLd } from "@/lib/json-ld";
 
@@ -16,28 +15,22 @@ import { jsonLd } from "@/lib/json-ld";
 // still showed on the live home page).
 export const revalidate = 300;
 
-function capitalize(str: string): string {
-  return str
-    .split(/[-_ ]+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ province: string }>;
 }): Promise<Metadata> {
   const { province } = await params;
-  const matchedProv = matchProvinceName(province) || capitalize(province);
+  const { provName: matchedProv, provSlug, robots } = await loadProvincePage({ province, deal: "sale" });
 
   const title = `Properties & Luxury Homes For Sale in ${matchedProv}`;
   const description = `Explore premier properties, security estates, and luxury homes for sale across ${matchedProv}, South Africa. Verified listings with solar resilience and SARS transfer duty tools.`;
-  const canonicalUrl = absoluteUrl(`/for-sale/${province.toLowerCase()}`);
+  const canonicalUrl = absoluteUrl(`/for-sale/${provSlug}`);
 
   return {
     title,
     description,
+    robots,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -57,17 +50,8 @@ export default async function ForSaleProvincePage({
   params: Promise<{ province: string }>;
 }) {
   const { province } = await params;
-  const provName = matchProvinceName(province) || capitalize(province);
-  const provSlug = province.toLowerCase();
-
-  const allProperties = await getPropertyList();
-  const properties = getRecordsByLocation({
-    province: provName,
-    transactionType: "sale",
-    properties: allProperties,
-  });
-
-  const knownCities = southAfricanCitiesByProvince[provName] ?? [];
+  // A made-up province is a 404 (tracker 2.23).
+  const { provName, provSlug, properties, knownCities } = await loadProvincePage({ province, deal: "sale" });
 
   const citiesWithListings = Array.from(
     new Set(

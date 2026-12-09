@@ -12,6 +12,7 @@ import VerifyEmailBanner from "@/components/verify-email-banner";
 import TelemetryReporter from "@/components/telemetry-reporter";
 import TestRoleDock from "@/components/test-role-switcher";
 import { ThemeProvider } from "@/components/theme-provider";
+import { jsonLd } from "@/lib/json-ld";
 import { SITE_URL } from "@/lib/site-url";
 
 const geistSans = Geist({
@@ -36,6 +37,33 @@ export const viewport: Viewport = {
 // it the generated card below is emitted as a relative path, which no scraper
 // will fetch — the reason every page shared from this site produced a blank
 // preview card.
+/**
+ * Organization and WebSite structured data (tracker 2.23): the site's name,
+ * logo and contact address, and the sitelinks search box, which opens /search
+ * with the words typed (search-content.tsx reads `q` as places).
+ */
+const SITE_SCHEMA = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Dynasty Estates",
+    url: SITE_URL,
+    logo: `${SITE_URL}/dynasty-logo.png`,
+    email: "info@dynastyestates.co.za",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Dynasty Estates",
+    url: SITE_URL,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  },
+];
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -112,6 +140,8 @@ export default function RootLayout({
             })();`,
           }}
         />
+        {/* Who runs the site and how to search it, for search engines (tracker 2.23). */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(SITE_SCHEMA) }} />
       </head>
       <body
         suppressHydrationWarning

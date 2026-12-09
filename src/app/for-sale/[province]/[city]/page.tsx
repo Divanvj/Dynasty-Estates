@@ -5,8 +5,7 @@ import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
 
-import { getPropertyList } from "@/lib/property-data";
-import { getRecordsByLocation } from "@/lib/property-service";
+import { loadCityPage } from "@/lib/area-page-data";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { jsonLd } from "@/lib/json-ld";
 
@@ -16,30 +15,23 @@ import { jsonLd } from "@/lib/json-ld";
 // still showed on the live home page).
 export const revalidate = 300;
 
-function capitalize(str: string): string {
-  return str
-    .split(/[-_ ]+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ province: string; city: string }>;
 }): Promise<Metadata> {
   const { province, city } = await params;
-  const provName = capitalize(province);
-  const cityName = capitalize(city);
+  const { provName, cityName, provSlug, citySlug, robots } = await loadCityPage({ province, city, deal: "sale" });
 
   const title = `Properties For Sale in ${cityName}, ${provName}`;
   // "Deeds Office insights" removed: no registry data is connected.
   const description = `Browse homes, apartments and off-plan estates for sale in ${cityName}, ${provName}, with solar resilience and private security details.`;
-  const canonicalUrl = absoluteUrl(`/for-sale/${province.toLowerCase()}/${city.toLowerCase()}`);
+  const canonicalUrl = absoluteUrl(`/for-sale/${provSlug}/${citySlug}`);
 
   return {
     title,
     description,
+    robots,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -59,18 +51,8 @@ export default async function ForSaleLocationPage({
   params: Promise<{ province: string; city: string }>;
 }) {
   const { province, city } = await params;
-  const provName = capitalize(province);
-  const cityName = capitalize(city);
-  const provSlug = province.toLowerCase();
-  const citySlug = city.toLowerCase();
-
-  const allProperties = await getPropertyList();
-  const properties = getRecordsByLocation({
-    province: provName,
-    city: cityName,
-    transactionType: "sale",
-    properties: allProperties,
-  });
+  // A made-up place is a 404 (tracker 2.23).
+  const { provName, cityName, provSlug, citySlug, properties } = await loadCityPage({ province, city, deal: "sale" });
 
 
   const breadcrumbSchema = {

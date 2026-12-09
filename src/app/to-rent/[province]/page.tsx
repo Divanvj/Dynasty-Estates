@@ -5,8 +5,7 @@ import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
 
-import { getPropertyList, matchProvinceName, southAfricanCitiesByProvince } from "@/lib/property-data";
-import { getRecordsByLocation } from "@/lib/property-service";
+import { loadProvincePage } from "@/lib/area-page-data";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { jsonLd } from "@/lib/json-ld";
 
@@ -16,28 +15,22 @@ import { jsonLd } from "@/lib/json-ld";
 // still showed on the live home page).
 export const revalidate = 300;
 
-function capitalize(str: string): string {
-  return str
-    .split(/[-_ ]+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ province: string }>;
 }): Promise<Metadata> {
   const { province } = await params;
-  const matchedProv = matchProvinceName(province) || capitalize(province);
+  const { provName: matchedProv, provSlug, robots } = await loadProvincePage({ province, deal: "rent" });
 
   const title = `Properties & Apartments To Rent in ${matchedProv}`;
   const description = `Discover verified executive rentals and luxury apartments across ${matchedProv}, South Africa. Includes move-in schedules and digital tenancy applications.`;
-  const canonicalUrl = absoluteUrl(`/to-rent/${province.toLowerCase()}`);
+  const canonicalUrl = absoluteUrl(`/to-rent/${provSlug}`);
 
   return {
     title,
     description,
+    robots,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -57,17 +50,8 @@ export default async function ToRentProvincePage({
   params: Promise<{ province: string }>;
 }) {
   const { province } = await params;
-  const provName = matchProvinceName(province) || capitalize(province);
-  const provSlug = province.toLowerCase();
-
-  const allProperties = await getPropertyList();
-  const properties = getRecordsByLocation({
-    province: provName,
-    transactionType: "rent",
-    properties: allProperties,
-  });
-
-  const knownCities = southAfricanCitiesByProvince[provName] ?? [];
+  // A made-up province is a 404 (tracker 2.23).
+  const { provName, provSlug, properties, knownCities } = await loadProvincePage({ province, deal: "rent" });
 
   const citiesWithListings = Array.from(
     new Set(

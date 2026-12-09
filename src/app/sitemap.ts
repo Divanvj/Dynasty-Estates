@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import { verifiedPractitioners } from "@/lib/agents-data";
-import { getPropertyList } from "@/lib/property-data";
+import { pathSlug } from "@/lib/area-pages";
+import { getPropertyList, matchProvinceName } from "@/lib/property-data";
 import { SITE_URL } from "@/lib/site-url";
 
 // The catalogue changes without a deploy (listings published, sold, removed),
@@ -103,36 +104,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  // 3. Dynamic Location & Transaction Landing Hubs
-  // Discovered from active inventory so sitemaps never emit broken or ghost routes.
+  // 3. Area pages, only where homes are listed (tracker 2.23). An area with
+  // no homes is not indexed (see lib/area-pages.ts), so listing it here would
+  // send search engines to pages they are then told to skip. That is also why
+  // a for-sale home no longer adds its city's to-rent page, and why there are
+  // no fallback cities when the catalogue is empty.
   const provinceSet = new Set<string>();
   const citySet = new Set<string>(); // "type:province:city"
 
   for (const p of properties) {
-    if (p.province) {
-      const provSlug = p.province.toLowerCase().replace(/\s+/g, "-");
-      provinceSet.add(`for-sale:${provSlug}`);
-      provinceSet.add(`to-rent:${provSlug}`);
-
-      if (p.city) {
-        const citySlug = p.city.toLowerCase().replace(/\s+/g, "-");
-        const type = p.listingType === "rent" ? "to-rent" : "for-sale";
-        citySet.add(`${type}:${provSlug}:${citySlug}`);
-        // Ensure both transaction hubs exist for high-inventory metros
-        citySet.add(`for-sale:${provSlug}:${citySlug}`);
-        citySet.add(`to-rent:${provSlug}:${citySlug}`);
-      }
-    }
-  }
-
-  // Fallback core hubs if database is initializing
-  if (citySet.size === 0) {
-    citySet.add("for-sale:gauteng:pretoria");
-    citySet.add("for-sale:gauteng:johannesburg");
-    citySet.add("to-rent:gauteng:johannesburg");
-    citySet.add("for-sale:western-cape:cape-town");
-    citySet.add("to-rent:western-cape:cape-town");
-    citySet.add("for-sale:kwazulu-natal:durban");
+    const provName = p.province ? matchProvinceName(p.province) : null;
+    if (!provName) continue;
+    const type = p.listingType === "rent" ? "to-rent" : "for-sale";
+    const provSlug = pathSlug(provName);
+    provinceSet.add(`${type}:${provSlug}`);
+    if (p.city) citySet.add(`${type}:${provSlug}:${pathSlug(p.city)}`);
   }
 
   const provinceRoutes: MetadataRoute.Sitemap = Array.from(provinceSet).map((entry) => {
