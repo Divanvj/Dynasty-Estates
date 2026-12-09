@@ -62,6 +62,12 @@ export type PropertyRecord = {
    */
   sale?: { soldOn: string; price?: number };
   /**
+   * When the listing went live, as an ISO date: `publishedAt`, stamped on
+   * approval since #40, else when it was created. Structured data gives search
+   * engines this as datePosted (tracker 2.23); absent when neither is stored.
+   */
+  publishedAt?: string;
+  /**
    * A made-up home shown so the catalogue is not empty before real listings
    * arrive. Set only in Firestore (`example: true`); the page labels it and
    * offers no way to enquire, since there is nobody to reach.
@@ -400,6 +406,16 @@ export const RETIRED_SAMPLE_LISTING_IDS: readonly string[] = [
   "waterkloof-crest", "simbithi-eco-estate", "crescent-villa", "dainfern-golf-estate", "steenberg-golf-estate",
 ];
 
+/** A stored date (Firestore Timestamp or ISO string) as an ISO string, or undefined. */
+function isoDate(value: unknown): string | undefined {
+  let date: Date | null = null;
+  if (typeof value === "string") date = new Date(value);
+  else if (value && typeof (value as { toDate?: unknown }).toDate === "function") {
+    date = (value as { toDate: () => Date }).toDate();
+  }
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : undefined;
+}
+
 /** Shown for a stored listing that has no photo. A neutral graphic, never a stand-in house. */
 export const NO_PHOTO_IMAGE = "/listing-no-photo.png";
 
@@ -458,6 +474,7 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
             ? { soldOn: data.sale.soldOn, ...(typeof data.sale.price === "number" ? { price: data.sale.price } : {}) }
             : undefined,
         example: data.example === true ? true : undefined,
+        publishedAt: isoDate(data.publishedAt) ?? isoDate(data.createdAt),
         gallery: Array.isArray(data.gallery) && data.gallery.length > 0
           ? data.gallery
           : [typeof data.image === "string" && data.image ? data.image : NO_PHOTO_IMAGE],
