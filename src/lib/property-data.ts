@@ -67,6 +67,8 @@ export type PropertyRecord = {
    * engines this as datePosted (tracker 2.23); absent when neither is stored.
    */
   publishedAt?: string;
+  /** When the listing was last changed, as an ISO date ("Updated 2 days ago", tracker 2.25). */
+  updatedAt?: string;
   /**
    * A made-up home shown so the catalogue is not empty before real listings
    * arrive. Set only in Firestore (`example: true`); the page labels it and
@@ -475,6 +477,7 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
             : undefined,
         example: data.example === true ? true : undefined,
         publishedAt: isoDate(data.publishedAt) ?? isoDate(data.createdAt),
+        updatedAt: isoDate(data.updatedAt),
         gallery: Array.isArray(data.gallery) && data.gallery.length > 0
           ? data.gallery
           : [typeof data.image === "string" && data.image ? data.image : NO_PHOTO_IMAGE],
