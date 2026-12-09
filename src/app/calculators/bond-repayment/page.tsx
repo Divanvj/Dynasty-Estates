@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import CalculatorsView from "@/components/calculators-view";
 import { absoluteUrl } from "@/lib/site-url";
 import { jsonLd } from "@/lib/json-ld";
+import { PRIME_RATE } from "@/lib/finance";
 
 export const metadata: Metadata = {
   title: "Home Loan Bond Repayment Calculator | South Africa Interest & Amortization",
   description:
-    "Calculate monthly South African mortgage bond repayments based on the current SARB repo and prime lending rate (11.75%). Model extra monthly payments, deposit savings, and loan term reductions.",
+    `Calculate monthly South African bond repayments at the current prime lending rate (${PRIME_RATE.toFixed(2)}%). Model extra monthly payments, deposit savings and shorter loan terms.`,
   alternates: {
     canonical: absoluteUrl("/calculators/bond-repayment"),
   },

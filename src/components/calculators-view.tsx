@@ -26,6 +26,9 @@ import {
   DEEDS_FEES_LABEL,
   deedsBondFee as deedsBondFeeFor,
   deedsTransferFee as deedsTransferFeeFor,
+  PRIME_RATE,
+  PRIME_RATE_AS_AT,
+  primeRateChoices,
 } from "@/lib/finance";
 import { PageHeading } from "@/components/dashboard-ui";
 import { formatNumber } from "@/lib/formatters";
@@ -47,7 +50,7 @@ export default function CalculatorsView({
   // Tab 1: True Cost States
   const [purchasePrice, setPurchasePrice] = useState(5500000);
   const [depositPct, setDepositPct] = useState(10);
-  const [interestRate, setInterestRate] = useState(11.75);
+  const [interestRate, setInterestRate] = useState(PRIME_RATE);
   const [loanYears, setLoanYears] = useState(20);
   const [levy, setLevy] = useState(2400);
   const [rates, setRates] = useState(1850);
@@ -65,7 +68,7 @@ export default function CalculatorsView({
 
   // Tab 5: Amortization & Extra Payment State
   const [amortLoan, setAmortLoan] = useState(4500000);
-  const [amortRate, setAmortRate] = useState(11.75);
+  const [amortRate, setAmortRate] = useState(PRIME_RATE);
   const [amortYears, setAmortYears] = useState(20);
   const [amortExtraMonthly, setAmortExtraMonthly] = useState(1500);
 
@@ -377,7 +380,7 @@ export default function CalculatorsView({
               <div>
                 <div className="flex justify-between font-semibold mb-1">
                   <label htmlFor={rateId}>Interest rate ({interestRate.toFixed(2)}%)</label>
-                  <span className="text-slate-600 font-medium text-xs dark:text-slate-400">Prime rate: 11.75%</span>
+                  <span className="text-slate-600 font-medium text-xs dark:text-slate-400">Prime rate: {PRIME_RATE.toFixed(2)}% ({PRIME_RATE_AS_AT})</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -410,16 +413,12 @@ export default function CalculatorsView({
                 </div>
                 {/* Quick Rate Chips */}
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {[
-                    { label: "Prime - 1% (10.75%)", val: 10.75 },
-                    { label: "Prime (11.75%)", val: 11.75 },
-                    { label: "Prime + 1% (12.75%)", val: 12.75 },
-                  ].map((chip) => (
+                  {primeRateChoices().map((chip) => (
                     <button
                       key={chip.label}
                       type="button"
-                      onClick={() => setInterestRate(chip.val)}
-                      className={`pill-sm font-semibold transition-all cursor-pointer ${ Math.abs(interestRate - chip.val) < 0.01 ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
+                      onClick={() => setInterestRate(chip.value)}
+                      className={`pill-sm font-semibold transition-all cursor-pointer ${ Math.abs(interestRate - chip.value) < 0.01 ? "bg-[var(--brand-teal-deep)] text-white dark:bg-emerald-700 dark:border-emerald-500/50 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]" : "border border-slate-200 bg-white/70 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-emerald-300 dark:hover:border-emerald-500/40" }`}
                     >
                       {chip.label}
                     </button>
@@ -653,7 +652,7 @@ export default function CalculatorsView({
                   </div>
                   <div className="flex justify-between py-1">
                     <span>Assumed benchmark rate:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{interestRate}% (Prime)</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{interestRate.toFixed(2)}%{Math.abs(interestRate - PRIME_RATE) < 0.01 ? " (prime)" : ""}</span>
                   </div>
                   <div className="flex justify-between py-1">
                     <span>Loan duration:</span>
