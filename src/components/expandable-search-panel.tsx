@@ -755,7 +755,10 @@ export default function ExpandableSearchPanel({
           onClick={() => {
             setIsOpen(true);
           }}
-          className="group relative flex items-center justify-between gap-2 sm:gap-3 rounded-full border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0b1719]/90 p-2 sm:p-3 min-h-[56px] sm:min-h-[70px] backdrop-blur-xl transition-all duration-200 cursor-pointer shadow-[0_12px_36px_rgba(15,23,42,0.08)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] hover:border-slate-300 dark:hover:border-emerald-500/30 hover:shadow-[0_18px_48px_rgba(15,23,42,0.12)]"
+          // focus-within (tracker 2.26): the input inside drops its own
+          // outline, so the pill shows where the keyboard is, as the
+          // filter selects do.
+          className="group relative flex items-center justify-between gap-2 sm:gap-3 rounded-full border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0b1719]/90 p-2 sm:p-3 min-h-[56px] sm:min-h-[70px] backdrop-blur-xl transition-all duration-200 cursor-pointer shadow-[0_12px_36px_rgba(15,23,42,0.08)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] hover:border-slate-300 dark:hover:border-emerald-500/30 hover:shadow-[0_18px_48px_rgba(15,23,42,0.12)] focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/30 dark:focus-within:border-emerald-400"
         >
           {/* Magnifying Glass & Location Summary / Input Field */}
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 pl-1.5 sm:pl-3">
