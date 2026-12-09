@@ -2,9 +2,17 @@
 // fails the build, so nothing here (keys, Admin SDK) can reach the browser.
 import "server-only";
 
+import type { DecodedIdToken, UserRecord } from "firebase-admin/auth";
 import { FieldValue, type DocumentReference, type Query, type UpdateData } from "firebase-admin/firestore";
 
-import { STRIP_FIELDS, confirmationMatches, deletionRefusal, withdrawnStatus } from "@/lib/account-deletion";
+import {
+  STRIP_FIELDS,
+  confirmationMatches,
+  deletionRefusal,
+  selfDeletionRefusal,
+  signInTooOld,
+  withdrawnStatus,
+} from "@/lib/account-deletion";
 
 import { actingRole, isDeveloperAccount } from "./claims";
 import { recordConsoleEvent, type ConsoleCaller } from "./console-auth";
@@ -13,7 +21,9 @@ import { adminAuth, adminDb } from "./firebase-admin";
 /*
   Deleting an account (tracker 2.5, decision 15, owner 7 Dec 2026; the rules
   are in lib/account-deletion.ts). Run from /console/users by a developer, who
-  types the account's e-mail address to confirm. Every step is idempotent, so
+  types the account's e-mail address to confirm, or by the person themselves
+  from "Delete my account" on the privacy page (deleteOwnAccount), after a
+  fresh sign-in. Every step is idempotent, so
   a run that stops part-way can simply be run again: `deleted_accounts/{uid}`
   (server-only, no personal details) says how far it got.
 
@@ -24,7 +34,9 @@ import { adminAuth, adminDb } from "./firebase-admin";
 export class DeletionError extends Error {
   constructor(
     message: string,
-    public status: 400 | 403 | 404 | 409 = 400,
+    public status: 400 | 401 | 403 | 404 | 409 = 400,
+    /** "reauth": the person must sign in again before deleting their own account. */
+    public code?: "reauth",
   ) {
     super(message);
   }
@@ -60,6 +72,7 @@ async function anonymise(query: Query, fields: readonly string[]): Promise<numbe
   return found.length;
 }
 
+/** From the developer console: a developer deletes someone else's account. */
 export async function deleteAccount(uid: string, typed: unknown, caller: ConsoleCaller): Promise<DeletionSummary> {
   if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new DeletionError("That account was not found.", 404);
   const user = await adminAuth().getUser(uid).catch(() => null);
@@ -70,9 +83,44 @@ export async function deleteAccount(uid: string, typed: unknown, caller: Console
   if (!confirmationMatches(typed, { email: user.email ?? null, uid })) {
     throw new DeletionError(`Type the account's ${user.email ? "e-mail address" : "id"} exactly to confirm.`, 400);
   }
+  return runDeletion(user, { caller });
+}
 
+/**
+ * "Delete my account" (tracker 2.5): the person deletes their own account.
+ * `token` is their verified ID token (revocation already checked). Refused for
+ * staff accounts, for an agency principal who still has members, and when the
+ * sign-in is more than five minutes old.
+ */
+export async function deleteOwnAccount(token: DecodedIdToken, typed: unknown): Promise<DeletionSummary> {
+  const user = await adminAuth().getUser(token.uid).catch(() => null);
+  if (!user) throw new DeletionError("That account was not found.", 404);
+
+  const members = await db().collection("agency_members").where("principalUid", "==", user.uid).count().get();
+  const refusal = selfDeletionRefusal({
+    role: actingRole(user.customClaims),
+    developer: isDeveloperAccount(user.customClaims),
+    agencyMembers: members.data().count,
+  });
+  if (refusal) throw new DeletionError(refusal, 403);
+  if (signInTooOld(token.auth_time, Date.now())) {
+    throw new DeletionError("For your safety, sign in again, then delete your account within five minutes.", 401, "reauth");
+  }
+  if (!confirmationMatches(typed, { email: user.email ?? null, uid: user.uid })) {
+    throw new DeletionError(`Type your ${user.email ? "e-mail address" : "account id"} exactly to confirm.`, 400);
+  }
+  return runDeletion(user, { caller: null });
+}
+
+/**
+ * The deletion itself, shared by both routes. `caller` is the developer for a
+ * console deletion, or null when the person deleted their own account.
+ */
+async function runDeletion(user: UserRecord, by: { caller: ConsoleCaller | null }): Promise<DeletionSummary> {
+  const uid = user.uid;
+  const { caller } = by;
   const tombstone = db().doc(`deleted_accounts/${uid}`);
-  await tombstone.set({ status: "started", startedAt: FieldValue.serverTimestamp(), by: caller.uid }, { merge: true });
+  await tombstone.set({ status: "started", startedAt: FieldValue.serverTimestamp(), by: caller?.uid ?? "self" }, { merge: true });
 
   // 1. Withdraw their listings. The listing records stay (they hold no personal details).
   const listings = await db().collection("properties").where("ownerId", "==", uid).select("status").get();
@@ -126,18 +174,21 @@ export async function deleteAccount(uid: string, typed: unknown, caller: Console
     documentsDeleted: doomed.length + collections.length + 1,
   };
   await tombstone.set({ status: "done", doneAt: FieldValue.serverTimestamp(), ...summary }, { merge: true });
+  const counts = `${summary.listingsWithdrawn} listing(s) withdrawn, ${summary.recordsAnonymised} record(s) kept without personal details`;
   await recordConsoleEvent(
     caller,
-    "users.delete",
-    `Deleted an account (decision 15): ${summary.listingsWithdrawn} listing(s) withdrawn, ${summary.recordsAnonymised} record(s) kept without personal details`,
+    caller ? "users.delete" : "account.delete.self",
+    caller ? `Deleted an account (decision 15): ${counts}` : `An account was deleted by its owner (decision 15): ${counts}`,
     { uid, ...summary },
   );
+  // A self-deletion keeps no e-mail address here: the account is gone, and the
+  // id alone ties the entry to the tombstone.
   await db().collection("audit_logs").add({
-    actorId: caller.uid,
-    actorEmail: caller.email ?? "unknown",
-    action: "account.delete",
+    actorId: caller?.uid ?? uid,
+    actorEmail: caller ? (caller.email ?? "unknown") : null,
+    action: caller ? "account.delete" : "account.delete.self",
     resource: `users/${uid}`,
-    details: `Account deleted from the developer console. ${summary.listingsWithdrawn} listing(s) withdrawn; ${summary.recordsAnonymised} record(s) kept without personal details; ${summary.documentsDeleted} document(s) deleted.`,
+    details: `${caller ? "Account deleted from the developer console." : "Account deleted by its owner."} ${summary.listingsWithdrawn} listing(s) withdrawn; ${summary.recordsAnonymised} record(s) kept without personal details; ${summary.documentsDeleted} document(s) deleted.`,
     createdAt: FieldValue.serverTimestamp(),
   });
   return summary;

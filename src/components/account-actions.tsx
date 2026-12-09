@@ -9,6 +9,7 @@ import {
   FolderIcon,
   HeartIcon,
   HomeIcon,
+  LockIcon,
   InfoCircleIcon,
   SearchIcon,
   ShieldIcon,
@@ -397,6 +398,18 @@ export default function AccountActions({
                 <span className="flex items-center gap-2.5">
                   <TagIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>My enquiries</span>
+                </span>
+              </Link>
+
+              {/* Download your data or delete your account (POPIA; tracker 2.5). */}
+              <Link
+                href="/legal/privacy#your-data"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+              >
+                <span className="flex items-center gap-2.5">
+                  <LockIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Your data and account</span>
                 </span>
               </Link>
 
