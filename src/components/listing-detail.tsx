@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
-import { AgeChip, emptyBoxClass, errorBoxClass, linkClass, listingStatusTone, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
+import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, linkClass, listingStatusTone, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
 import { ListingMarketStatus } from "@/components/listing-market-status";
 import { ListingSale } from "@/components/listing-sale";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import Sparkline from "@/components/sparkline";
+import { accountApi } from "@/lib/account-api";
 import { formatDate, formatNumber } from "@/lib/formatters";
+import { demandSentences, type ListingDemand } from "@/lib/listing-demand";
 import {
   compareWithArea,
   daysOnMarket,
@@ -19,9 +21,10 @@ import {
   listingHealth,
   type AreaComparison,
 } from "@/lib/listing-insights";
-import { lastDays, seriesFor, sastDay, sumStats, type DayStats } from "@/lib/listing-stats";
+import { reviewWords } from "@/lib/listing-review";
+import { lastDays, seriesFor, sastDay, sumStats, weekChangeWords, weekOnWeek, type DayStats } from "@/lib/listing-stats";
 import { getListingStats } from "@/lib/listing-stats-client";
-import { asStage, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
+import { asStage, medianReplyMs, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
 import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
 import { sastToday } from "@/lib/practitioner-compliance";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
@@ -128,6 +131,8 @@ export default function ListingDetail({
         <ListingSale listing={listing} onChanged={listings.reload} />
       </div>
 
+      <ReviewStatus listing={listing} from={pipeline ? "agent" : "seller"} />
+
       <div role="tablist" aria-label="Listing sections" className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--dash-line-2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <button
@@ -159,6 +164,7 @@ export default function ListingDetail({
         {tab === "performance" ? <Performance listing={listing} from={pipeline ? "agent" : "seller"} uid={uid ?? null} enquiryDates={enquiries.map((e) => e.createdAt)} enquiriesReady={inbox.state === "ready"} /> : null}
         {tab === "enquiries" ? (
           <>
+            {inbox.state === "ready" && enquiries.length > 0 ? <ReplyTimes enquiries={enquiries} /> : null}
             {pipeline && inbox.state === "ready" && enquiries.length > 0 ? <Funnel enquiries={enquiries} /> : null}
             <section className={panelClass} aria-label="Enquiries on this listing">
               <EnquiryList
@@ -241,7 +247,8 @@ function Overview({ listing }: { listing: SellerListing }) {
   ];
   return (
     <section className={panelClass} aria-label="Listing details">
-      {listing.moderationFeedback ? (
+      {/* While the listing is in review the status box at the top quotes the note. */}
+      {listing.moderationFeedback && !reviewWords(listing.status, listing.moderationFeedback) ? (
         <p className="mb-4 rounded-control border border-[var(--dash-line-2)] border-l-[3px] border-l-[var(--dash-accent)] bg-[var(--dash-accent-soft)] p-3.5 text-sm text-[var(--dash-accent-ink)]">
           Moderator&rsquo;s note: &ldquo;{listing.moderationFeedback}&rdquo;
         </p>
@@ -349,6 +356,10 @@ function Performance({
             <div key={tile.label} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{tile.label}</p>
               <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">{tile.total ?? "–"}</p>
+              {tile.points ? (
+                // Week on week (tracker 2.22): the last 7 days against the 7 before.
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{weekChangeWords(weekOnWeek(tile.points.map((p) => p.value)) ?? { thisWeek: 0, lastWeek: 0 })}</p>
+              ) : null}
               <div className="mt-2">
                 {tile.points ? (
                   <Sparkline label={tile.label} points={tile.points} formatDay={shortDay} />
@@ -393,6 +404,8 @@ function Performance({
         ) : null}
       </section>
 
+      <Demand listingId={listing.id} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="area-heading" className={panelClass}>
           <h2 id="area-heading" className="mb-3 text-xl font-semibold text-slate-900 dark:text-white">Price against the area</h2>
@@ -428,6 +441,116 @@ function Performance({
         </section>
       </div>
     </div>
+  );
+}
+
+/**
+ * Where the listing stands in review, in plain words (tracker 2.22). The
+ * moderator's note is quoted here too, so it is seen without opening Overview.
+ */
+function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent" | "seller" }) {
+  const words = reviewWords(listing.status, listing.moderationFeedback);
+  if (!words) return null;
+  const box =
+    words.tone === "attention"
+      ? attentionBoxClass
+      : "rounded-control border border-[var(--dash-line)] bg-[var(--dash-card)] p-3.5 text-sm text-slate-800 dark:text-slate-200";
+  return (
+    <section aria-labelledby="review-heading" className={`mb-5 ${box}`}>
+      <h2 id="review-heading" className="font-semibold">{words.title}</h2>
+      <p className="mt-1">{words.detail}</p>
+      {listing.moderationFeedback ? (
+        <p className="mt-2">
+          Moderator&rsquo;s note: &ldquo;{listing.moderationFeedback}&rdquo;
+        </p>
+      ) : null}
+      {words.edit && !CLOSED_LISTING_STATUSES.includes(listing.status) ? (
+        <Link href={`/seller/listings/${listing.id}/edit?from=${from}`} className={`${linkClass} mt-2 inline-block`}>
+          Edit the listing
+        </Link>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * "Buyers looking for a home like yours" (tracker 2.22): matching saved
+ * searches, saves, and who a 5% price cut would reach. Counts only, worked
+ * out on the server (other people's searches are never sent to the browser).
+ */
+function Demand({ listingId }: { listingId: string }) {
+  const [demand, setDemand] = useState<ListingDemand | { failed: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    accountApi<{ demand: ListingDemand }>(`/api/listings/${listingId}/insights`)
+      .then(({ demand }) => !cancelled && setDemand(demand))
+      .catch((error: Error) => !cancelled && setDemand({ failed: error.message }));
+    return () => {
+      cancelled = true;
+    };
+  }, [listingId]);
+
+  return (
+    <section aria-labelledby="demand-heading" className={panelClass}>
+      <h2 id="demand-heading" className="mb-3 text-xl font-semibold text-slate-900 dark:text-white">Buyers looking for a home like yours</h2>
+      {!demand ? (
+        <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Counting…</p>
+      ) : "failed" in demand ? (
+        <p role="alert" className={errorBoxClass}>These figures couldn&rsquo;t be loaded: {demand.failed}</p>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              ["Saved searches it matches", demand.searchers, "people"],
+              ["Saved this home", demand.savers, "people"],
+              [`Would hear of a ${demand.cutPercent}% price cut`, demand.priceCutAudience, "people, at most"],
+            ].map(([label, value, unit]) => (
+              <div key={String(label)} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{label}</p>
+                <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {value} <span className="text-sm font-normal text-slate-600 dark:text-slate-400">{unit}</span>
+                </p>
+              </div>
+            ))}
+          </div>
+          <ul className="mt-4 space-y-1 text-sm text-slate-700 dark:text-slate-300">
+            {demandSentences(demand).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
+            Counts only: who saved a search or a home is never shown. A price cut is e-mailed the night after it is saved, to people who saved the home or have a matching search with alerts on, unless they turned those e-mails off.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** This listing's first-reply time and what is waiting (tracker 2.22, enquiry pipeline). */
+function ReplyTimes({ enquiries }: { enquiries: SellerInquiry[] }) {
+  const [now] = useState(() => Date.now());
+  const reply = medianReplyMs(enquiries, now, 365);
+  const waiting = enquiries.filter((e) => asStage(e.status) === "new" && e.createdAt && now - e.createdAt.getTime() > 24 * 60 * 60 * 1000).length;
+  return (
+    <p className={`mb-4 ${waiting ? attentionBoxClass : "rounded-control border border-[var(--dash-line)] bg-[var(--dash-card)] p-3.5 text-sm text-slate-800 dark:text-slate-200"}`}>
+      {reply ? (
+        <>
+          First reply: <strong>{formatAge(new Date(0), reply.ms)}</strong> (median of {reply.count} {reply.count === 1 ? "enquiry" : "enquiries"}).{" "}
+        </>
+      ) : (
+        "No reply time recorded yet: it is measured from when an enquiry is first moved on from New. "
+      )}
+      {waiting ? (
+        <strong>
+          {waiting} {waiting === 1 ? "enquiry has" : "enquiries have"} waited more than a day for a reply.
+        </strong>
+      ) : (
+        "Nothing has waited more than a day."
+      )}{" "}
+      Buyers who hear back within a day are far more likely to view the home.
+    </p>
   );
 }
 

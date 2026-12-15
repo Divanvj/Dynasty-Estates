@@ -61,3 +61,24 @@ export function sumStats(rows: DayStats[]) {
     { views: 0, saves: 0, contactClicks: 0 },
   );
 }
+
+/**
+ * This week (the last 7 days, today included) against the 7 before, from a
+ * daily series oldest first (tracker 2.22). Null when the series is shorter
+ * than 14 days.
+ */
+export function weekOnWeek(values: readonly number[]): { thisWeek: number; lastWeek: number } | null {
+  if (values.length < 14) return null;
+  const last14 = values.slice(-14);
+  const total = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+  return { lastWeek: total(last14.slice(0, 7)), thisWeek: total(last14.slice(7)) };
+}
+
+/** "4 this week, 2 more than the week before." in plain words. */
+export function weekChangeWords(week: { thisWeek: number; lastWeek: number }): string {
+  const { thisWeek, lastWeek } = week;
+  if (thisWeek === 0 && lastWeek === 0) return "None this week or the week before.";
+  const diff = thisWeek - lastWeek;
+  const versus = diff === 0 ? "the same as the week before" : `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} than the week before`;
+  return `${thisWeek} this week, ${versus}.`;
+}
