@@ -1,19 +1,19 @@
-# Dynasty Estates - Security Policy & Hardening Guidelines
+# Dynasty Estates: security policy
 
-This document outlines the security architecture and hardening standards for Dynasty Estates. For the complete threat analysis and POPIA compliance breakdown, see [THREAT_MODEL_SECURITY.md](./THREAT_MODEL_SECURITY.md).
+The threat model, checked against what is built, is in [THREAT_MODEL_SECURITY.md](./THREAT_MODEL_SECURITY.md) (version 2.0, 9 Dec 2026). Open risks are tracked in the Go-Live Tracker.
 
-## 1. Security Architecture Principles
-- **Least Privilege**: Users and services operate with minimal necessary access rights.
-- **Defense in Depth**: Multiple security layers (Edge rate limiting, server-side validation, database RLS).
-- **Zero Trust in UI**: Never trust client-side data; validate all permissions at the database and server action boundary.
-- **Privacy by Design**: POPIA-compliant personal information governance and automatic EXIF metadata sanitization.
+## Principles
+- **Least privilege:** roles live in Firebase custom claims set only by server code; the console is for `developer` accounts only.
+- **Never trust the client:** `firestore.rules` and `storage.rules` decide what a browser may read or write; server routes verify a revocation-checked ID token.
+- **Privacy by design:** personal details are hidden in the console until "Show", and every view is recorded. People can download and delete their own data.
+- **Nothing secret in git:** this repository is public. Secrets are App Hosting secrets; local work runs on the emulators (`docs/LOCAL-DEV.md`).
 
-## 2. Access Control Policies
-- `buyer`: Read published listings, create/manage own saved properties, own collections, submit inquiries.
-- `seller` / `agent`: Create/edit own draft listings, submit for moderation, review leads for owned listings.
-- `moderator`: Review listing submissions, approve or reject listings, inspect fraud signals.
-- `admin`: Full system oversight, role provisioning, audit trail review.
+## Roles
+- `buyer`: browse, save homes and searches, send enquiries.
+- `seller`, `agent`: their own listings and the enquiries on them; agents once verified against the PPRA register.
+- `moderator`: review listings, read the audit trail.
+- `admin`: `/admin`, role provisioning.
+- `developer`: the developer console; can switch role for testing.
 
-## 3. Incident Response & Vulnerability Reporting
-Security disclosures should be directed to the security team with reproduction steps. Critical patches must be deployed via versioned migrations and CI/CD pipelines.
-
+## Reporting a vulnerability
+Until `/.well-known/security.txt` is published (tracker 3.12), report to info@dynastyestates.co.za with "Security" in the subject and the steps to reproduce. Please do not test against other people's accounts or data.
