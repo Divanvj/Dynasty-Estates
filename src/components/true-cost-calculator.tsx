@@ -81,6 +81,9 @@ export default function TrueCostCalculator({
   const depositId = useId();
   const rateId = useId();
   const tenureId = useId();
+  // The insurance switch is named by its own label and described by the estimate (tracker 2.26).
+  const insuranceLabelId = useId();
+  const insuranceNoteId = useId();
 
   // Rental financial calculations
   const {
@@ -858,8 +861,8 @@ export default function TrueCostCalculator({
         {/* Insurance Toggle */}
         <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/60 p-3 dark:border-white/10 dark:bg-surface-ink/60">
           <div>
-            <p className="font-bold text-slate-900 text-xs dark:text-white">Include home insurance (HOC) & life cover</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p id={insuranceLabelId} className="font-bold text-slate-900 text-xs dark:text-white">Include home insurance (HOC) & life cover</p>
+            <p id={insuranceNoteId} className="text-xs text-slate-600 dark:text-slate-400">
               Estimated R {formatNumber(Math.round(purchasePrice * 0.00035 + principal * 0.00045))}/mo
             </p>
           </div>
@@ -867,6 +870,8 @@ export default function TrueCostCalculator({
             type="button"
             role="switch"
             aria-checked={includeInsurance}
+            aria-labelledby={insuranceLabelId}
+            aria-describedby={insuranceNoteId}
             onClick={() => setIncludeInsurance(!includeInsurance)}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
               includeInsurance ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
