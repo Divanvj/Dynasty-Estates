@@ -20,7 +20,7 @@ import {
   SummaryStrip,
 } from "@/components/dashboard-ui";
 import { deleteInvite, EMAIL_PATTERN, inviteAgent, removeMember, type AgencyInvite } from "@/lib/agency";
-import { formatDate } from "@/lib/formatters";
+import { formatDate, formatNumber } from "@/lib/formatters";
 import { useAccountUid } from "@/lib/use-owner-listings";
 
 // Pattern 1 — List (docs/dashboards/PLAN.md, Phase G). The agency's agents,
@@ -118,7 +118,7 @@ export default function AgencyTeamPage() {
             <SummaryStrip
               label="Team at a glance"
               items={[
-                { label: "Agents", value: String(agents.length), note: "Including you" },
+                { label: "Agents", value: formatNumber(agents.length), note: "Including you" },
                 { label: "Active listings", value: String(agents.reduce((n, a) => n + a.activeListings, 0)), note: "Published or under offer" },
                 { label: "Enquiries, 30 days", value: String(agents.reduce((n, a) => n + a.enquiries30, 0)), note: "Across the team" },
                 {

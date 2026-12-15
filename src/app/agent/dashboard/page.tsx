@@ -46,7 +46,7 @@ import {
   stuckEnquiries,
   sum,
 } from "@/lib/dashboard-math";
-import { formatDate, formatZAR } from "@/lib/formatters";
+import { formatDate, formatNumber, formatZAR } from "@/lib/formatters";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
 import { complianceState } from "@/lib/practitioner-compliance";
 import { medianReplyMs, STAGE_LABEL } from "@/lib/seller-inquiries";
@@ -133,7 +133,7 @@ export default function AgentDashboard() {
       <>Every buyer has had a reply. </>
     ) : null;
   const viewsChange = changeWords(views, viewsBefore);
-  const viewsLine = statsReady && views > 0 ? `Your listings drew ${views.toLocaleString("en-ZA")} views in the last ${WINDOW} days${viewsChange ? `, ${viewsChange}` : ""}.` : "";
+  const viewsLine = statsReady && views > 0 ? `Your listings drew ${formatNumber(views)} views in the last ${WINDOW} days${viewsChange ? `, ${viewsChange}` : ""}.` : "";
 
   // ---- needs you today
   type TodayItem = { key: string; kind: keyof typeof ICON; title: string; detail: string; href: string; age?: { label: string; tone: "late" | "soon" | "neutral" } };
@@ -309,7 +309,7 @@ export default function AgentDashboard() {
         <section aria-label={`Totals, last ${WINDOW} days`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-4">
           <KpiCard
             label="New enquiries"
-            value={inboxReady ? String(sum(enquiriesNow)) : null}
+            value={inboxReady ? formatNumber(sum(enquiriesNow)) : null}
             delta={inboxReady ? <Delta now={sum(enquiriesNow)} before={sum(enquiriesBefore)} /> : null}
             trend={inboxReady ? <TrendLine values={enquiriesNow} /> : null}
             detail={`Last ${WINDOW} days vs the ${WINDOW} before`}
@@ -327,7 +327,7 @@ export default function AgentDashboard() {
               <KpiCard
                 key={key}
                 label={label}
-                value={statsReady ? valueNow.toLocaleString("en-ZA") : stats.failed ? "Error" : null}
+                value={statsReady ? formatNumber(valueNow) : stats.failed ? "Error" : null}
                 delta={statsReady ? <Delta now={valueNow} before={valueBefore} since={range.since} /> : null}
                 trend={statsReady ? <TrendLine values={dayNow.map((d) => d[key])} /> : null}
                 detail={`All listings · last ${WINDOW} days`}

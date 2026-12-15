@@ -501,14 +501,18 @@ function Demand({ listingId }: { listingId: string }) {
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              ["Saved searches it matches", demand.searchers, "people"],
-              ["Saved this home", demand.savers, "people"],
-              [`Would hear of a ${demand.cutPercent}% price cut`, demand.priceCutAudience, "people, at most"],
-            ].map(([label, value, unit]) => (
-              <div key={String(label)} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
+              { label: "Saved searches it matches", value: demand.searchers, atMost: false },
+              { label: "Saved this home", value: demand.savers, atMost: false },
+              { label: `Would hear of a ${demand.cutPercent}% price cut`, value: demand.priceCutAudience, atMost: true },
+            ].map(({ label, value, atMost }) => (
+              <div key={label} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{label}</p>
                 <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {value} <span className="text-sm font-normal text-slate-600 dark:text-slate-400">{unit}</span>
+                  {formatNumber(value)}{" "}
+                  <span className="text-sm font-normal text-slate-600 dark:text-slate-400">
+                    {value === 1 ? "person" : "people"}
+                    {atMost ? ", at most" : ""}
+                  </span>
                 </p>
               </div>
             ))}

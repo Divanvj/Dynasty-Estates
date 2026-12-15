@@ -91,7 +91,11 @@ export function formatDateTime(isoOrDate: string | Date | number | null | undefi
   return `${formatDate(parsed)}, ${hh}:${mm}`;
 }
 
-/** "1 bed", "5 beds": one way to write a count on every card. */
-export function countOf(n: number | string, noun: string): string {
-  return `${n} ${Number(n) === 1 ? noun : `${noun}s`}`;
+/**
+ * "1 bed", "5 beds", "1,258 views": one way to write a count on every card.
+ * `plural` for nouns that don't take an s ("person", "people"). Only whole
+ * numbers are grouped: 1.5 baths stays 1.5, never rounded.
+ */
+export function countOf(n: number | string, noun: string, plural = `${noun}s`): string {
+  return `${typeof n === "number" && Number.isInteger(n) ? formatNumber(n) : n} ${Number(n) === 1 ? noun : plural}`;
 }

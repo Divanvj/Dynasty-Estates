@@ -21,6 +21,7 @@ import {
   StatementCard,
 } from "@/components/dashboard-ui";
 import { changeWords, countPerDay, DAY_MS, periods, replyFigures, REPLY_TARGET_MS, shortDay, splitAge, statsPerDay, sum } from "@/lib/dashboard-math";
+import { formatNumber } from "@/lib/formatters";
 import { asStage, medianReplyMs, REACHED_VIEWING } from "@/lib/seller-inquiries";
 import { useAccountUid } from "@/lib/use-owner-listings";
 
@@ -161,7 +162,7 @@ export default function AgencyOverviewPage() {
               <KpiCard label="Active listings" value={String(active)} detail="Published or under offer" />
               <KpiCard
                 label={`Enquiries · ${WINDOW_DAYS} d`}
-                value={String(recent.length)}
+                value={formatNumber(recent.length)}
                 delta={<Delta now={recent.length} before={before.length} />}
                 trend={<TrendLine values={perDay} />}
                 detail={`vs the ${WINDOW_DAYS} days before`}
@@ -174,7 +175,7 @@ export default function AgencyOverviewPage() {
               />
               <KpiCard
                 label="Listing views"
-                value={sum(views.map((v) => v.views)).toLocaleString("en-ZA")}
+                value={formatNumber(sum(views.map((v) => v.views)))}
                 delta={<Delta now={sum(views.map((v) => v.views))} before={sum(viewsBefore.map((v) => v.views))} since={range.since} />}
                 trend={<TrendLine values={views.map((v) => v.views)} />}
                 detail={`Won this period: ${won(recent)}`}

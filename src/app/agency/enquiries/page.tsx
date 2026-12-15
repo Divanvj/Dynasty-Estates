@@ -8,7 +8,7 @@ import { useAgencyTeam } from "@/components/agency-team";
 import CustomSelect from "@/components/custom-select";
 import { AgeChip, emptyBoxClass, errorBoxClass, FilterChips, formatAge, Initials, PageHeading, panelClass, SummaryStrip } from "@/components/dashboard-ui";
 import { REPLY_TARGET_MS } from "@/lib/dashboard-math";
-import { formatDateTime } from "@/lib/formatters";
+import { formatDateTime, formatNumber } from "@/lib/formatters";
 import { asStage, assignInquiry, medianReplyMs, STAGE_LABEL, type SellerInquiry } from "@/lib/seller-inquiries";
 import { useAccountUid } from "@/lib/use-owner-listings";
 
@@ -85,7 +85,7 @@ function AgencyEnquiries() {
               items={[
                 {
                   label: "Waiting for a reply",
-                  value: String(waiting.length),
+                  value: formatNumber(waiting.length),
                   note: oldest ? `Oldest ${formatAge(oldest, now)}${late ? ", past the 1 h target" : ""}` : "Nobody is waiting",
                   tone: late ? "late" : undefined,
                 },

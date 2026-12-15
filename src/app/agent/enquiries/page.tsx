@@ -7,6 +7,7 @@ import { FilterChips, formatAge, PageHeading, panelClass, SummaryStrip } from "@
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
 import TenancyApplications from "@/components/tenancy-applications";
 import { replyFigures, REPLY_TARGET_MS } from "@/lib/dashboard-math";
+import { formatNumber } from "@/lib/formatters";
 import { asStage, INQUIRY_STAGES, STAGE_LABEL, type InquiryStage } from "@/lib/seller-inquiries";
 import { useAccountUid } from "@/lib/use-owner-listings";
 
@@ -62,7 +63,7 @@ function EnquiriesInbox() {
           { label: "Open", value: ready ? String(open) : null, note: "Not yet won or lost" },
           {
             label: "Waiting for a reply",
-            value: ready ? String(waiting.length) : null,
+            value: ready ? formatNumber(waiting.length) : null,
             note: oldestWait ? `Oldest ${formatAge(oldestWait, now)}${late ? ", past the 1 h target" : ""}` : "Nobody is waiting",
             tone: late ? "late" : undefined,
           },
