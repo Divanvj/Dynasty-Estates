@@ -123,9 +123,9 @@ const buyer = as("buyer1", { email: "buyer1@example.test" });
 const buyer2 = as("buyer2", { email: "buyer2@example.test" });
 const seller = as("seller1", { role: "seller", email: "seller1@example.test" });
 const seller2 = as("seller2", { role: "seller", email: "seller2@example.test" });
-// seller1 on a developer account: the only accounts that may start a listing
-// until online payment exists. Used wherever a check is about what a listing
-// may contain rather than about who may start one.
+// seller1 on a developer account (never billed). Any signed-in account may
+// start a draft since lister console A3; used wherever a check is about what
+// a listing may contain rather than about who may start one.
 const devSeller = as("seller1", { role: "seller", developer: true, email: "seller1@example.test" });
 const agent = as("agentA", { role: "agent", email: "agenta@example.test" });
 const agentB = as("agentB", { role: "agent", email: "agentb@example.test" });
@@ -135,7 +135,7 @@ const invitee = as("invitee1", { role: "agent", email: "invitee1@example.test" }
 const admin = as("admin1", { role: "admin", email: "admin1@example.test" });
 // Reviews listings and reads the audit trail; nothing else (item 1.3).
 const moderator = as("mod1", { role: "moderator", email: "mod1@example.test" });
-// agentA on a developer account, so it may start a listing (paid packages).
+// agentA on a developer account (never billed).
 const devAgent = as("agentA", { role: "agent", developer: true, email: "agenta@example.test" });
 // A role claim the app never issues: it must not count as anything.
 const fakeRole = as("faker1", { role: "superuser", email: "faker1@example.test" });
@@ -161,6 +161,13 @@ await seed("properties/adminPause", { ownerId: "seller2", status: "Published", t
 await seed("properties/agentPausedMandate", { ownerId: "agentA", status: "Paused", pausedBy: "moderator", title: "Paused, no mandate yet" });
 await seed("properties/agentArchivedMandate", { ownerId: "agentA", status: "Archived", archivedReason: "withdrawn", title: "Withdrawn, no mandate yet" });
 await seed("properties/sellerCopy", { ownerId: "seller1", status: "Draft", copiedFrom: "pub1", title: "A copy" });
+// Lister console A3: sending for review and going live are the server's moves.
+await seed("properties/sellerPub2", { ownerId: "seller1", status: "Published", title: "Live, to be redrafted" });
+await seed("properties/agentNeedsChanges", { ownerId: "agentA", status: "Needs changes", title: "Sent back" });
+await seed("properties/agentApproved", { ownerId: "agentA", status: "Approved", waitingFor: "payment", title: "Approved, not paid" });
+await seed("packages/draft1", { ownerId: "seller1", status: "not_paid" });
+await seed("invoices/inv1", { ownerId: "seller1", number: "INV-0001" });
+await seed("counters/invoices", { next: 2 });
 await seed("physical_properties/phys1", { ownerId: "seller1", bedrooms: 3 });
 
 await seed("users/buyer1", { displayName: "Buyer One" });
@@ -219,29 +226,33 @@ await check("made-up role reads a draft", false, () => getDoc(doc(fakeRole, "pro
 await check("catalogue query on Published", true, () => getDocs(query(collection(stranger, "properties"), where("status", "==", "Published"))));
 await check("signed-out query over every listing", false, () => getDocs(collection(stranger, "properties")));
 
-await check("seller files a listing for review", true, () => setDoc(doc(devSeller, "properties/new1"), { ownerId: "seller1", status: "Submitted", title: "New" }));
+await check("seller files a new draft", true, () => setDoc(doc(devSeller, "properties/new1"), { ownerId: "seller1", status: "Draft", title: "New" }));
+await check("seller files a new listing straight into review (only the server sends it)", false, () => setDoc(doc(devSeller, "properties/new1b"), { ownerId: "seller1", status: "Submitted", title: "New" }));
 await check("seller publishes their own listing directly", false, () => setDoc(doc(devSeller, "properties/new2"), { ownerId: "seller1", status: "Published", title: "Sneaky" }));
-await check("seller files a listing under someone else", false, () => setDoc(doc(devSeller, "properties/new3"), { ownerId: "seller2", status: "Submitted" }));
+await check("seller files a listing under someone else", false, () => setDoc(doc(devSeller, "properties/new3"), { ownerId: "seller2", status: "Draft" }));
 // ---- item 1.5: no owner e-mail address on a listing
 // Filed before item 1.5, so it still carries the owner's e-mail address.
 await seed("properties/oldWithEmail", { ownerId: "seller1", status: "Draft", title: "Old listing", ownerEmail: "seller1@example.test" });
-await check("seller files a listing carrying their e-mail address", false, () => setDoc(doc(devSeller, "properties/newEmail"), { ownerId: "seller1", status: "Submitted", title: "New", ownerEmail: "seller1@example.test" }));
+await check("seller files a listing carrying their e-mail address", false, () => setDoc(doc(devSeller, "properties/newEmail"), { ownerId: "seller1", status: "Draft", title: "New", ownerEmail: "seller1@example.test" }));
 await check("seller edits an old listing without touching its address", true, () => updateDoc(doc(seller, "properties/oldWithEmail"), { title: "Old listing, edited" }));
 await check("seller changes the address on an old listing", false, () => updateDoc(doc(seller, "properties/oldWithEmail"), { ownerEmail: "someone@example.test" }));
 await check("agent adds an address to a listing", false, () => updateDoc(doc(agent, "properties/pub1"), { ownerEmail: "seller1@example.test" }));
 await check("seller's edit removes the old address", true, () => updateDoc(doc(seller, "properties/oldWithEmail"), { ownerEmail: deleteField(), title: "Old listing" }));
-await check("buyer starts a listing without a paid package", false, () => setDoc(doc(buyer, "properties/paywall1"), { ownerId: "buyer1", status: "Submitted", agentId: "buyer1" }));
-await check("seller starts a listing without a paid package", false, () => setDoc(doc(seller, "properties/paywall2"), { ownerId: "seller1", status: "Submitted", agentId: "seller1" }));
-// Tracker 2.15: a verified practitioner is on at least the free Discovery plan, so may start one (agentA is verified).
-await check("verified agent starts a listing (Discovery plan)", true, () => setDoc(doc(agent, "properties/paywall3"), { ownerId: "agentA", status: "Submitted" }));
+// Lister console A3: any signed-in account builds drafts; payment is checked when a listing goes live.
+await check("an ordinary buyer account starts a draft", true, () => setDoc(doc(buyer, "properties/paywall1"), { ownerId: "buyer1", status: "Draft", agentId: "buyer1" }));
+await check("buyer files a new listing straight into review", false, () => setDoc(doc(buyer, "properties/paywall1b"), { ownerId: "buyer1", status: "Submitted", agentId: "buyer1" }));
+await check("seller files a new listing straight into review", false, () => setDoc(doc(seller, "properties/paywall2"), { ownerId: "seller1", status: "Submitted", agentId: "seller1" }));
+await check("seller files a new listing straight into Approved", false, () => setDoc(doc(seller, "properties/paywall2b"), { ownerId: "seller1", status: "Approved", agentId: "seller1" }));
+await check("verified agent starts a draft", true, () => setDoc(doc(agent, "properties/paywall3"), { ownerId: "agentA", status: "Draft" }));
+await check("verified agent files a new listing straight into review", false, () => setDoc(doc(agent, "properties/paywall3a"), { ownerId: "agentA", status: "Submitted" }));
 await check("verified agent files their listing straight to Published", false, () => setDoc(doc(agent, "properties/paywall3b"), { ownerId: "agentA", status: "Published" }));
-await check("agent whose registration is still pending starts a listing", false, () => setDoc(doc(agentB, "properties/paywall3c"), { ownerId: "agentB", status: "Submitted" }));
-await check("seller (not an agent) starts a listing", false, () => setDoc(doc(seller, "properties/paywall3d"), { ownerId: "seller1", status: "Submitted" }));
+await check("agent whose registration is still pending starts a draft (lists privately)", true, () => setDoc(doc(agentB, "properties/paywall3c"), { ownerId: "agentB", status: "Draft" }));
+await check("seller (not an agent) starts a draft", true, () => setDoc(doc(seller, "properties/paywall3d"), { ownerId: "seller1", status: "Draft" }));
 await check("agent reads their own plan", true, () => getDoc(doc(agent, "agent_plans/agentA")));
 await check("agent reads another agent's plan", false, () => getDoc(doc(agent, "agent_plans/agentB")));
 await check("agent sets their own plan", false, () => setDoc(doc(agent, "agent_plans/agentA"), { planId: "branch", status: "active" }));
 await check("admin reads an agent's plan", true, () => getDoc(doc(admin, "agent_plans/agentA")));
-await check("admin starts a listing without a paid package", false, () => setDoc(doc(admin, "properties/paywall4"), { ownerId: "admin1", status: "Submitted" }));
+await check("admin starts a draft", true, () => setDoc(doc(admin, "properties/paywall4"), { ownerId: "admin1", status: "Draft" }));
 await check("signed-out visitor creates a listing", false, () => setDoc(doc(stranger, "properties/new4"), { ownerId: "x", status: "Submitted" }));
 await check("seller publishes their own draft", false, () => updateDoc(doc(seller, "properties/draft1"), { status: "Published" }));
 await check("seller may not pause from the browser", false, () => updateDoc(doc(seller, "properties/pub1"), { status: "Paused" }));
@@ -249,8 +260,9 @@ await check("seller may not archive from the browser", false, () => updateDoc(do
 await check("seller may not forge pausedBy", false, () => updateDoc(doc(seller, "properties/sellerPaused"), { pausedBy: "owner" }));
 await check("seller may not set archivedReason", false, () => updateDoc(doc(seller, "properties/pub1"), { archivedReason: "withdrawn" }));
 await check("seller may not set withdrawnAt", false, () => updateDoc(doc(seller, "properties/draft1"), { withdrawnAt: "2026-12-15T10:00:00.000Z" }));
-await check("seller editing a paused listing must send it for review", false, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New" }));
-await check("seller may edit a paused listing and send it for review", true, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New", status: "Submitted" }));
+await check("seller edits a paused listing and keeps it paused", false, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New" }));
+await check("seller sends a paused listing for review from the browser", false, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New", status: "Submitted" }));
+await check("seller's edit of a paused listing goes back to draft", true, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New", status: "Draft" }));
 await check("nobody but staff changes an archived listing", false, () => updateDoc(doc(seller, "properties/sellerArchived"), { status: "Submitted" }));
 await check("owner edits an archived listing's title", false, () => updateDoc(doc(seller, "properties/sellerArchived"), { title: "Back again" }));
 await check("admin may still set any status", true, () => updateDoc(doc(admin, "properties/adminPause"), { status: "Paused" }));
@@ -260,14 +272,14 @@ await check("another seller deletes someone's listing", false, () => deleteDoc(d
 await check("agent publishes someone else's submitted listing", false, () => updateDoc(doc(agent, "properties/sub1"), { status: "Published" }));
 await check("moderator publishes from the browser (must use the server)", false, () => updateDoc(doc(moderator, "properties/sub1"), { status: "Published" }));
 await check("agent files a new listing straight into Published", false, () => setDoc(doc(devAgent, "properties/agentNew1"), { ownerId: "agentA", status: "Published", title: "Self-published" }));
-await check("agent files a new listing for review", true, () => setDoc(doc(devAgent, "properties/agentNew2"), { ownerId: "agentA", status: "Submitted", title: "For review" }));
+await check("developer agent files a new listing straight into review", false, () => setDoc(doc(devAgent, "properties/agentNew2"), { ownerId: "agentA", status: "Submitted", title: "For review" }));
 await check("made-up role publishes a listing", false, () => updateDoc(doc(fakeRole, "properties/draft1"), { status: "Published" }));
 await check("seller marks their own listing as a Dynasty example (example: true)", false, () => updateDoc(doc(seller, "properties/draft1"), { example: true }));
 await check("seller points their listing's contact at another agent (agentId)", false, () => updateDoc(doc(seller, "properties/draft1"), { agentId: "agentA" }));
 await check("seller writes their own recorded sale onto the listing (sale)", false, () => updateDoc(doc(seller, "properties/draft1"), { sale: { soldOn: "2026-11-01", price: 1 } }));
-await check("seller files a new listing as an example", false, () => setDoc(doc(devSeller, "properties/new5"), { ownerId: "seller1", status: "Submitted", example: true }));
-await check("seller files a new listing with another agent as contact", false, () => setDoc(doc(devSeller, "properties/new6"), { ownerId: "seller1", status: "Submitted", agentId: "agentA" }));
-await check("seller files a listing with themselves as contact (what the app sends)", true, () => setDoc(doc(devSeller, "properties/new7"), { ownerId: "seller1", status: "Submitted", agentId: "seller1" }));
+await check("seller files a new listing as an example", false, () => setDoc(doc(devSeller, "properties/new5"), { ownerId: "seller1", status: "Draft", example: true }));
+await check("seller files a new listing with another agent as contact", false, () => setDoc(doc(devSeller, "properties/new6"), { ownerId: "seller1", status: "Draft", agentId: "agentA" }));
+await check("seller files a listing with themselves as contact (what the app sends)", true, () => setDoc(doc(devSeller, "properties/new7"), { ownerId: "seller1", status: "Draft", agentId: "seller1" }));
 await check("seller edits their listing's title and price", true, () => updateDoc(doc(seller, "properties/draft1"), { title: "Renamed", price: "R 2 000 000" }));
 await check("agent marks their own listing as an example", false, () => updateDoc(doc(agent, "properties/agentPub"), { example: true }));
 await check("admin marks a listing as an example", true, () => updateDoc(doc(admin, "properties/agentPub"), { example: true }));
@@ -278,7 +290,8 @@ await check("agent edits their own live listing and keeps it live", true, () => 
 await check("agent may not pause from the browser", false, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Paused" }));
 await check("agent puts their paused listing back live from the browser", false, () => updateDoc(doc(agent, "properties/agentPaused"), { status: "Published" }));
 await check("agent may not edit a paused listing and keep it paused", false, () => updateDoc(doc(agent, "properties/agentPaused"), { title: "New" }));
-await check("agent may edit a paused listing and send it for review", true, () => updateDoc(doc(agent, "properties/agentPaused"), { title: "New", status: "Submitted" }));
+await check("agent sends a paused listing for review from the browser", false, () => updateDoc(doc(agent, "properties/agentPaused"), { title: "New", status: "Submitted" }));
+await check("agent's edit of a paused listing goes back to draft", true, () => updateDoc(doc(agent, "properties/agentPaused"), { title: "New", status: "Draft" }));
 await check("agent may still edit a live listing and keep it live", true, () => updateDoc(doc(agent, "properties/agentPub"), { title: "New" }));
 const mandate = { mandateType: "sole", disclosureSignedOn: "2026-12-01", updatedAt: now() };
 await check("agent saves the mandate on a paused listing", true, () => updateDoc(doc(agent, "properties/agentPausedMandate"), mandate));
@@ -286,7 +299,7 @@ await check("agent saves the mandate on a withdrawn listing", true, () => update
 await check("agent's mandate save also changes a paused listing's title", false, () => updateDoc(doc(agent, "properties/agentPausedMandate"), { ...mandate, title: "Sneaky" }));
 await check("agent's mandate save also rewrites who paused it", false, () => updateDoc(doc(agent, "properties/agentPausedMandate"), { ...mandate, pausedBy: "owner" }));
 await check("another agent saves a mandate on someone's paused listing", false, () => updateDoc(doc(agentB, "properties/agentPausedMandate"), mandate));
-await check("verified agent files a listing that says they paused it", false, () => setDoc(doc(agent, "properties/forgedPause"), { ownerId: "agentA", status: "Submitted", pausedBy: "owner", pausedFrom: "Published" }));
+await check("verified agent files a listing that says they paused it", false, () => setDoc(doc(agent, "properties/forgedPause"), { ownerId: "agentA", status: "Draft", pausedBy: "owner", pausedFrom: "Published" }));
 await check("seller files a listing posing as a copy", false, () => setDoc(doc(devSeller, "properties/forgedCopy"), { ownerId: "seller1", status: "Draft", copiedFrom: "pub1" }));
 await check("seller removes a copy's link to its original", false, () => updateDoc(doc(seller, "properties/sellerCopy"), { copiedFrom: deleteField() }));
 await check("seller edits a copy's title", true, () => updateDoc(doc(seller, "properties/sellerCopy"), { title: "My copy" }));
@@ -297,6 +310,26 @@ await check("principal deletes a member's listing", false, () => deleteDoc(doc(p
 await check("other agent reads a member's paused listing", false, () => getDoc(doc(agentB, "properties/memberPaused")));
 await check("principal reads a member's paused listing", true, () => getDoc(doc(principal, "properties/memberPaused")));
 await check("moderator edits a listing's price", false, () => updateDoc(doc(moderator, "properties/memberPub"), { price: "R 1" }));
+// ---- lister console A3: review and going live only through the server
+await check("seller sends a draft for review from the browser", false, () => updateDoc(doc(seller, "properties/draft1"), { status: "Submitted" }));
+await check("seller sets their draft to Approved", false, () => updateDoc(doc(seller, "properties/draft1"), { status: "Approved" }));
+await check("seller writes waitingFor on their listing", false, () => updateDoc(doc(seller, "properties/draft1"), { waitingFor: "payment" }));
+await check("seller writes submittedAt on their listing", false, () => updateDoc(doc(seller, "properties/draft1"), { submittedAt: "2026-12-15T10:00:00.000Z" }));
+await check("seller files a new draft carrying waitingFor", false, () => setDoc(doc(devSeller, "properties/newWaiting"), { ownerId: "seller1", status: "Draft", waitingFor: "payment" }));
+await check("seller files a new draft carrying submittedAt", false, () => setDoc(doc(devSeller, "properties/newSubmittedAt"), { ownerId: "seller1", status: "Draft", submittedAt: "2026-12-15T10:00:00.000Z" }));
+await check("seller moves their live listing back to draft", true, () => updateDoc(doc(seller, "properties/sellerPub2"), { status: "Draft", title: "Redrafted" }));
+await check("agent sends their live listing for review from the browser", false, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Submitted" }));
+await check("agent clears waitingFor on their approved listing", false, () => updateDoc(doc(agent, "properties/agentApproved"), { waitingFor: deleteField() }));
+await check("agent puts their approved listing live from the browser", false, () => updateDoc(doc(agent, "properties/agentApproved"), { status: "Published" }));
+await check("agent edits their approved listing and keeps it approved", true, () => updateDoc(doc(agent, "properties/agentApproved"), { title: "Approved, retitled" }));
+await check("agent moves a Needs changes listing to draft", true, () => updateDoc(doc(agent, "properties/agentNeedsChanges"), { status: "Draft", title: "Fixed" }));
+for (const [c, id] of [["packages", "draft1"], ["invoices", "inv1"], ["counters", "invoices"]]) {
+  await check(`owner reads ${c} from the browser (server only)`, false, () => getDoc(doc(seller, `${c}/${id}`)));
+  await check(`owner writes ${c} from the browser (server only)`, false, () => setDoc(doc(seller, `${c}/${id}`), { ownerId: "seller1", status: "paid" }));
+  await check(`admin reads ${c} from the browser (server only)`, false, () => getDoc(doc(admin, `${c}/${id}`)));
+  await check(`admin writes ${c} from the browser (server only)`, false, () => setDoc(doc(admin, `${c}/new1`), { ownerId: "admin1" }));
+}
+await check("owner lists their packages from the browser (server only)", false, () => getDocs(query(collection(seller, "packages"), where("ownerId", "==", "seller1"))));
 
 await check("anyone reads a physical property", true, () => getDoc(doc(stranger, "physical_properties/phys1")));
 await check("another seller edits someone's physical property", false, () => updateDoc(doc(seller2, "physical_properties/phys1"), { bedrooms: 9 }));
@@ -426,21 +459,21 @@ await check("admin reads a practitioner record", true, () => getDoc(doc(admin, "
 
 await check("owner files a fingerprint with their new listing (batch)", true, async () => {
   const b = writeBatch(devSeller);
-  b.set(doc(devSeller, "properties/withPhoto"), { ownerId: "seller1", status: "Submitted", title: "With photo" });
+  b.set(doc(devSeller, "properties/withPhoto"), { ownerId: "seller1", status: "Draft", title: "With photo" });
   b.set(doc(devSeller, "photo_fingerprints/fp2"), { hash: "fedcba9876543210", bands: ["a", "b", "c", "d"], ownerId: "seller1", listingId: "withPhoto", createdAt: now() });
   await b.commit();
 });
 await check("new listing as the app writes it: physical record + listing + fingerprint in one batch", true, async () => {
   const b = writeBatch(devSeller);
   b.set(doc(devSeller, "physical_properties/physNew"), { ownerId: "seller1", bedrooms: 3, bathrooms: 2, createdAt: now() });
-  b.set(doc(devSeller, "properties/withPhys"), { propertyId: "physNew", ownerId: "seller1", agentId: "seller1", status: "Submitted", title: "Batch", createdAt: now() });
+  b.set(doc(devSeller, "properties/withPhys"), { propertyId: "physNew", ownerId: "seller1", agentId: "seller1", status: "Draft", title: "Batch", createdAt: now() });
   b.set(doc(devSeller, "photo_fingerprints/fp4"), { hash: "fedcba9876543212", bands: ["a", "b", "c", "d"], ownerId: "seller1", listingId: "withPhys", createdAt: now() });
   await b.commit();
 });
 await check("a batch whose physical record names someone else writes nothing", false, async () => {
   const b = writeBatch(devSeller);
   b.set(doc(devSeller, "physical_properties/physBad"), { ownerId: "seller2", bedrooms: 3 });
-  b.set(doc(devSeller, "properties/withPhysBad"), { propertyId: "physBad", ownerId: "seller1", status: "Submitted" });
+  b.set(doc(devSeller, "properties/withPhysBad"), { propertyId: "physBad", ownerId: "seller1", status: "Draft" });
   await b.commit();
 });
 await check("…and the listing from that failed batch does not exist", false, () => getDoc(doc(admin, "properties/withPhysBad")).then((s) => { if (!s.exists()) throw Object.assign(new Error("missing"), { code: "permission-denied" }); }));

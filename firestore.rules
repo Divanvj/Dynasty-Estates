@@ -91,22 +91,19 @@ service cloud.firestore {
       // moderators' routes, lister console A2: a lister may not dress a
       // moderator's pause up as their own, which they could put back at once),
       // and which listing a copy came from (/api/listings/[id]/copy), which
-      // moderators see.
+      // moderators see. When it was sent for review and what an approved
+      // listing waits for (payment or room on the plan) are the server's too
+      // (PUT /api/listings/[id]/status, lister console A3).
       function ownerProtectedFields() {
         return ['example', 'sale', 'agentId',
-                'pausedBy', 'pausedAt', 'pausedFrom', 'archivedReason', 'withdrawnAt', 'copiedFrom'];
+                'pausedBy', 'pausedAt', 'pausedFrom', 'archivedReason', 'withdrawnAt', 'copiedFrom',
+                'waitingFor', 'submittedAt'];
       }
-      // A new listing needs a paid package (owner, 24 Nov 2026), for agents and
-      // admins as well as private sellers. Online payment is not built yet, so
-      // until it is only developer accounts may start one; the payment step
-      // adds its own condition here. Listings that already exist are untouched.
-      // A verified practitioner is on a plan, at least the free Discovery plan
-      // (owner, 7 Dec 2026, tracker 2.15), so may start listings; how many go
-      // live is checked when a moderator approves one (/api/admin/moderation).
+      // Any signed-in account may build drafts (owner, 15 Dec 2026); going live
+      // is the server's decision, once a moderator has approved the listing and
+      // a plan or package covers it (lister console A3, decision 14 moved).
       function mayStartListing() {
-        return request.auth.token.get('developer', false) == true
-          || (request.auth.token.get('role', '') == 'agent'
-              && get(/databases/$(database)/documents/practitioners/$(request.auth.uid)).data.get('status', '') == 'verified');
+        return signedIn();
       }
       // A listing never carries its owner's e-mail address (audit item 1.5):
       // once published, anyone can read it. Buyers reach the owner through
@@ -120,12 +117,14 @@ service cloud.firestore {
         && mayStartListing()
         && !('ownerEmail' in request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
-        // Every new listing is reviewed, an agent's included (item 1.3): only an
-        // admin may file one straight into another state.
+        // Every new listing starts as a draft, an agent's included: the server
+        // sends it for review (item 1.3, lister console A3). Only an admin may
+        // file one straight into another state.
         && (isAdmin()
-            || (request.resource.data.status in ['Draft', 'Submitted']
+            || (request.resource.data.status == 'Draft'
                 && !request.resource.data.keys().hasAny(['example', 'sale', 'pausedBy', 'pausedAt', 'pausedFrom',
-                                                          'archivedReason', 'withdrawnAt', 'copiedFrom'])
+                                                          'archivedReason', 'withdrawnAt', 'copiedFrom',
+                                                          'waitingFor', 'submittedAt'])
                 && request.resource.data.get('agentId', request.auth.uid) == request.auth.uid));
       // Who may change a listing (decision 1, owner 25 Nov 2026): its owner and
       // the principal of the agency the owner belongs to. Any agent used to be
@@ -136,15 +135,16 @@ service cloud.firestore {
               || (resource.data.get('ownerId', null) is string && principalOf(resource.data.ownerId)));
       }
       // Putting a listing in front of the public is a review decision (admin or
-      // moderator, through /api/admin/moderation), never the owner's. An owner
-      // may save a draft or send a listing for review; an agent may also edit a
-      // live listing and keep its status, as the wizard does. Pause, put back,
-      // withdraw, under offer, sold and let go through the server's own routes
-      // (lister console A2), which record why. A paused listing's edits go for
-      // review, an agent's too: keeping it paused would let a moderator's pause
-      // be edited around.
+      // moderator, through /api/admin/moderation) and needs cover, never the
+      // owner's. An owner saves a draft; sending it for review is the server's
+      // move (PUT /api/listings/[id]/status, lister console A3). An agent may
+      // also edit a live listing and keep its status, as the wizard does. Pause,
+      // put back, withdraw, under offer, sold and let go through the server's
+      // own routes (lister console A2), which record why. A paused listing's
+      // edits go back to draft, an agent's too: keeping it paused would let a
+      // moderator's pause be edited around.
       function ownerStatusAllowed() {
-        return request.resource.data.status in ['Draft', 'Submitted']
+        return request.resource.data.status == 'Draft'
           || (isAgentOrAdmin()
               && request.resource.data.status == resource.data.status
               && resource.data.status != 'Paused');
@@ -512,6 +512,26 @@ service cloud.firestore {
     match /audit_logs/{logId} {
       allow read: if canModerate();
       allow create, update, delete: if false;
+    }
+
+    // Payments (lister console A3). Each block repeats the default deny so it
+    // can't be opened by accident; the server (Admin SDK) is the only writer
+    // and the lister reads through /api/account/payments.
+    // A private listing's package and its payment status.
+    match /packages/{listingId} {
+      allow read, write: if false;
+    }
+    // Numbered invoices and credit notes (A3b): create-only on the server.
+    match /invoices/{invoiceId} {
+      allow read, write: if false;
+    }
+    // The invoice number counter, moved only in a server transaction.
+    match /counters/{counterId} {
+      allow read, write: if false;
+    }
+    // Site settings and Dynasty's invoice details, edited from the developer console.
+    match /platform_config/{configId} {
+      allow read, write: if false;
     }
   }
 }
