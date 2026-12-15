@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import ListingWizard from "@/components/listing-wizard";
 import RoleGuard from "@/components/role-guard";
+import { statusView } from "@/lib/listing-labels";
 import { isScoreKey } from "@/lib/listing-score";
 import { CLOSED_LISTING_STATUSES, loadListingForEdit, type ListingForEdit } from "@/lib/seller-listings";
 
@@ -82,7 +83,8 @@ function EditListing() {
   if (CLOSED_LISTING_STATUSES.includes(state.loaded.status)) {
     return shell(
       <p className="rounded-2xl border border-slate-200 bg-white/70 p-3 text-sm text-slate-700 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
-        This listing is {state.loaded.status.toLowerCase()}, so it can no longer be edited.
+        {/* Sold, let, withdrawn or not approved: the same words as its status chip. */}
+        This listing is {statusView(state.loaded).label.toLowerCase()}, so it can no longer be edited.
       </p>,
     );
   }

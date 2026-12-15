@@ -383,6 +383,8 @@ export type ListingForEdit = {
   moderationFeedback?: string;
   /** Why it is paused or archived, for its status words. */
   pausedBy?: PausedBy;
+  /** When it was paused (ISO): a lister's own pause goes straight back within 30 days. */
+  pausedAt?: string;
   archivedReason?: ArchivedReason;
 };
 
@@ -439,6 +441,7 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
     existingPhotoIds,
     moderationFeedback: typeof data.moderationFeedback === "string" && data.moderationFeedback ? data.moderationFeedback : undefined,
     pausedBy: asPausedBy(data.pausedBy),
+    pausedAt: isoOf(data.pausedAt),
     archivedReason: asArchivedReason(data.archivedReason),
     form: {
       ownerId: uid,

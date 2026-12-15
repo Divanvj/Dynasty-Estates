@@ -3,7 +3,7 @@
 // Run: node tests/listing-copy.test.mjs
 import assert from "node:assert/strict";
 
-import { COPY_FIELDS, copyFields, isOwnFile } from "../src/lib/listing-copy.ts";
+import { COPY_FIELDS, copyFields, copyRefusal, isOwnFile, photosToCopy, physicalRecordOf } from "../src/lib/listing-copy.ts";
 import { copySlug, pickBySlug } from "../src/lib/listing-slug.ts";
 import { downloadUrlFor, parseDownloadUrl, storagePathFromDownloadUrl } from "../src/lib/storage-urls.ts";
 
@@ -41,10 +41,29 @@ const src = {
   ownerEmail: "a@b", example: true, slug: "garden-cottage", image: "u", gallery: ["u"], photoChecks: [], floorPlanUrl: "f",
   qualityScore: 40, views: 12, mandateType: "sole", disclosureSignedOn: "2026-01-01", createdAt: "t", updatedAt: "t",
 };
-assert.deepEqual(copyFields(src), { title: "Garden cottage", price: "R 1 150 000", features: ["pool"], propertyId: "phys1", agentId: "u1", listingType: "sale" });
-for (const f of ["status", "ownerId", "slug", "image", "gallery", "floorPlanUrl", "photoChecks", "onShow", "sale", "qualityScore"]) {
+assert.deepEqual(copyFields(src), { title: "Garden cottage", price: "R 1 150 000", features: ["pool"], agentId: "u1", listingType: "sale" });
+for (const f of ["status", "ownerId", "slug", "image", "gallery", "floorPlanUrl", "photoChecks", "onShow", "sale", "qualityScore", "propertyId", "copiedFrom"]) {
   assert.ok(!COPY_FIELDS.includes(f), `${f} is set by the copy itself or dropped`);
 }
+
+// --- Which listings may be copied: not one Dynasty didn't approve.
+assert.equal(copyRefusal({ status: "Published" }), null);
+assert.equal(copyRefusal({ status: "Paused", pausedBy: "moderator" }), null, "a listing taken out of search may still be copied; moderators see where it came from");
+assert.equal(copyRefusal({ status: "Archived", archivedReason: "withdrawn" }), null, "withdrawn: it comes back as a copy");
+assert.match(copyRefusal({ status: "Archived", archivedReason: "rejected" }), /wasn't approved/);
+assert.match(copyRefusal({ status: "Archived" }), /wasn't approved/, "older archives were all moderators' rejections");
+
+// --- Which photos: in order, no repeats, no more than a listing holds.
+assert.deepEqual(photosToCopy({ gallery: ["a", "b", "a", "", 7, "c"], image: "a" }, 30), ["a", "b", "c"]);
+assert.deepEqual(photosToCopy({ gallery: [], image: "cover" }, 30), ["cover"], "an older listing with only a cover");
+assert.deepEqual(photosToCopy({ image: "" }, 30), []);
+assert.equal(photosToCopy({ gallery: Array.from({ length: 1000 }, (_, i) => `p${i % 40}`) }, 30).length, 30, "a padded gallery can't make a thousand copies");
+
+// --- The copy's own physical record, so editing it never rewrites the original's.
+assert.deepEqual(physicalRecordOf({ beds: 3, baths: 2, parking: 1, erfSizeSqm: 500, floorSizeSqm: 180, type: "House", location: "Brooklyn", city: "Pretoria", province: "Gauteng" }, "u1"), {
+  ownerId: "u1", erfSizeSqm: 500, floorSizeSqm: 180, bedrooms: 3, bathrooms: 2, parkingSpaces: 1, propertyType: "House", location: "Brooklyn", city: "Pretoria", province: "Gauteng",
+});
+assert.deepEqual(physicalRecordOf({}, "u1"), { ownerId: "u1", erfSizeSqm: 0, floorSizeSqm: 0, bedrooms: null, bathrooms: null, parkingSpaces: null, propertyType: "", location: "", city: "", province: "" });
 
 // --- The copy's own public address.
 assert.equal(copySlug("garden-cottage", "old1", "AbCdEf123"), "garden-cottage-abcde");

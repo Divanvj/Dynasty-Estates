@@ -79,7 +79,11 @@ assert.equal(scoreInputFromDoc({ floorSizeSqm: 0 }).floorSizeSqm, null);
 assert.equal(scoreInputFromDoc({ floorPlanUrl: "https://x/p.pdf" }).hasFloorPlan, true);
 assert.equal(scoreInputFromDoc({ floorPlanUrl: "" }).hasFloorPlan, false);
 assert.equal(scoreInputFromDoc({ virtualTourUrl: "https://youtu.be/x" }).hasTour, true);
-assert.equal(scoreInputFromDoc({ onShow: { isoDate: "2026-12-20" } }).hasShowDay, true);
+const dec15 = new Date(2026, 11, 15, 10, 0);
+assert.equal(scoreInputFromDoc({ onShow: { isoDate: "2026-12-20" } }, dec15).hasShowDay, true);
+assert.equal(scoreInputFromDoc({ onShow: { isoDate: "2026-12-14" } }, dec15).hasShowDay, true, "yesterday's still shows, as on the listing page");
+assert.equal(scoreInputFromDoc({ onShow: { isoDate: "2026-12-13" } }, dec15).hasShowDay, false, "a past show day earns nothing");
+assert.equal(scoreInputFromDoc({ onShow: { date: "Sunday" } }, dec15).hasShowDay, false, "no date to check: not advertised");
 assert.equal(scoreInputFromDoc({ onShow: null }).hasShowDay, false);
 assert.equal(
   listingScore(scoreInputFromDoc({ gallery: Array(8).fill("u"), description: "x".repeat(300), listingType: "sale", ratesAndTaxes: "R 1" })).score,

@@ -7,10 +7,11 @@ import { randomUUID } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 
-import { copyFields, isOwnFile } from "@/lib/listing-copy";
+import { copyFields, copyRefusal, isOwnFile, photosToCopy, physicalRecordOf } from "@/lib/listing-copy";
 import { listingScore, scoreInputFromDoc } from "@/lib/listing-score";
 import { copySlug } from "@/lib/listing-slug";
 import { downloadUrlFor, parseDownloadUrl } from "@/lib/storage-urls";
+import { MAX_LISTING_PHOTOS } from "@/lib/types/domain";
 
 import { adminApp, adminDb } from "./firebase-admin";
 import { type Caller, ownListing, SaleError } from "./sales";
@@ -74,14 +75,18 @@ export async function copyListing(caller: Caller, listingId: string): Promise<{ 
   const { data } = await ownListing(caller, listingId, FORBIDDEN);
   // Admins may act on any listing elsewhere; a copy is only ever the owner's own.
   if (data.ownerId !== caller.uid) throw new SaleError(FORBIDDEN, 403);
+  const refusal = copyRefusal(data);
+  if (refusal) throw new SaleError(refusal, 409);
   await mayCopy(caller);
 
   const db = adminDb();
   const ownerId = caller.uid;
   const newRef = db.collection("properties").doc();
+  // Its own physical record, so editing the copy never rewrites the original's.
+  const physicalRef = db.collection("physical_properties").doc();
 
   // Photos in their order (the first is the cover), then the floor plan.
-  const urls: unknown[] = Array.isArray(data.gallery) && data.gallery.length ? data.gallery : data.image ? [data.image] : [];
+  const urls = photosToCopy(data, MAX_LISTING_PHOTOS);
   const photos = (await Promise.all(urls.map((url) => copyFile(url, ownerId)))).filter((f): f is CopiedFile => f !== null);
   const floorPlan = data.floorPlanUrl ? await copyFile(data.floorPlanUrl, ownerId) : null;
 
@@ -95,7 +100,10 @@ export async function copyListing(caller: Caller, listingId: string): Promise<{ 
   const gallery = photos.map((p) => p.url);
   const listing = {
     ...copyFields(data),
+    propertyId: physicalRef.id,
     ownerId,
+    // Shown to moderators, so a copy of a listing is reviewed knowing where it came from.
+    copiedFrom: listingId,
     status: "Draft",
     slug: copySlug(data.slug, listingId, newRef.id),
     image: gallery[0] ?? "",
@@ -105,6 +113,7 @@ export async function copyListing(caller: Caller, listingId: string): Promise<{ 
     onShow: null,
   };
   const batch = db.batch();
+  batch.set(physicalRef, { ...physicalRecordOf(data, ownerId), createdAt: FieldValue.serverTimestamp() });
   batch.set(newRef, {
     ...listing,
     qualityScore: listingScore(scoreInputFromDoc(listing)).score,

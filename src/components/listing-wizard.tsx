@@ -30,6 +30,7 @@ import {
 } from "@/lib/seller-listings";
 import { countOf, formatListingPrice, formatNumber, formatPriceInput } from "@/lib/formatters";
 import { statusView } from "@/lib/listing-labels";
+import { planOwnerMove } from "@/lib/listing-status";
 import { SCORE_FIX, type ScoreKey } from "@/lib/listing-score";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
@@ -198,10 +199,19 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
   const currentStatus = edit?.loaded.status;
   const isDraft = !edit || currentStatus === "Draft";
   const wasLive = currentStatus ? (PUBLIC_LISTING_STATUSES as readonly string[]).includes(currentStatus) : false;
-  // A paused listing's edits go for review, an agent's too (firestore.rules,
-  // lister console A2): keeping it paused would let a moderator's pause be edited around.
+  // An agent's edit keeps a live listing live. A paused listing's edits go for
+  // review, an agent's too (firestore.rules, lister console A2): keeping it
+  // paused would let a moderator's pause be edited around. A sent-back
+  // listing's fixes go for review: kept as "Needs changes", no moderator saw them.
   const isPaused = currentStatus === "Paused";
-  const keepsStatus = Boolean(edit?.canPublish) && !isPaused;
+  const keepsStatus = Boolean(edit?.canPublish) && !isPaused && currentStatus !== "Needs changes";
+  // Whether putting it back on the market first would skip review (an agent's own pause, under 30 days).
+  const [openedAt] = useState(() => new Date().toISOString());
+  const putBackSkipsReview = (() => {
+    if (!edit?.canPublish || !isPaused) return false;
+    const plan = planOwnerMove({ status: "Paused", pausedBy: edit.loaded.pausedBy, pausedAt: edit.loaded.pausedAt }, "putBack", openedAt);
+    return plan.ok && plan.status !== "Submitted";
+  })();
   const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : keepsStatus ? edit.loaded.status : "Submitted";
   const saveLabel = !edit || isDraft ? "Send for review" : keepsStatus ? "Save changes" : "Save and send for review";
 
@@ -418,11 +428,9 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
             {isPaused ? (
               <p role="note" className="text-amber-900 dark:text-amber-200">
                 Saving sends this listing for review. It goes back on the market once approved.
-                {edit.canPublish && edit.loaded.pausedBy === "owner"
-                  ? " To skip review, put it back on the market first, then edit it."
-                  : ""}
+                {putBackSkipsReview ? " To skip review, put it back on the market first, then edit it." : ""}
               </p>
-            ) : !edit.canPublish && !isDraft ? (
+            ) : !keepsStatus && !isDraft ? (
               <p role="note" className="text-amber-900 dark:text-amber-200">
                 {wasLive
                   ? "This listing is live. When you save, your changes go to a moderator and the listing is hidden from buyers until it is approved again."

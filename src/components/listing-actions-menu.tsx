@@ -7,6 +7,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { ConfirmDialog, errorBoxClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import { ChevronDownIcon, EllipsisIcon } from "@/components/icons";
 import { accountApi } from "@/lib/account-api";
+import { copyRefusal } from "@/lib/listing-copy";
 import { statusView } from "@/lib/listing-labels";
 import { MOVE_COPY, ownerMoves, WITHDRAW_BODY_NO_COPY, type OwnerMove } from "@/lib/listing-status";
 import { saleWords } from "@/lib/sales";
@@ -72,8 +73,10 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
 
   const developer = useIsDeveloperAccount();
   const { role } = useUserRole();
-  // Whoever may start a listing today may copy one (decision 14): agents and developer accounts.
+  // Whoever may start a listing today may copy one (decision 14): agents and
+  // developer accounts. Copy isn't offered for a listing that wasn't approved.
   const canCopy = developer || role === "Agent";
+  const showCopy = canCopy && copyRefusal(listing) === null;
   const closed = CLOSED_LISTING_STATUSES.includes(listing.status);
   const isPublic = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(listing.status);
   const live = listing.status === "Published" || listing.status === "Under offer";
@@ -104,11 +107,18 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
       menu.style.bottom = below ? "" : `${window.innerHeight - button.top + 6}px`;
     };
     place();
+    // Scrolling the page would leave the menu floating away from its button,
+    // so it closes; scrolling inside the menu itself doesn't.
+    const onScroll = (event: Event) => {
+      if (menuRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+      triggerRef.current?.focus({ preventScroll: true });
+    };
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
@@ -126,7 +136,7 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
 
   function close(returnFocus = true) {
     setOpen(false);
-    if (returnFocus) triggerRef.current?.focus();
+    if (returnFocus) triggerRef.current?.focus({ preventScroll: true });
   }
 
   function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -136,7 +146,9 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
       event.preventDefault();
       close();
     } else if (event.key === "Tab") {
-      setOpen(false);
+      // Items are reached with the arrow keys, not Tab (they are tabIndex -1).
+      event.preventDefault();
+      close();
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const next = event.key === "ArrowDown" ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
@@ -240,16 +252,16 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
           <Group label="Listing">
             {!closed ? (
               <>
-                <Link role="menuitem" href={editHref} className={itemClass} onClick={() => setOpen(false)}>
+                <Link role="menuitem" tabIndex={-1} href={editHref} className={itemClass} onClick={() => setOpen(false)}>
                   Edit details
                 </Link>
-                <Link role="menuitem" href={`${editHref}&fix=photos`} className={itemClass} onClick={() => setOpen(false)}>
+                <Link role="menuitem" tabIndex={-1} href={`${editHref}&fix=photos`} className={itemClass} onClick={() => setOpen(false)}>
                   Photos and cover
                 </Link>
               </>
             ) : null}
-            {canCopy ? (
-              <button role="menuitem" type="button" disabled={busy} onClick={() => void copy()} className={itemClass}>
+            {showCopy ? (
+              <button role="menuitem" tabIndex={-1} type="button" disabled={busy} onClick={() => void copy()} className={itemClass}>
                 {busy ? "Copying…" : "Copy as new listing"}
               </button>
             ) : null}
@@ -257,11 +269,11 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
 
           <Group label="Market it">
             {isPublic ? (
-              <button role="menuitem" type="button" onClick={() => void share()} className={itemClass}>
+              <button role="menuitem" tabIndex={-1} type="button" onClick={() => void share()} className={itemClass}>
                 Share link
               </button>
             ) : null}
-            <Link role="menuitem" href={`${basePath}/${listing.id}/report`} className={itemClass} onClick={() => setOpen(false)}>
+            <Link role="menuitem" tabIndex={-1} href={`${basePath}/${listing.id}/report`} className={itemClass} onClick={() => setOpen(false)}>
               {basePath === "/agent/listings" ? "Seller report" : "Listing report"}
             </Link>
           </Group>
@@ -272,17 +284,17 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
                 .filter((m) => m === "underOffer" || m === "backOnMarket")
                 .map((m) => (
                   // Easily undone, so no question first (design 6.7).
-                  <button key={m} role="menuitem" type="button" disabled={busy} onClick={() => { close(); void apply(m); }} className={itemClass}>
+                  <button key={m} role="menuitem" tabIndex={-1} type="button" disabled={busy} onClick={() => { close(); void apply(m); }} className={itemClass}>
                     {MOVE_COPY[m].button}
                   </button>
                 ))}
               {live ? (
                 onMarkSold ? (
-                  <button role="menuitem" type="button" onClick={() => { close(false); onMarkSold(); }} className={itemClass}>
+                  <button role="menuitem" tabIndex={-1} type="button" onClick={() => { close(false); onMarkSold(); }} className={itemClass}>
                     {words.mark}
                   </button>
                 ) : (
-                  <Link role="menuitem" href={`${basePath}/${listing.id}?mark=sold`} className={itemClass} onClick={() => setOpen(false)}>
+                  <Link role="menuitem" tabIndex={-1} href={`${basePath}/${listing.id}?mark=sold`} className={itemClass} onClick={() => setOpen(false)}>
                     {words.mark}
                   </Link>
                 )
@@ -290,13 +302,13 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
               {statusItems
                 .filter((m) => m === "pause" || m === "putBack")
                 .map((m) => (
-                  <button key={m} role="menuitem" type="button" onClick={() => { close(); setConfirming(m); }} className={itemClass}>
+                  <button key={m} role="menuitem" tabIndex={-1} type="button" onClick={() => { close(); setConfirming(m); }} className={itemClass}>
                     {MOVE_COPY[m].button}
                   </button>
                 ))}
               {moves.includes("withdraw") ? (
                 <button
-                  role="menuitem"
+                  role="menuitem" tabIndex={-1}
                   type="button"
                   onClick={() => { close(); setConfirming("withdraw"); }}
                   className={`${itemShape} font-medium text-[var(--dash-down)]`}

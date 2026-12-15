@@ -304,6 +304,15 @@ function ModerationQueue() {
                 <div><dt className="inline text-slate-600 dark:text-slate-400">Where: </dt><dd className="inline">{selected.location || "Not given"}</dd></div>
                 <div><dt className="inline text-slate-600 dark:text-slate-400">Seller: </dt><dd className="inline break-all">{selected.ownerId ? <SellerContact key={selected.id} listingId={selected.id} /> : "No owner on record"}</dd></div>
                 <div><dt className="inline text-slate-600 dark:text-slate-400">Submitted: </dt><dd className="inline">{formatDate(selected.submittedAt)} ({formatAge(new Date(selected.submittedAt), now)} ago)</dd></div>
+                {selected.copiedFrom ? (
+                  <div className="sm:col-span-2">
+                    <dt className="inline text-slate-600 dark:text-slate-400">Copy of: </dt>
+                    <dd className="inline">
+                      {selected.copiedFrom.title ? <>&ldquo;{selected.copiedFrom.title}&rdquo;</> : <span className="font-mono text-xs">{selected.copiedFrom.id}</span>}
+                      {selected.copiedFrom.status ? <span className="text-slate-600 dark:text-slate-400"> ({selected.copiedFrom.status})</span> : null}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
 
               {(selected.fraudSignals ?? []).length > 0 ? (

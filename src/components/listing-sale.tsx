@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { ConfirmDialog, errorBoxClass, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import { accountApi } from "@/lib/account-api";
@@ -178,6 +178,11 @@ function SaleForm({
   const words = saleWords(kind);
   const id = useId();
   const today = sastToday();
+  // Opened from a button or the More menu: the price is the first thing to fill in.
+  const priceRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    priceRef.current?.focus();
+  }, []);
   const [price, setPrice] = useState(initial ? formatPriceInput(String(initial.price)) : "");
   const [soldOn, setSoldOn] = useState(initial?.soldOn ?? today);
   const [pricePublic, setPricePublic] = useState(initial?.pricePublic ?? false);
@@ -221,6 +226,7 @@ function SaleForm({
             {words.price}
           </label>
           <input
+            ref={priceRef}
             id={`${id}-price`}
             inputMode="numeric"
             autoComplete="off"

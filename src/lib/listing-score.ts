@@ -115,8 +115,21 @@ function filled(value: unknown): boolean {
   return typeof value === "string" ? value.trim().length > 0 : typeof value === "number" && value > 0;
 }
 
+/**
+ * A show day counts until the day after it (the cut-off lib/on-show.ts uses,
+ * so the server and the browser agree); a past one no longer earns its points.
+ * Whole days: a date's noon minus today's midnight, rounded down.
+ */
+function showStillAhead(isoDate: unknown, now: Date): boolean {
+  if (typeof isoDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+  const when = new Date(`${isoDate}T12:00:00`);
+  if (Number.isNaN(when.getTime())) return false;
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.floor((when.getTime() - startOfToday.getTime()) / 86_400_000) >= -1;
+}
+
 /** The score's facts from a stored `properties` document. */
-export function scoreInputFromDoc(doc: Record<string, unknown>): ScoreInput {
+export function scoreInputFromDoc(doc: Record<string, unknown>, now: Date = new Date()): ScoreInput {
   const gallery = Array.isArray(doc.gallery) ? doc.gallery : null;
   const size = Number(doc.floorSizeSqm ?? 0);
   const features = Array.isArray(doc.features) ? doc.features : [];
@@ -127,7 +140,7 @@ export function scoreInputFromDoc(doc: Record<string, unknown>): ScoreInput {
     floorSizeSqm: Number.isFinite(size) && size > 0 ? size : null,
     hasFloorPlan: filled(doc.floorPlanUrl),
     hasTour: filled(doc.virtualTourUrl),
-    hasShowDay: filled(onShow?.isoDate),
+    hasShowDay: showStillAhead(onShow?.isoDate, now),
     hasTrueCost: doc.listingType === "rent" ? filled(doc.depositRequired) : filled(doc.ratesAndTaxes),
     hasBackup: features.some((f) => BACKUP_FEATURES.includes(String(f))),
   };

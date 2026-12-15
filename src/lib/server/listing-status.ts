@@ -90,6 +90,8 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
     const snap = await tx.get(ref);
     if (!snap.exists) throw new SaleError("This listing no longer exists.", 404);
     const data = snap.data();
+    // A second tap that raced the first finds it done: the same quiet success.
+    if (alreadyDone(move, data)) return { status: data?.status as ListingLifecycleStatus };
     const plan = planOwnerMove(stateOf(data), move, now);
     if (!plan.ok) throw new SaleError(plan.message, 409);
     // The plan was checked for the listing as it was a moment ago; if it changed

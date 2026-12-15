@@ -48,6 +48,9 @@ export type ListingLifecycleStatus =
  * so a listing's page still resolves after the sale, which is also what the
  * property-history work will build on.
  */
+/** The most photos a listing may hold: the uploader's limit, and what a copy takes over. */
+export const MAX_LISTING_PHOTOS = 30;
+
 export const PUBLIC_LISTING_STATUSES = [
   "Published",
   "Under offer",

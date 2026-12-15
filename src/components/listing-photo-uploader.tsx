@@ -14,8 +14,8 @@ import {
   type ListingPhoto,
   type SkippableCheck,
 } from "@/lib/photo-intake";
+import { MAX_LISTING_PHOTOS } from "@/lib/types/domain";
 
-export const MAX_LISTING_PHOTOS = 30;
 
 type Pending = { key: string; name: string; previewUrl: string; stage: "checking" | "uploading" };
 
