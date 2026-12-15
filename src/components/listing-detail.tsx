@@ -354,7 +354,7 @@ function Performance({
           {tiles.map((tile) => (
             <div key={tile.label} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{tile.label}</p>
-              <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">{tile.total ?? "–"}</p>
+              <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">{tile.total === null ? "–" : formatNumber(tile.total)}</p>
               {tile.points ? (
                 // Week on week (tracker 2.22): the last 7 days against the 7 before.
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{weekChangeWords(weekOnWeek(tile.points.map((p) => p.value)) ?? { thisWeek: 0, lastWeek: 0 })}</p>
@@ -393,9 +393,9 @@ function Performance({
                 {[...series].reverse().map((row) => (
                   <tr key={row.date}>
                     <td className="px-3 py-1.5">{shortDay(row.date)}</td>
-                    <td className="px-3 py-1.5 text-right">{row.views}</td>
-                    <td className="px-3 py-1.5 text-right">{row.saves}</td>
-                    <td className="px-3 py-1.5 text-right">{row.contactClicks}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(row.views)}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(row.saves)}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(row.contactClicks)}</td>
                     <td className="px-3 py-1.5 text-right">{enquiriesByDay.get(row.date) ?? 0}</td>
                   </tr>
                 ))}

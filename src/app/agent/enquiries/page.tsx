@@ -60,7 +60,7 @@ function EnquiriesInbox() {
       <SummaryStrip
         label="Enquiries at a glance"
         items={[
-          { label: "Open", value: ready ? String(open) : null, note: "Not yet won or lost" },
+          { label: "Open", value: ready ? formatNumber(open) : null, note: "Not yet won or lost" },
           {
             label: "Waiting for a reply",
             value: ready ? formatNumber(waiting.length) : null,
@@ -72,7 +72,7 @@ function EnquiriesInbox() {
             value: ready ? (replies ? `${Math.round(replies.withinTarget * 100)}%` : "–") : null,
             note: replies ? `${replies.count} first ${replies.count === 1 ? "reply" : "replies"}, last 30 days` : "No first replies in 30 days",
           },
-          { label: "Won", value: ready ? String(countOf("won")) : null, note: "All time", tone: "accent" },
+          { label: "Won", value: ready ? formatNumber(countOf("won")) : null, note: "All time", tone: "accent" },
         ]}
       />
       <section aria-label="Enquiries" className={panelClass}>

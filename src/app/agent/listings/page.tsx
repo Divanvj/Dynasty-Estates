@@ -84,7 +84,7 @@ function ListingsIndex() {
             tone: needsChanges.length ? "late" : undefined,
           },
           { label: "Views, 30 days", value: views ? formatNumber(totalViews) : null, note: "All your listings" },
-          { label: "Enquiries", value: inbox.state === "ready" ? String(inbox.items.length) : null, note: "All time" },
+          { label: "Enquiries", value: inbox.state === "ready" ? formatNumber(inbox.items.length) : null, note: "All time" },
         ]}
       />
 
@@ -164,7 +164,7 @@ function ListingsIndex() {
                             <span className="w-20">
                               <Meter value={viewCount} max={maxViews} height={6} />
                             </span>
-                            <b className="tabular-nums text-slate-900 dark:text-white">{viewCount}</b>
+                            <b className="tabular-nums text-slate-900 dark:text-white">{formatNumber(viewCount)}</b>
                           </span>
                         )}
                       </td>

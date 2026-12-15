@@ -90,7 +90,7 @@ function AgencyEnquiries() {
                   tone: late ? "late" : undefined,
                 },
                 { label: "Median first reply", value: reply ? formatAge(new Date(0), reply.ms) : "–", note: reply ? `${reply.count} replies, last 30 days` : "No first replies in 30 days" },
-                { label: "Won, 30 days", value: String(agents.reduce((n, a) => n + a.won30, 0)), note: "Across the team", tone: "accent" },
+                { label: "Won, 30 days", value: formatNumber(agents.reduce((n, a) => n + a.won30, 0)), note: "Across the team", tone: "accent" },
               ]}
             />
             <section aria-label="Agency enquiries" className={panelClass}>

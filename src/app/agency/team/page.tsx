@@ -119,11 +119,11 @@ export default function AgencyTeamPage() {
               label="Team at a glance"
               items={[
                 { label: "Agents", value: formatNumber(agents.length), note: "Including you" },
-                { label: "Active listings", value: String(agents.reduce((n, a) => n + a.activeListings, 0)), note: "Published or under offer" },
-                { label: "Enquiries, 30 days", value: String(agents.reduce((n, a) => n + a.enquiries30, 0)), note: "Across the team" },
+                { label: "Active listings", value: formatNumber(agents.reduce((n, a) => n + a.activeListings, 0)), note: "Published or under offer" },
+                { label: "Enquiries, 30 days", value: formatNumber(agents.reduce((n, a) => n + a.enquiries30, 0)), note: "Across the team" },
                 {
                   label: "Waiting for a reply",
-                  value: String(agents.reduce((n, a) => n + a.waiting, 0)),
+                  value: formatNumber(agents.reduce((n, a) => n + a.waiting, 0)),
                   note: agents.some((a) => a.waiting > 0) ? "New, not yet answered" : "Nobody is waiting",
                   tone: agents.some((a) => a.waiting > 0) ? "late" : undefined,
                 },
@@ -157,9 +157,9 @@ export default function AgencyTeamPage() {
                     </div>
                     <dl className="grid grid-cols-4 gap-2 border-t border-[var(--dash-line)] pt-4">
                       {[
-                        { label: "Active listings", value: String(a.activeListings) },
-                        { label: "Enquiries, 30 d", value: String(a.enquiries30) },
-                        { label: "Waiting", value: String(a.waiting), late: a.waiting > 0 },
+                        { label: "Active listings", value: formatNumber(a.activeListings) },
+                        { label: "Enquiries, 30 d", value: formatNumber(a.enquiries30) },
+                        { label: "Waiting", value: formatNumber(a.waiting), late: a.waiting > 0 },
                         { label: "Median reply", value: a.reply ? formatAge(new Date(0), a.reply.ms) : "–" },
                       ].map((m) => (
                         <div key={m.label} className="flex min-w-0 flex-col-reverse">

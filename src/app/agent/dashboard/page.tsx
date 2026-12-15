@@ -46,7 +46,7 @@ import {
   stuckEnquiries,
   sum,
 } from "@/lib/dashboard-math";
-import { VIEW_NOTE } from "@/lib/console-figures";
+import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { formatDate, formatNumber, formatZAR } from "@/lib/formatters";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
 import { complianceState } from "@/lib/practitioner-compliance";
@@ -133,7 +133,8 @@ export default function AgentDashboard() {
     ) : inbox.items.length > 0 ? (
       <>Every buyer has had a reply. </>
     ) : null;
-  const viewsChange = changeWords(views, viewsBefore);
+  // The window before began ahead of counting (11 Nov): a change against it would be inflated.
+  const viewsChange = range.since < COUNTING_SINCE ? "" : changeWords(views, viewsBefore);
   const viewsLine = statsReady && views > 0 ? `Your listings drew ${formatNumber(views)} views in the last ${WINDOW} days${viewsChange ? `, ${viewsChange}` : ""}.` : "";
 
   // ---- needs you today
@@ -268,7 +269,7 @@ export default function AgentDashboard() {
                   ].map(([value, label]) => (
                     <div key={label} className="flex flex-col-reverse">
                       <dt>{label}</dt>
-                      <dd className="text-lg font-semibold tabular-nums text-[var(--dash-hero-ink)]">{value}</dd>
+                      <dd className="text-lg font-semibold tabular-nums text-[var(--dash-hero-ink)]">{formatNumber(value)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -300,7 +301,7 @@ export default function AgentDashboard() {
                   : "Counted once you move a new enquiry on"
             }
             minis={[
-              { value: replies ? String(replies.count) : "0", label: "Counted" },
+              { value: replies ? formatNumber(replies.count) : "0", label: "Counted" },
               { value: replies ? `${Math.round(replies.withinTarget * 100)}%` : "–", label: "Within 1 h" },
               { value: replies ? formatAge(new Date(0), replies.slowestMs) : "–", label: "Slowest" },
             ]}

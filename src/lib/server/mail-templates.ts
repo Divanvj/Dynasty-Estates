@@ -242,7 +242,7 @@ export function weeklyReportEmail(input: { name: string | null; weekLabel: strin
   );
   const n = input.listings.length;
   const hello = input.name ? `Hi ${line(input.name, 60)},` : "Hi,";
-  const summary = `${total.views} views, ${total.saves} saves, ${total.contactClicks} contact clicks and ${total.enquiries} enquiries across your ${n} live listing${n === 1 ? "" : "s"}.`;
+  const summary = `${total.views} views, ${total.saves} saves, ${total.contactClicks} phone and WhatsApp taps and ${total.enquiries} enquiries across your ${n} live listing${n === 1 ? "" : "s"}.`;
   const cell = "padding:8px 6px;font-size:14px;border-top:1px solid #e7eded;text-align:right";
   const head = "padding:0 6px 6px;font-size:12px;color:#5b6b6c;text-align:right;font-weight:normal";
   const rows = input.listings
@@ -251,7 +251,7 @@ export function weeklyReportEmail(input: { name: string | null; weekLabel: strin
         `<tr><td style="padding:8px 6px 8px 0;font-size:14px;border-top:1px solid #e7eded"><a href="${escape(SITE_URL + l.path)}" style="color:#0f4c4a">${escape(line(l.title || "Untitled listing", 70))}</a></td><td style="${cell}">${l.views}</td><td style="${cell}">${l.saves}</td><td style="${cell}">${l.contactClicks}</td><td style="${cell}">${l.enquiries}</td></tr>`,
     )
     .join("");
-  const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 12px;border-collapse:collapse"><tr><th style="padding:0 6px 6px 0;font-size:12px;color:#5b6b6c;text-align:left;font-weight:normal">Listing</th><th style="${head}">Views</th><th style="${head}">Saves</th><th style="${head}">Contact clicks</th><th style="${head}">Enquiries</th></tr>${rows}</table>`;
+  const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 12px;border-collapse:collapse"><tr><th style="padding:0 6px 6px 0;font-size:12px;color:#5b6b6c;text-align:left;font-weight:normal">Listing</th><th style="${head}">Views</th><th style="${head}">Saves</th><th style="${head}">Phone and WhatsApp taps</th><th style="${head}">Enquiries</th></tr>${rows}</table>`;
   const portal = `${SITE_URL}${input.portalPath}`;
   return {
     subject: `Your listings last week: ${total.views} views, ${total.enquiries} enquiries`,
@@ -261,7 +261,7 @@ export function weeklyReportEmail(input: { name: string | null; weekLabel: strin
       `Your listings, ${input.weekLabel}: ${summary}`,
       "",
       ...input.listings.map(
-        (l) => `- ${line(l.title || "Untitled listing", 70)}: ${l.views} views, ${l.saves} saves, ${l.contactClicks} contact clicks, ${l.enquiries} enquiries. ${SITE_URL}${l.path}`,
+        (l) => `- ${line(l.title || "Untitled listing", 70)}: ${l.views} views, ${l.saves} saves, ${l.contactClicks} phone and WhatsApp taps, ${l.enquiries} enquiries. ${SITE_URL}${l.path}`,
       ),
       "",
       `Open your listings: ${portal}`,

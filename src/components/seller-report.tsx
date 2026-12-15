@@ -39,7 +39,7 @@ function sumRange(series: DayStats[], from: number, to: number) {
 
 function change(now: number, before: number): string {
   if (now === before) return "No change";
-  if (before === 0) return `+${now}`;
+  if (before === 0) return `+${formatNumber(now)}`;
   const pct = Math.round(((now - before) / before) * 100);
   return `${pct > 0 ? "+" : ""}${pct}%`;
 }
@@ -176,8 +176,8 @@ export default function SellerReport({ listingId, backHref, kind }: { listingId:
               {rows.map(([label, a, b]) => (
                 <tr key={label}>
                   <th scope="row" className="py-2 pr-2 text-left font-medium">{label}</th>
-                  <td className="py-2 pr-2 text-right font-semibold">{a ?? "–"}</td>
-                  <td className="py-2 pr-2 text-right">{b ?? "–"}</td>
+                  <td className="py-2 pr-2 text-right font-semibold">{a === null ? "–" : formatNumber(a)}</td>
+                  <td className="py-2 pr-2 text-right">{b === null ? "–" : formatNumber(b)}</td>
                   <td className="py-2 text-right">{a !== null && b !== null ? change(a, b) : "–"}</td>
                 </tr>
               ))}
@@ -191,7 +191,7 @@ export default function SellerReport({ listingId, backHref, kind }: { listingId:
         <section className="mt-6 grid gap-6 sm:grid-cols-2 print:grid-cols-2" aria-label="Last 30 days">
           <div>
             <h2 className="text-base font-semibold">Views, last 30 days</h2>
-            <p className="text-sm text-slate-600">{series ? `${series.reduce((s, r) => s + r.views, 0)} in total` : "–"}</p>
+            <p className="text-sm text-slate-600">{series ? `${formatNumber(series.reduce((s, r) => s + r.views, 0))} in total` : "–"}</p>
             <div className="mt-2">{series ? <Sparkline label="Views" points={series.map((r) => ({ day: r.date, value: r.views }))} formatDay={shortDay} /> : null}</div>
           </div>
           <div>

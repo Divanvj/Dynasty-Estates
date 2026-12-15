@@ -169,7 +169,8 @@ export function KpiCard({
 }) {
   return (
     <div className="flex min-w-0 flex-col rounded-card border border-[var(--dash-line)] bg-[var(--dash-card)] p-5 shadow-[var(--dash-shadow)]">
-      <div className="flex items-start justify-between gap-3">
+      {/* Wraps: a long label and a "Counting began 11 Nov" chip don't fit side by side on a narrow tile. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{label}</p>
         {delta}
       </div>

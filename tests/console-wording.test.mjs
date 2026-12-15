@@ -16,15 +16,26 @@ assert.equal(countOf(1.5, "bath"), "1.5 baths", "never rounded");
 
 // Plain names on every screen a lister or staff member reads (spec 5, wording).
 
+// The console screens, the staff drawer, and the Monday e-mail and its setting.
 const SCREENS = [
   "src/app/agent/dashboard/page.tsx",
+  "src/app/agent/enquiries/page.tsx",
+  "src/app/agent/listings/page.tsx",
+  "src/app/agent/market/page.tsx",
+  "src/app/agency/page.tsx",
+  "src/app/agency/team/page.tsx",
+  "src/app/agency/enquiries/page.tsx",
+  "src/app/seller/portal/page.tsx",
   "src/components/listing-detail.tsx",
   "src/components/seller-report.tsx",
   "src/app/console/listings/listing-drawer.tsx",
+  "src/lib/server/mail-templates.ts",
+  "src/lib/email-prefs.ts",
 ];
 for (const file of SCREENS) {
   const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-  assert.ok(!/["'>`]\s*Speed to lead/.test(text), `${file}: "Speed to lead" is "Reply time"`);
-  assert.ok(!/["'>`]\s*Contact clicks/.test(text), `${file}: "Contact clicks" is "Phone and WhatsApp taps"`);
-  assert.ok(!/contact clicks are counted/i.test(text), `${file}: counting note still says contact clicks`);
+  // Any case, anywhere in the text: "Agency speed to lead" slipped past a capital-S check.
+  // (The field name contactClicks has no space, so it never matches.)
+  assert.ok(!/speed to lead/i.test(text), `${file}: "speed to lead" is "reply time"`);
+  assert.ok(!/contact clicks/i.test(text), `${file}: "contact clicks" is "phone and WhatsApp taps"`);
 }
