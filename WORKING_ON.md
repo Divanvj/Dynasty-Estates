@@ -9,7 +9,6 @@ lines keep its own merges trivial.
 
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
-| DESKTOP-1R37EBU | `DESKTOP-1R37EBU/map-touch-draw` | Map Radius / Draw on phones: `src/components/dynasty-property-map.tsx`, map rules in `src/app/globals.css` | 2026-12-15 |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 | DESKTOP-1794DH9 | `DESKTOP-1794DH9/lister-console-*` | Lister console upgrade (design in `docs/superpowers/specs/2026-12-15-lister-console-design.md`): `/agent/*`, `/seller/*`, `/agency`, `dashboard-ui.tsx`, `seller-listings.ts`, `listing-insights.ts` | 2026-12-15 |
 
@@ -18,6 +17,7 @@ lines keep its own merges trivial.
 Leave a line here when you merge something the other agent should know about
 before they start, then delete it after a few days.
 
+- 2026-12-15 — `DESKTOP-1R37EBU/map-touch-draw` merged (#58, owner). Map Radius / Draw work on phones: `.leaflet-container[data-drawing="true"]` keeps `touch-action: none` in `globals.css` (Leaflet left `pan-x pan-y` once dragging was off, so phones cancelled the draw). Empty area is a small note, not a blocking cover; on phones the city chips hide while an area is drawn.
 - 2026-12-15 — `DESKTOP-1794DH9/hero-slideshow-login` merged (owner's UI brief, steps 21–22). **Home hero** is now a slideshow of four photos (`home-hero-photo.tsx` builds the art-directed sources, `home-hero-slideshow.tsx` runs it: 2 minutes each, dissolve + slow zoom, pause button; CSS `.hero-slide` / `.home-hero-cine` in `globals.css`). No rotating headline (`HeroHeadline` kept, unmounted; the page has an sr-only `<h1>`), no scroll camera move (`HomeHeroScene` and `public/hero/frames/` unused, delete after sign-off). `HomeSpotlight overlapHero` rides over the hero's bottom edge. `ExpandableSearchPanel aiSearchToggle` (home only): **AI Search** replaces Filters and turns the bar into a prompt that opens `/ai-search?q=…&intent=…`. Sign-in / sign-up: `AuthPhotoPanel` photo and `PasswordInput` (show / hide). The `.hh-*` styles were not touched.
 
 - 2026-12-15 — LEADEPC346 merged #46–#52 (owner) and moved to a new device: all its claims are released, see the top of `docs/HANDOVER.md`. **New:** `npm run dev:emulators` (local site on the emulators, nothing reaches live); `npm run test:e2e` (server tests on the emulators). `mail.ts` keeps failed e-mails in `mail_retry`, and account deletion removes them. `PropertyRecord.updatedAt` and `lib/listing-freshness.ts` provide "Listed N days ago". The listing page gains review status, buyer demand (`/api/listings/[id]/insights`), week on week and reply times.
