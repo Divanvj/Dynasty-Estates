@@ -1916,9 +1916,13 @@ html, body { overflow-x: clip; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* From the picture as framed (scale 1) to 5% closer over the two minutes: the
+   owner found the live hero "completely zoomed" (15 Dec 2026). Most of that was
+   the phone crop drawn on desktops (HomeHeroPhoto), but the old 1.02 to 1.12
+   also ended each picture noticeably tighter than the designed banner. */
 @keyframes hero-drift {
-  from { transform: scale(1.02); }
-  to { transform: scale(1.12); }
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-slide:not([data-state="idle"]) .hero-slide__img {
