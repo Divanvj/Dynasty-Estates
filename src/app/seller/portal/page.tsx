@@ -9,7 +9,7 @@ import { AgeChip, listingStatusTone, PageHeading, panelClass, primaryButtonClass
 import RoleGuard from "@/components/role-guard";
 import TenancyApplications from "@/components/tenancy-applications";
 import { auth } from "@/lib/firebase";
-import { countOf } from "@/lib/formatters";
+import { countOf, formatNumber } from "@/lib/formatters";
 import { ACTIVE_CATALOGUE_STATUSES, PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import { CLOSED_LISTING_STATUSES, getSellerListings, type SellerListing } from "@/lib/seller-listings";
 import { lastDays, sumStats } from "@/lib/listing-stats";
@@ -81,9 +81,9 @@ export default function SellerPortal() {
   // Views now come from listing_stats, counted by /api/track (Phase B).
   const cards = [
     { label: "Active listings", value: `${activeListings}`, ready: loadState === "ready" },
-    { label: "Drafts", value: `${draftListings}`, ready: loadState === "ready" },
-    { label: "New enquiries", value: `${newInquiries}`, ready: inbox.state === "ready" },
-    { label: "Views, 30 days", value: stats.rows ? `${sumStats(stats.rows).views}` : "Error", ready: Boolean(stats.rows) || stats.failed },
+    { label: "Drafts", value: formatNumber(draftListings), ready: loadState === "ready" },
+    { label: "New enquiries", value: formatNumber(newInquiries), ready: inbox.state === "ready" },
+    { label: "Views, 30 days", value: stats.rows ? formatNumber(sumStats(stats.rows).views) : "Error", ready: Boolean(stats.rows) || stats.failed },
   ];
 
   return (
@@ -92,7 +92,7 @@ export default function SellerPortal() {
       allowAnySignedIn
       featureName="Seller Portal"
     >
-      <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
+      <main data-console className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-[1440px]">
         {/* No page bar: it held only Home / Search / Seller portal links, which
             SiteHeader (lg+) and MobileAppBar carry on every page. */}

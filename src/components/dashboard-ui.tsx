@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { comparePeriods } from "@/lib/console-figures";
+
 /**
  * Shared pieces for the agent console and the admin pages: the section tab
  * row, page heading, stat tile, panel frame and a named confirmation dialog.
@@ -27,7 +29,7 @@ export const secondaryButtonClass =
 
 // The brand teal, as every other primary button on the site (28 Nov).
 export const primaryButtonClass =
-  "pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
+  "dash-primary pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
 
 export const errorBoxClass =
   "rounded-control border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200";
@@ -118,15 +120,22 @@ export function StatTile({ label, value, detail }: { label: string; value: strin
   );
 }
 
-/** "▲ 18%" / "▼ 6%" against the previous period. The only place green and red appear. */
-export function Delta({ now, before, unit = "%" }: { now: number; before: number; unit?: "%" | "count" }) {
-  if (before === 0 && now === 0) return null;
-  const diff = now - before;
-  if (diff === 0) {
-    return <span className="rounded-full bg-[var(--dash-track)] px-2 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">No change</span>;
+/**
+ * "▲ 18%" / "▼ 6%" against the previous period. The only place green and red appear.
+ * `since` is the previous period's first day (YYYY-MM-DD); pass it for figures
+ * from `listing_stats`, so a period that began before counting did says so.
+ */
+export function Delta({ now, before, unit = "%", since }: { now: number; before: number; unit?: "%" | "count"; since?: string }) {
+  const change = comparePeriods(now, before, { unit, beforeStart: since });
+  if (change.kind === "none") return null;
+  if (change.kind === "same" || change.kind === "counting") {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-[var(--dash-track)] px-2 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        {change.kind === "same" ? "No change" : change.label}
+      </span>
+    );
   }
-  const up = diff > 0;
-  const text = unit === "count" || before === 0 ? `${up ? "+" : "−"}${Math.abs(diff)}` : `${Math.round((Math.abs(diff) / before) * 100)}%`;
+  const { up, text } = change;
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
@@ -160,7 +169,8 @@ export function KpiCard({
 }) {
   return (
     <div className="flex min-w-0 flex-col rounded-card border border-[var(--dash-line)] bg-[var(--dash-card)] p-5 shadow-[var(--dash-shadow)]">
-      <div className="flex items-start justify-between gap-3">
+      {/* Wraps: a long label and a "Counting began 11 Nov" chip don't fit side by side on a narrow tile. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{label}</p>
         {delta}
       </div>
@@ -384,7 +394,7 @@ export function ListingThumb({ src, className = "h-11 w-16" }: { src?: string | 
     // eslint-disable-next-line @next/next/no-img-element -- Storage URLs of any size
     <img src={src} alt="" className={`${className} shrink-0 rounded-lg border border-[var(--dash-line)] object-cover`} />
   ) : (
-    <span aria-hidden="true" className={`${className} shrink-0 rounded-lg border border-[var(--dash-line)] [background:var(--dash-hero)]`} />
+    <span aria-hidden="true" className={`dash-thumb-empty ${className} shrink-0 rounded-lg border border-[var(--dash-line)] [background:var(--dash-hero)]`} />
   );
 }
 

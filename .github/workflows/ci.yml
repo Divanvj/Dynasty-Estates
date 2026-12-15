@@ -106,6 +106,12 @@ jobs:
       - name: Run listing-freshness tests ("Listed 3 days ago", SAST days)
         run: node tests/listing-freshness.test.mjs
 
+      - name: Run lister console figure tests ("Counting began 11 Nov", period changes)
+        run: node tests/console-figures.test.mjs
+
+      - name: Run lister console wording tests (counts, plain figure names)
+        run: node tests/console-wording.test.mjs
+
       - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
         run: node tests/hosting-env.test.mjs
 

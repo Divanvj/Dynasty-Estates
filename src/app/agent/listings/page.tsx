@@ -21,7 +21,7 @@ import {
 } from "@/components/dashboard-ui";
 import { useOwnerInquiries } from "@/components/enquiry-inbox";
 import { SearchIcon } from "@/components/icons";
-import { formatDate } from "@/lib/formatters";
+import { formatDate, formatNumber } from "@/lib/formatters";
 import { lastDays } from "@/lib/listing-stats";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
 import { CLOSED_LISTING_STATUSES } from "@/lib/seller-listings";
@@ -76,15 +76,15 @@ function ListingsIndex() {
       <SummaryStrip
         label="Listings at a glance"
         items={[
-          { label: "Live", value: listingsReady ? String(live.length) : null, note: "Published or under offer" },
+          { label: "Live", value: listingsReady ? formatNumber(live.length) : null, note: "Published or under offer" },
           {
             label: "Needs you",
-            value: listingsReady ? String(needsChanges.length) : null,
+            value: listingsReady ? formatNumber(needsChanges.length) : null,
             note: needsChanges.length ? "Sent back by a moderator" : "Nothing sent back",
             tone: needsChanges.length ? "late" : undefined,
           },
-          { label: "Views, 30 days", value: views ? String(totalViews) : null, note: "All your listings" },
-          { label: "Enquiries", value: inbox.state === "ready" ? String(inbox.items.length) : null, note: "All time" },
+          { label: "Views, 30 days", value: views ? formatNumber(totalViews) : null, note: "All your listings" },
+          { label: "Enquiries", value: inbox.state === "ready" ? formatNumber(inbox.items.length) : null, note: "All time" },
         ]}
       />
 
@@ -164,7 +164,7 @@ function ListingsIndex() {
                             <span className="w-20">
                               <Meter value={viewCount} max={maxViews} height={6} />
                             </span>
-                            <b className="tabular-nums text-slate-900 dark:text-white">{viewCount}</b>
+                            <b className="tabular-nums text-slate-900 dark:text-white">{formatNumber(viewCount)}</b>
                           </span>
                         )}
                       </td>

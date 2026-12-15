@@ -18,7 +18,7 @@ import { getListingStats } from "@/lib/listing-stats-client";
 import { absoluteUrl } from "@/lib/site-url";
 import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 
-import { COUNTING_SINCE } from "./listing-detail";
+import { COUNTING_SINCE } from "@/lib/console-figures";
 
 // Seller report (docs/dashboards/PLAN.md, Phase C). A one-page A4 summary an
 // agent (or a private seller) prints or saves as PDF and sends to the home's
@@ -39,12 +39,13 @@ function sumRange(series: DayStats[], from: number, to: number) {
 
 function change(now: number, before: number): string {
   if (now === before) return "No change";
-  if (before === 0) return `+${now}`;
+  if (before === 0) return `+${formatNumber(now)}`;
   const pct = Math.round(((now - before) / before) * 100);
   return `${pct > 0 ? "+" : ""}${pct}%`;
 }
 
-export default function SellerReport({ listingId, backHref }: { listingId: string; backHref: string }) {
+export default function SellerReport({ listingId, backHref, kind }: { listingId: string; backHref: string; kind: "agent" | "private" }) {
+  const agentReport = kind === "agent";
   const uid = useAccountUid();
   const { profile, user } = useAuth();
   const listings = useOwnerListings(uid);
@@ -109,7 +110,7 @@ export default function SellerReport({ listingId, backHref }: { listingId: strin
   const rows: [string, number | null, number | null][] = [
     ["Views", thisWeek?.views ?? null, lastWeek?.views ?? null],
     ["Saves", thisWeek?.saves ?? null, lastWeek?.saves ?? null],
-    ["Contact clicks", thisWeek?.contactClicks ?? null, lastWeek?.contactClicks ?? null],
+    ["Phone and WhatsApp taps", thisWeek?.contactClicks ?? null, lastWeek?.contactClicks ?? null],
     ["Enquiries", inbox.state === "ready" ? enquiriesThis : null, inbox.state === "ready" ? enquiriesLast : null],
     ["Viewing requests", inbox.state === "ready" ? viewingsThis : null, inbox.state === "ready" ? viewingsLast : null],
   ];
@@ -118,15 +119,17 @@ export default function SellerReport({ listingId, backHref }: { listingId: strin
     <>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         {back}
-        <PrintButton label="Print or save as PDF" title="Print the seller report or save it as a PDF" />
+        <PrintButton label="Print or save as PDF" title={`Print the ${agentReport ? "seller" : "listing"} report or save it as a PDF`} />
       </div>
       <p className="no-print mb-4 text-sm text-slate-600 dark:text-slate-300">
-        This is the page that prints. Add a note for the seller below, then print or save it as a PDF and send it on.
+        {agentReport
+          ? "This is the page that prints. Add a note for the seller below, then print or save it as a PDF and send it on."
+          : "This is the page that prints. Add a note below if you like, then print it or save it as a PDF."}
       </p>
 
       {/* The sheet: white paper in both themes so it previews as it prints. */}
       <article
-        aria-label="Seller report"
+        aria-label={agentReport ? "Seller report" : "Listing report"}
         className="mx-auto max-w-[210mm] rounded-card border border-slate-200 bg-white p-8 text-slate-900 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
       >
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-5">
@@ -159,7 +162,7 @@ export default function SellerReport({ listingId, backHref }: { listingId: strin
 
         <section className="mt-6" aria-labelledby="week-heading">
           <h2 id="week-heading" className="text-base font-semibold">This week on Dynasty Estates</h2>
-          {stats === "failed" ? <p className="mt-2 text-sm text-rose-800">Views, saves and contact clicks couldn&rsquo;t be loaded.</p> : null}
+          {stats === "failed" ? <p className="mt-2 text-sm text-rose-800">Views, saves and phone and WhatsApp taps couldn&rsquo;t be loaded.</p> : null}
           <table className="mt-2 w-full text-sm tabular-nums">
             <thead className="text-left text-xs uppercase tracking-wider text-slate-600">
               <tr className="border-b border-slate-200">
@@ -173,22 +176,22 @@ export default function SellerReport({ listingId, backHref }: { listingId: strin
               {rows.map(([label, a, b]) => (
                 <tr key={label}>
                   <th scope="row" className="py-2 pr-2 text-left font-medium">{label}</th>
-                  <td className="py-2 pr-2 text-right font-semibold">{a ?? "–"}</td>
-                  <td className="py-2 pr-2 text-right">{b ?? "–"}</td>
+                  <td className="py-2 pr-2 text-right font-semibold">{a === null ? "–" : formatNumber(a)}</td>
+                  <td className="py-2 pr-2 text-right">{b === null ? "–" : formatNumber(b)}</td>
                   <td className="py-2 text-right">{a !== null && b !== null ? change(a, b) : "–"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {days[16] < COUNTING_SINCE ? (
-            <p className="mt-2 text-xs text-slate-500">Views, saves and contact clicks are counted from {fmtDay(COUNTING_SINCE)}.</p>
+            <p className="mt-2 text-xs text-slate-500">Views, saves and phone and WhatsApp taps are counted from {fmtDay(COUNTING_SINCE)}.</p>
           ) : null}
         </section>
 
         <section className="mt-6 grid gap-6 sm:grid-cols-2 print:grid-cols-2" aria-label="Last 30 days">
           <div>
             <h2 className="text-base font-semibold">Views, last 30 days</h2>
-            <p className="text-sm text-slate-600">{series ? `${series.reduce((s, r) => s + r.views, 0)} in total` : "–"}</p>
+            <p className="text-sm text-slate-600">{series ? `${formatNumber(series.reduce((s, r) => s + r.views, 0))} in total` : "–"}</p>
             <div className="mt-2">{series ? <Sparkline label="Views" points={series.map((r) => ({ day: r.date, value: r.views }))} formatDay={shortDay} /> : null}</div>
           </div>
           <div>
@@ -225,7 +228,7 @@ export default function SellerReport({ listingId, backHref }: { listingId: strin
         </section>
 
         <section className="mt-6" aria-labelledby={`${noteId}-h`}>
-          <h2 id={`${noteId}-h`} className={`text-base font-semibold ${note.trim() ? "" : "print:hidden"}`}>A note from your agent</h2>
+          <h2 id={`${noteId}-h`} className={`text-base font-semibold ${note.trim() ? "" : "print:hidden"}`}>{agentReport ? "A note from your agent" : "Notes"}</h2>
           <label htmlFor={noteId} className="no-print mt-1 block text-sm text-slate-600">
             Optional. Printed as written; not saved.
           </label>

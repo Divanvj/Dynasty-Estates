@@ -15,7 +15,7 @@ export const EMAIL_PREFS = {
   },
   weeklyReports: {
     label: "Weekly listing report",
-    description: "Every Monday: views, saves, contact clicks and enquiries on your live listings over the past week.",
+    description: "Every Monday: views, saves, phone and WhatsApp taps and enquiries on your live listings over the past week.",
   },
   savedSearchAlerts: {
     label: "Saved-search alerts",

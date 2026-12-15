@@ -153,7 +153,7 @@ export function ListingDrawer({ id, onClose, onChanged, onDeleted }: { id: strin
                   {[
                     ["Views", d.stats.last30.views],
                     ["Saves", d.stats.last30.saves],
-                    ["Contact clicks", d.stats.last30.contactClicks],
+                    ["Phone and WhatsApp taps", d.stats.last30.contactClicks],
                   ].map(([label, n]) => (
                     <div key={label as string} className="rounded-xl bg-white/[0.04] px-2 py-3">
                       <p className="font-display text-xl tabular-nums text-[var(--ink)]">{n as number}</p>

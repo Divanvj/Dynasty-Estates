@@ -27,6 +27,7 @@ import { getListingStats } from "@/lib/listing-stats-client";
 import { asStage, medianReplyMs, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
 import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
 import { sastToday } from "@/lib/practitioner-compliance";
+import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 
@@ -35,8 +36,6 @@ import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 // /agent/listings/[id] and /seller/listings/[id]. The seller report (Phase C)
 // is its own print page, linked from the header.
 
-/** Counting started with Phase B; days before it read as zero, not as "no views". */
-export const COUNTING_SINCE = "2026-11-11";
 const DAYS = 30;
 
 type Tab = "overview" | "performance" | "enquiries";
@@ -113,9 +112,9 @@ export default function ListingDetail({
               Edit listing
             </Link>
           ) : null}
-          {/* Seller report (Phase C): a printable page for the home's owner. */}
+          {/* Seller report (Phase C): a printable page for the home's owner; a private seller's own is a listing report. */}
           <Link href={`${basePath}/${listing.id}/report`} className={secondaryButtonClass}>
-            Seller report
+            {pipeline ? "Seller report" : "Listing report"}
           </Link>
           {isPublic ? (
             <Link href={`/property/${listing.id}`} className={linkClass}>Open the public listing</Link>
@@ -318,12 +317,12 @@ function Performance({
   const enquiries30 = days.reduce((sum, d) => sum + (enquiriesByDay.get(d) ?? 0), 0);
   const health = listingHealth(listing);
   const canEdit = !CLOSED_LISTING_STATUSES.includes(listing.status);
-  const countingNote = days[0] < COUNTING_SINCE ? `Views, saves and contact clicks are counted from ${formatDate(`${COUNTING_SINCE}T12:00:00Z`)}.` : null;
+  const countingNote = days[0] < COUNTING_SINCE ? `Views, saves and phone and WhatsApp taps are counted from ${formatDate(`${COUNTING_SINCE}T12:00:00Z`)}.` : null;
 
   const tiles: { label: string; total: number | null; points: { day: string; value: number }[] | null }[] = [
     { label: "Views", total: totals?.views ?? null, points: series?.map((r) => ({ day: r.date, value: r.views })) ?? null },
     { label: "Saves", total: totals?.saves ?? null, points: series?.map((r) => ({ day: r.date, value: r.saves })) ?? null },
-    { label: "Contact clicks", total: totals?.contactClicks ?? null, points: series?.map((r) => ({ day: r.date, value: r.contactClicks })) ?? null },
+    { label: "Phone and WhatsApp taps", total: totals?.contactClicks ?? null, points: series?.map((r) => ({ day: r.date, value: r.contactClicks })) ?? null },
     {
       label: "Enquiries",
       total: enquiriesReady ? enquiries30 : null,
@@ -349,13 +348,13 @@ function Performance({
           </p>
         </div>
         {stats && "failed" in stats ? (
-          <p role="alert" className={`mb-4 ${errorBoxClass}`}>Views, saves and contact clicks couldn&rsquo;t be loaded. Check your connection and refresh the page.</p>
+          <p role="alert" className={`mb-4 ${errorBoxClass}`}>Views, saves and phone and WhatsApp taps couldn&rsquo;t be loaded. Check your connection and refresh the page.</p>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {tiles.map((tile) => (
             <div key={tile.label} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{tile.label}</p>
-              <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">{tile.total ?? "–"}</p>
+              <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">{tile.total === null ? "–" : formatNumber(tile.total)}</p>
               {tile.points ? (
                 // Week on week (tracker 2.22): the last 7 days against the 7 before.
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{weekChangeWords(weekOnWeek(tile.points.map((p) => p.value)) ?? { thisWeek: 0, lastWeek: 0 })}</p>
@@ -371,7 +370,9 @@ function Performance({
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-400">
-          <span>{countingNote ?? "Counts are anonymous: who viewed is never recorded."}</span>
+          <span>
+            {countingNote ?? "Counts are anonymous: who viewed is never recorded."} {VIEW_NOTE}
+          </span>
           <button type="button" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)} className={`cursor-pointer ${linkClass}`}>
             {showTable ? "Hide daily figures" : "Show daily figures"}
           </button>
@@ -384,7 +385,7 @@ function Performance({
                   <th scope="col" className="px-3 py-2">Day</th>
                   <th scope="col" className="px-3 py-2 text-right">Views</th>
                   <th scope="col" className="px-3 py-2 text-right">Saves</th>
-                  <th scope="col" className="px-3 py-2 text-right">Contact clicks</th>
+                  <th scope="col" className="px-3 py-2 text-right">Phone and WhatsApp taps</th>
                   <th scope="col" className="px-3 py-2 text-right">Enquiries</th>
                 </tr>
               </thead>
@@ -392,9 +393,9 @@ function Performance({
                 {[...series].reverse().map((row) => (
                   <tr key={row.date}>
                     <td className="px-3 py-1.5">{shortDay(row.date)}</td>
-                    <td className="px-3 py-1.5 text-right">{row.views}</td>
-                    <td className="px-3 py-1.5 text-right">{row.saves}</td>
-                    <td className="px-3 py-1.5 text-right">{row.contactClicks}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(row.views)}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(row.saves)}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(row.contactClicks)}</td>
                     <td className="px-3 py-1.5 text-right">{enquiriesByDay.get(row.date) ?? 0}</td>
                   </tr>
                 ))}
@@ -502,14 +503,18 @@ function Demand({ listingId }: { listingId: string }) {
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              ["Saved searches it matches", demand.searchers, "people"],
-              ["Saved this home", demand.savers, "people"],
-              [`Would hear of a ${demand.cutPercent}% price cut`, demand.priceCutAudience, "people, at most"],
-            ].map(([label, value, unit]) => (
-              <div key={String(label)} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
+              { label: "Saved searches it matches", value: demand.searchers, atMost: false },
+              { label: "Saved this home", value: demand.savers, atMost: false },
+              { label: `Would hear of a ${demand.cutPercent}% price cut`, value: demand.priceCutAudience, atMost: true },
+            ].map(({ label, value, atMost }) => (
+              <div key={label} className="rounded-2xl border border-[var(--dash-line)] bg-[var(--dash-card-2)] p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">{label}</p>
                 <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {value} <span className="text-sm font-normal text-slate-600 dark:text-slate-400">{unit}</span>
+                  {formatNumber(value)}{" "}
+                  <span className="text-sm font-normal text-slate-600 dark:text-slate-400">
+                    {value === 1 ? "person" : "people"}
+                    {atMost ? ", at most" : ""}
+                  </span>
                 </p>
               </div>
             ))}

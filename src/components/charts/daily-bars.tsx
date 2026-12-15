@@ -116,10 +116,15 @@ export function DailyBars({
           className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white shadow-md dark:bg-white dark:text-slate-900"
           style={{ left: `${Math.min(90, Math.max(10, ((left + hover * slot + slot / 2) / W) * 100))}%` }}
         >
-          {formatDay(days[hover])}: {bars[hover]} {barLabel.toLowerCase()}
-          {line && lineLabel ? ` · ${line[hover]} ${lineLabel.toLowerCase()}` : ""}
+          {formatDay(days[hover])}: {bars[hover]} {inSentence(barLabel)}
+          {line && lineLabel ? ` · ${line[hover]} ${inSentence(lineLabel)}` : ""}
         </div>
       ) : null}
     </div>
   );
+}
+
+/** A label inside a sentence: "Views" → "views", but "Phone and WhatsApp taps" keeps its WhatsApp. */
+function inSentence(label: string): string {
+  return label.charAt(0).toLowerCase() + label.slice(1);
 }

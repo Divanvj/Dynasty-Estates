@@ -21,6 +21,7 @@ import {
   StatementCard,
 } from "@/components/dashboard-ui";
 import { changeWords, countPerDay, DAY_MS, periods, replyFigures, REPLY_TARGET_MS, shortDay, splitAge, statsPerDay, sum } from "@/lib/dashboard-math";
+import { formatNumber } from "@/lib/formatters";
 import { asStage, medianReplyMs, REACHED_VIEWING } from "@/lib/seller-inquiries";
 import { useAccountUid } from "@/lib/use-owner-listings";
 
@@ -137,7 +138,7 @@ export default function AgencyOverviewPage() {
 
             <div className="lg:col-span-4">
               <RingCard
-                label="Agency speed to lead"
+                label="Agency reply time"
                 sub={`Median first reply · all agents · ${WINDOW_DAYS} days`}
                 ring={
                   <Ring
@@ -152,30 +153,30 @@ export default function AgencyOverviewPage() {
                 minis={[
                   { value: withReply.length ? `${onTarget}/${withReply.length}` : "–", label: "Agents on target" },
                   { value: replies ? `${Math.round(replies.withinTarget * 100)}%` : "–", label: "Within 1 h" },
-                  { value: String(waiting), label: "Waiting" },
+                  { value: formatNumber(waiting), label: "Waiting" },
                 ]}
               />
             </div>
 
             <section aria-label={`Totals, last ${WINDOW_DAYS} days`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-4">
-              <KpiCard label="Active listings" value={String(active)} detail="Published or under offer" />
+              <KpiCard label="Active listings" value={formatNumber(active)} detail="Published or under offer" />
               <KpiCard
                 label={`Enquiries · ${WINDOW_DAYS} d`}
-                value={String(recent.length)}
+                value={formatNumber(recent.length)}
                 delta={<Delta now={recent.length} before={before.length} />}
                 trend={<TrendLine values={perDay} />}
                 detail={`vs the ${WINDOW_DAYS} days before`}
               />
               <KpiCard
                 label="Reached a viewing"
-                value={String(reached(recent))}
+                value={formatNumber(reached(recent))}
                 delta={<Delta now={reached(recent)} before={reached(before)} unit="count" />}
                 detail={`Of this period's enquiries`}
               />
               <KpiCard
                 label="Listing views"
-                value={sum(views.map((v) => v.views)).toLocaleString("en-ZA")}
-                delta={<Delta now={sum(views.map((v) => v.views))} before={sum(viewsBefore.map((v) => v.views))} />}
+                value={formatNumber(sum(views.map((v) => v.views)))}
+                delta={<Delta now={sum(views.map((v) => v.views))} before={sum(viewsBefore.map((v) => v.views))} since={range.since} />}
                 trend={<TrendLine values={views.map((v) => v.views)} />}
                 detail={`Won this period: ${won(recent)}`}
               />
@@ -194,8 +195,8 @@ export default function AgencyOverviewPage() {
                           first ? "border-[color-mix(in_srgb,var(--dash-accent)_55%,transparent)] pt-5 shadow-[inset_0_3px_0_var(--dash-accent)]" : "border-[var(--dash-line)]"
                         }`}
                       >
-                        <p className={`text-xs font-bold tracking-[0.14em] ${first ? "text-[var(--dash-accent-ink)]" : "text-slate-500 dark:text-slate-400"}`}>
-                          {place === 1 ? "1ST" : place === 2 ? "2ND" : "3RD"}
+                        <p className={`text-xs font-bold ${first ? "text-[var(--dash-accent-ink)]" : "text-slate-500 dark:text-slate-400"}`}>
+                          {place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}
                         </p>
                         <span
                           aria-hidden="true"
@@ -208,7 +209,7 @@ export default function AgencyOverviewPage() {
                           {initials(a.name)}
                         </span>
                         <p className="mt-2 truncate text-sm font-semibold text-slate-900 dark:text-white">{a.name}</p>
-                        <p className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-slate-900 dark:text-white">{a.enquiries30}</p>
+                        <p className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-slate-900 dark:text-white">{formatNumber(a.enquiries30)}</p>
                         <p className="text-xs text-slate-600 dark:text-slate-400">enquiries</p>
                       </li>
                     );
@@ -239,10 +240,10 @@ export default function AgencyOverviewPage() {
                         <td className="px-2 py-2.5">
                           <span className="flex min-w-[100px] items-center gap-2">
                             <Meter value={a.enquiries30} max={maxEnquiries} />
-                            <b className="w-7 text-right tabular-nums">{a.enquiries30}</b>
+                            <b className="w-7 text-right tabular-nums">{formatNumber(a.enquiries30)}</b>
                           </span>
                         </td>
-                        <td className="px-2 py-2.5 text-right tabular-nums">{a.views30 ?? "–"}</td>
+                        <td className="px-2 py-2.5 text-right tabular-nums">{a.views30 == null ? "–" : formatNumber(a.views30)}</td>
                         <td className={`px-2 py-2.5 text-right tabular-nums ${a.waiting > 0 ? "font-semibold text-[var(--dash-down)]" : ""}`}>{a.waiting}</td>
                         <td className="px-2 py-2.5 text-right tabular-nums">{a.won30}</td>
                         <td className="px-2 py-2.5 text-right">
