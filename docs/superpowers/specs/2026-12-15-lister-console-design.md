@@ -242,7 +242,7 @@ Private sellers get all the stages, not only New and Contacted. This needs a rul
 
 **Counting:**
 - while the previous period is incomplete (counting began 11 Nov 2026), show "Counting began 11 Nov" instead of a percentage change;
-- one number format everywhere ("1 258");
+- one number format everywhere: `formatNumber` in `src/lib/formatters.ts` ("1,258"), the format prices already use;
 - one period selector (7 / 30 / 90 days) on listing figures.
 
 **What a view is:** one line under each chart says how a view is counted. The builder confirms how `/api/track` counts repeat visits and bots, and writes the line to match.
@@ -603,7 +603,7 @@ This is the complete list. The step that needs each one is in brackets.
 | A1 | The refined Geist look on every console screen, plus the quick fixes: wording, "1 person", "Counting began 11 Nov", one number format, the line on what a view is, the private seller's report wording, the agent's return path after the wizard. No new features. |
 | A2 | Listing controls: the "More" menu, Pause / Put back / Withdraw / Copy (with `pausedBy` and `archivedReason`), the one listing score. The pause and archive part of rules change 2. |
 | A3 | Payments: "New listing" open for drafts, send for review on the server, "Waiting for payment", the statuses and admin controls, package choice in the wizard, proof upload, reminders. Rules changes 1, 2, 8 and 9. |
-| A4 | Today summary view for agents and private sellers, with the view switch, the getting-started card and the before-live panel. Rules change 7 (`consoleView`). |
+| A4 | Today summary view for agents and private sellers, with the view switch, the getting-started card and the before-live panel. The tabs of section 6.2 and the phone tab bar (section 6.12), showing only tabs whose pages exist; later steps add theirs. Rules change 7 (`consoleView`). |
 | A5 | Listings tab: columns, sorting, filters, bulk actions, cards on phones |
 | A6 | Listing page: comparisons (nightly medians), price history and the marked chart, "Try a different price" |
 | A7 | Workplace view: inbox, buyer panel, the new stage labels and reasons, notes and history, quick replies, viewings with `.ics`. Rules changes 3, 4 and 7 (`quickReplies`). |
