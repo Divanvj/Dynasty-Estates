@@ -38,6 +38,7 @@ import {
   HomeIcon,
 } from "@/components/icons";
 import { formatDate, formatNumber } from "@/lib/formatters";
+import { freshnessLabel } from "@/lib/listing-freshness";
 import { getListingContact } from "@/lib/listing-contact";
 import { listerOf } from "@/lib/server/listing-lister";
 import { getAgentByIdOrSlug } from "@/lib/agents-data";
@@ -135,6 +136,8 @@ export default async function PropertyPage({
     : rent ? "Per month" : "Asking price";
   const priceText = concluded ? concludedPrice ?? "Price not disclosed" : property.price;
   const priceIsWords = concluded && !concludedPrice;
+  // "Listed 3 days ago" (tracker 2.25); a sold or let home says so instead.
+  const freshness = concluded ? null : listingFreshness(property);
 
   const contact = getListingContact(property);
   const agentProfile = property.agentId ? getAgentByIdOrSlug(property.agentId) : null;
@@ -307,6 +310,12 @@ export default async function PropertyPage({
                     <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 mt-1 sm:text-slate-200 md:text-sm">
                       <LocationPinIcon className="h-4 w-4 text-emerald-700 dark:text-emerald-300 sm:text-emerald-300 shrink-0" />
                       <span>{property.location}</span>
+                      {freshness ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="whitespace-nowrap">{freshness}</span>
+                        </>
+                      ) : null}
                     </div>
                   </div>
 
@@ -794,4 +803,9 @@ export default async function PropertyPage({
       </div>
     </main>
   );
+}
+
+/** Worked out when the page is rendered (the catalogue is cached for minutes, the label counts days). */
+function listingFreshness(property: { publishedAt?: string; updatedAt?: string }): string | null {
+  return freshnessLabel(property.publishedAt, property.updatedAt, Date.now());
 }
