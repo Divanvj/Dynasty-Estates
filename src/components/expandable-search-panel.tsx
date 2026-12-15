@@ -25,9 +25,11 @@ import {
   LocationPinIcon,
   ResidentialIcon,
   SearchIcon,
+  SparklesIcon,
   XMarkIcon,
 } from "@/components/icons";
 import CustomSelect from "@/components/custom-select";
+import { usePlatformStatus } from "@/components/platform-status";
 import { matchProvinceName, southAfricanProvinces } from "@/lib/property-data";
 import { rememberIntent, useRememberedIntent } from "@/lib/search-intent";
 import { getAllCitiesAlphabetical, searchCities } from "@/lib/location-data";
@@ -77,6 +79,15 @@ interface ExpandableSearchPanelProps {
   hideIntentToggleOnMobile?: boolean;
   /** Set where the host page shows its own Rent/Buy control at every width. */
   hideIntentToggle?: boolean;
+  /**
+   * Home hero (owner, 15 Dec 2026): an "AI Search" button in place of
+   * Filters. It turns this bar into a prompt field, without opening the
+   * filter panel, and sends the prompt to /ai-search, the one AI search.
+   * Clicking the bar while it is a suburb search still opens the panel with
+   * every filter. Falls back to the Filters button when the console has AI
+   * search switched off (/console/flags).
+   */
+  aiSearchToggle?: boolean;
 }
 
 const rentMinPriceOptions = [
@@ -213,6 +224,7 @@ export default function ExpandableSearchPanel({
   placeholder = "Search city or suburb...",
   hideIntentToggleOnMobile = false,
   hideIntentToggle = false,
+  aiSearchToggle = false,
 }: ExpandableSearchPanelProps) {
   const router = useRouter();
 
@@ -379,6 +391,16 @@ export default function ExpandableSearchPanel({
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>(initialFeatures);
   const [onShowOnly, setOnShowOnly] = useState<boolean>(initialOnShowOnly);
 
+  // AI Search mode (aiSearchToggle): the bar takes a sentence instead of
+  // suburbs. Unlike the inline AI bar removed from the filter panel (see
+  // below), it hands the sentence to /ai-search rather than to these filters.
+  const platformFlags = usePlatformStatus().flags;
+  const aiSearchAvailable = aiSearchToggle && platformFlags.aiSearch !== false;
+  const [aiChosen, setAiChosen] = useState(false);
+  const aiMode = aiSearchAvailable && aiChosen;
+  const [aiPrompt, setAiPrompt] = useState("");
+  const aiInputRef = useRef<HTMLInputElement>(null);
+
   // Listen to external intent changes
   useEffect(() => {
     function handleExternalIntent(e: Event) {
@@ -493,6 +515,23 @@ export default function ExpandableSearchPanel({
       cities: matchedCities,
     };
   }, [locationInput, locations]);
+
+  function handleAiToggle() {
+    const turningOn = !aiMode;
+    setAiChosen(turningOn);
+    // The prompt field mounts with this render; focus it once it is there.
+    if (turningOn) requestAnimationFrame(() => aiInputRef.current?.focus());
+  }
+
+  /** The prompt and the For Sale / To Rent choice go to /ai-search. */
+  function handleAiSearch() {
+    const prompt = aiPrompt.trim();
+    if (!prompt) {
+      aiInputRef.current?.focus();
+      return;
+    }
+    router.push(`/ai-search?${new URLSearchParams({ q: prompt, intent }).toString()}`);
+  }
 
   function handleIntentChange(newIntent: "rent" | "buy") {
     setIntent(newIntent);
@@ -753,6 +792,10 @@ export default function ExpandableSearchPanel({
         {/* Floating Modern Pill Search Console with Active Input */}
         <div
           onClick={() => {
+            if (aiMode) {
+              aiInputRef.current?.focus();
+              return;
+            }
             setIsOpen(true);
           }}
           // focus-within (tracker 2.26): the input inside drops its own
@@ -762,12 +805,22 @@ export default function ExpandableSearchPanel({
         >
           {/* Magnifying Glass & Location Summary / Input Field */}
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 pl-1.5 sm:pl-3">
-            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-surface-ink/80 text-slate-700 dark:text-slate-300 dark:border dark:border-white/10 transition-colors group-hover:bg-slate-200 dark:group-hover:bg-surface-panel group-hover:text-emerald-900 dark:group-hover:text-emerald-300">
-              <SearchIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+            <div
+              className={`flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full transition-colors dark:border dark:border-white/10 ${
+                aiMode
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  : "bg-slate-100 dark:bg-surface-ink/80 text-slate-700 dark:text-slate-300 group-hover:bg-slate-200 dark:group-hover:bg-surface-panel group-hover:text-emerald-900 dark:group-hover:text-emerald-300"
+              }`}
+            >
+              {aiMode ? (
+                <SparklesIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+              ) : (
+                <SearchIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+              )}
             </div>
 
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1">
-              {locations.map((tag) => (
+              {!aiMode && locations.map((tag) => (
                 <span
                   key={tag}
                   className="inline-flex items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30 shrink-0 animate-in fade-in duration-150"
@@ -793,6 +846,28 @@ export default function ExpandableSearchPanel({
                 </span>
               ))}
 
+              {aiMode ? (
+                <input
+                  ref={aiInputRef}
+                  type="text"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAiSearch();
+                    } else if (e.key === "Escape") {
+                      e.preventDefault();
+                      setAiChosen(false);
+                    }
+                  }}
+                  aria-label="Describe the home you are looking for"
+                  placeholder="Describe the home you want: area, budget, must-haves"
+                  enterKeyHint="search"
+                  className="min-w-0 flex-1 bg-transparent text-sm sm:text-base font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none truncate"
+                  autoComplete="off"
+                />
+              ) : (
               <input
                 ref={searchInputRef}
                 type="text"
@@ -836,8 +911,25 @@ export default function ExpandableSearchPanel({
                 autoComplete="off"
                 spellCheck="false"
               />
+              )}
 
-              {locationInput && (
+              {aiMode && aiPrompt && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAiPrompt("");
+                    aiInputRef.current?.focus();
+                  }}
+                  className="text-slate-600 hover:text-slate-700 dark:hover:text-white text-xs font-bold px-1 cursor-pointer dark:text-slate-300"
+                  title="Clear"
+                  aria-label="Clear"
+                >
+                  ✕
+                </button>
+              )}
+
+              {!aiMode && locationInput && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -856,7 +948,29 @@ export default function ExpandableSearchPanel({
 
           {/* Filters Toggle Button & Primary Search CTA */}
           <div className="flex items-center gap-1.5 sm:gap-2 pr-0.5 sm:pr-1 shrink-0">
-            {/* Filters Toggle Button */}
+            {aiSearchAvailable ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleAiToggle();
+                }}
+                aria-pressed={aiMode}
+                aria-label="AI Search"
+                title={aiMode ? "Back to searching by suburb" : "Describe the home you want in your own words"}
+                className={`relative tap-44 flex h-10 w-10 sm:h-12 sm:w-auto items-center justify-center sm:gap-1.5 rounded-full border px-0 sm:px-4.5 text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+                  aiMode
+                    ? "border-emerald-600 bg-[#0b4d4e] text-white shadow-xs dark:border-emerald-500/50 dark:bg-emerald-700 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
+                    : "border-emerald-600/45 bg-white text-[#0b4d4e] shadow-2xs hover:border-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/40 dark:bg-surface-ink/60 dark:text-emerald-300 dark:hover:bg-surface-panel"
+                }`}
+              >
+                <SparklesIcon className={`h-4 w-4 ${aiMode ? "text-emerald-200" : "text-emerald-600 dark:text-emerald-400"}`} />
+                <span className="hidden sm:inline">AI Search</span>
+                {/* Shows that pressing it again goes back to the suburb search. */}
+                {aiMode ? <XMarkIcon className="hidden h-3.5 w-3.5 text-emerald-200 sm:block" /> : null}
+              </button>
+            ) : (
+            /* Filters Toggle Button */
             <button
               type="button"
               onClick={(e) => {
@@ -891,13 +1005,15 @@ export default function ExpandableSearchPanel({
                 </span>
               )}
             </button>
+            )}
 
             {/* Dynasty Luxury Primary CTA */}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                handleExecuteSearch();
+                if (aiMode) handleAiSearch();
+                else handleExecuteSearch();
               }}
               className="relative tap-44 flex h-10 w-10 sm:h-12 sm:w-auto items-center justify-center sm:gap-1.5 rounded-full bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 hover:from-[#0d595b] hover:to-[#094344] dark:hover:from-emerald-800 dark:hover:to-emerald-900 px-0 sm:px-7 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-950/20 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-emerald-400/30 dark:border-emerald-400/50 hover:border-emerald-400 transition-all hover:scale-102 cursor-pointer shrink-0"
               /* Below `sm` this button is an icon alone. `title` was the only

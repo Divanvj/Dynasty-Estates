@@ -4,7 +4,7 @@ import ExpandableSearchPanel from "@/components/expandable-search-panel";
 
 export default function HomeHeroSearch() {
   return (
-    <div className="mt-8 mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       {/*
         The AI Search teaser banner stood here: a full bordered panel, emerald,
         with its own primary-weight CTA, directly above the search bar.
@@ -21,10 +21,14 @@ export default function HomeHeroSearch() {
           default per the Improvement Notes: the platform leads with sales; after
           that it is whatever the visitor last chose (lib/search-intent.ts). */}
       <div className="relative z-50">
+        {/* aiSearchToggle (owner, 15 Dec 2026): "AI Search" in place of
+            Filters turns this bar into a prompt field. Filters are still one
+            click away: clicking the bar opens the panel with all of them. */}
         <ExpandableSearchPanel
           defaultIntent="buy"
           followRememberedIntent
           placeholder="Suburb or city"
+          aiSearchToggle
         />
       </div>
 
