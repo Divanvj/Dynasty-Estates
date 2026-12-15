@@ -1,0 +1,199 @@
+// Server code only (audit item 3.2): importing this from a Client Component
+// fails the build, so nothing here (keys, Admin SDK) can reach the browser.
+import "server-only";
+
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+
+import type { PlanScope } from "@/lib/agent-plans";
+import { asCoverRecord, coverState, GRACE_DAYS, isBillStatus, packageBill, startCover, type CoverRecord } from "@/lib/payments";
+import { listingPackages } from "@/lib/pricing";
+
+import { countedOwners, liveCountFor, planScopeFor } from "./agent-plans";
+
+export { readPlanCover } from "./agent-plans";
+import { adminDb } from "./firebase-admin";
+
+/*
+  Payment cover on the server (lister console A3, design section 6.10). The
+  rules are pure, in lib/payments.ts; this file reads and writes the records.
+
+  - `packages/{listingId}`: a private listing's package. Only the server writes
+    it, and the rules let no client read it (the lister reads it through
+    /api/account/payments).
+  - `agent_plans/{uid}`: an agent's plan, extended with the same cover fields.
+
+  A listing goes live only when a moderator has approved it and its cover
+  covers it: decideListing for a fresh approval, publishCovered for every
+  listing that waits (Approved, or paused for payment).
+*/
+
+export const PACKAGES = "packages";
+
+export class PaymentError extends Error {
+  constructor(
+    message: string,
+    public status: 400 | 403 | 404 | 409 = 400,
+  ) {
+    super(message);
+  }
+}
+
+type Caller = { uid: string; email: string | null };
+
+export type StoredPackage = CoverRecord & { ownerId: string; listingId: string };
+
+export async function readPackage(listingId: string): Promise<StoredPackage | null> {
+  const data = (await adminDb().doc(`${PACKAGES}/${listingId}`).get()).data();
+  if (!data || !isBillStatus(data.status)) return null;
+  return { ...asCoverRecord(data), ownerId: String(data.ownerId ?? ""), listingId };
+}
+
+export type ListingCover = { covered: boolean; waitingFor: "payment" | "room" | null; scope: PlanScope };
+
+/**
+ * Whether this listing may be live now. Developers, admins and moderators are
+ * never billed. A listing with a package uses it (an agent who listed
+ * privately before verification keeps the package until it ends). Otherwise a
+ * plan covers it while there is room, and anyone else needs a package.
+ */
+export async function listingCover(listing: { id: string; ownerId: string }, now = new Date()): Promise<ListingCover> {
+  const scope = await planScopeFor(listing.ownerId);
+  if (scope.kind === "unlimited") return { covered: true, waitingFor: null, scope };
+  const pkg = await readPackage(listing.id);
+  if (pkg) {
+    const covered = coverState(pkg, now).covered;
+    return { covered, waitingFor: covered ? null : "payment", scope };
+  }
+  if (scope.kind === "plan") {
+    if (scope.limit === null || (await liveCountFor(listing.ownerId, scope, listing.id)) < scope.limit) {
+      return { covered: true, waitingFor: null, scope };
+    }
+    return { covered: false, waitingFor: "room", scope };
+  }
+  return { covered: false, waitingFor: "payment", scope };
+}
+
+/**
+ * The lister's package for a listing (the wizard's last step). A new choice
+ * replaces one that isn't paid for yet; an invoice for the old package no
+ * longer matches, so the bill goes back to "not paid".
+ */
+export async function choosePackage(listingId: string, packageId: string, caller: Caller): Promise<void> {
+  const chosen = listingPackages.find((p) => p.id === packageId);
+  if (!chosen) throw new PaymentError("Choose one of the packages.");
+  const db = adminDb();
+  const listingRef = db.doc(`properties/${listingId}`);
+  const pkgRef = db.doc(`${PACKAGES}/${listingId}`);
+  await db.runTransaction(async (tx) => {
+    const [listing, existing] = await Promise.all([tx.get(listingRef), tx.get(pkgRef)]);
+    if (!listing.exists) throw new PaymentError("That listing no longer exists.", 404);
+    const audience = listing.get("listingType") === "rent" ? "rent" : "sale";
+    if (chosen.audience !== audience) {
+      throw new PaymentError(audience === "rent" ? "That package is for selling. Choose a rental package." : "That package is for renting. Choose a sale package.");
+    }
+    const item = packageBill(chosen);
+    if (!existing.exists) {
+      tx.create(pkgRef, {
+        ownerId: listing.get("ownerId"),
+        listingId,
+        status: "not_paid",
+        item,
+        startsAt: null,
+        endsAt: null,
+        graceDays: GRACE_DAYS,
+        clearingUntil: null,
+        history: [],
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+    const record = asCoverRecord(existing.data() ?? {});
+    if (record.item?.kind === "package" && record.item.packageId === chosen.id) return;
+    if (record.item && (record.status === "paid" || record.status === "free")) {
+      throw new PaymentError("This listing's package is already paid for, so it can't change.", 409);
+    }
+    if (record.item && record.status === "proof_uploaded") {
+      throw new PaymentError("You've sent proof of payment for this package, so it can't change. Ask us if it should.", 409);
+    }
+    tx.update(pkgRef, {
+      item,
+      status: "not_paid",
+      clearingUntil: null,
+      history: [
+        ...record.history,
+        { at: new Date().toISOString(), by: caller.email ?? caller.uid, from: record.status, to: "not_paid", note: `Package changed to ${chosen.name} by the lister` },
+      ],
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+}
+
+function millis(value: unknown): number {
+  if (value instanceof Timestamp) return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "string") return Date.parse(value) || 0;
+  return 0;
+}
+
+/**
+ * Puts live every waiting listing this owner's cover now covers: approved
+ * listings, oldest approval first, and listings paused for payment (back to
+ * where they were). Never an owner's or a moderator's pause. Each one is
+ * re-read in its own transaction; one still not covered is marked with what
+ * it waits for. Returns how many went live.
+ */
+export async function publishCovered(ownerUid: string, by: Caller, now = new Date()): Promise<number> {
+  const db = adminDb();
+  const scope = await planScopeFor(ownerUid);
+  const owners = await countedOwners(ownerUid, scope);
+  const snaps = await Promise.all(owners.map((o) => db.collection("properties").where("ownerId", "==", o).get()));
+  const waiting = snaps
+    .flatMap((s) => s.docs)
+    .filter((d) => d.get("status") === "Approved" || (d.get("status") === "Paused" && d.get("pausedBy") === "payment"))
+    .sort((a, b) => millis(a.get("moderatedAt")) - millis(b.get("moderatedAt")));
+
+  let published = 0;
+  for (const doc of waiting) {
+    const ownerId = String(doc.get("ownerId"));
+    const cover = await listingCover({ id: doc.id, ownerId }, now);
+    const wentLive = await db.runTransaction(async (tx) => {
+      const pkgRef = db.doc(`${PACKAGES}/${doc.id}`);
+      const [snap, pkgSnap] = await Promise.all([tx.get(doc.ref), tx.get(pkgRef)]);
+      const status = String(snap.get("status") ?? "");
+      const paymentPause = status === "Paused" && snap.get("pausedBy") === "payment";
+      if (status !== "Approved" && !paymentPause) return false;
+      if (!cover.covered) {
+        if (snap.get("waitingFor") !== cover.waitingFor) tx.update(doc.ref, { waitingFor: cover.waitingFor });
+        return false;
+      }
+      const from = snap.get("pausedFrom");
+      const target = paymentPause && (from === "Published" || from === "Under offer") ? from : "Published";
+      tx.update(doc.ref, {
+        status: target,
+        waitingFor: FieldValue.delete(),
+        pausedBy: FieldValue.delete(),
+        pausedAt: FieldValue.delete(),
+        pausedFrom: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+        ...(snap.get("publishedAt") ? {} : { publishedAt: FieldValue.serverTimestamp() }),
+      });
+      if (pkgSnap.exists) {
+        const record = asCoverRecord(pkgSnap.data() ?? {});
+        const started = startCover(record, now.toISOString());
+        if (started !== record) tx.update(pkgRef, { startsAt: started.startsAt, endsAt: started.endsAt, updatedAt: FieldValue.serverTimestamp() });
+      }
+      tx.create(db.collection("audit_logs").doc(), {
+        actorId: by.uid,
+        actorEmail: by.email ?? "unknown",
+        action: "listing.publishCovered",
+        resource: `properties/${doc.id}`,
+        details: `Went live once covered: ${paymentPause ? "paused for payment" : "approved"} → ${target}`,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (wentLive) published += 1;
+  }
+  return published;
+}

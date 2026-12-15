@@ -41,7 +41,7 @@ type Action =
   | { action: "sendPasswordReset"; uid: string }
   | { action: "setDisplayName"; uid: string; name: string }
   | { action: "confirmEmail"; uid: string }
-  | { action: "setPlan"; uid: string; planId: string | null; liveListings?: number | null }
+  | { action: "setPlan"; uid: string; planId: string | null; liveListings?: number | null; months?: number }
   | { action: "deleteAccount"; uid: string; confirm: string }
   | { action: "removeTwoStep"; uid: string };
 
@@ -71,7 +71,7 @@ export const PATCH = consoleRoute(async (request, caller) => {
       });
     }
     if (body.action === "setPlan") {
-      const plan = await setAgentPlan(body.uid, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, caller);
+      const plan = await setAgentPlan(body.uid, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, typeof body.months === "number" ? body.months : 1, caller);
       await recordConsoleEvent(caller, "users.setPlan", `Set an agent's plan to ${plan.kind === "plan" ? plan.name : "none"}`, { uid: body.uid, planId: body.planId });
       return NextResponse.json({ ok: true, note: plan.kind === "plan" ? `Plan: ${plan.name}.` : "Plan saved." });
     }

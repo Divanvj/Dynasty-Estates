@@ -5,6 +5,7 @@ import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 
 import { DEFAULT_PLAN_ID, isLive, resolvePlan, type PlanRecord, type PlanScope } from "@/lib/agent-plans";
+import { asCoverRecord, GRACE_DAYS, isBillStatus, planRecordFromCover, setBillStatus, setCoverDates, type BillItem, type CoverRecord } from "@/lib/payments";
 import { agentPlans } from "@/lib/pricing";
 
 import { actingRole, isDeveloperAccount } from "./claims";
@@ -19,14 +20,10 @@ import { adminAuth, adminDb } from "./firebase-admin";
 
 export const AGENT_PLANS = "agent_plans";
 
-export async function readPlanRecord(uid: string): Promise<PlanRecord | null> {
+/** The plan in force: a plan with payment cover (lister console A3) counts only while covered. */
+export async function readPlanRecord(uid: string, now = new Date()): Promise<PlanRecord | null> {
   const data = (await adminDb().collection(AGENT_PLANS).doc(uid).get()).data();
-  if (!data || typeof data.planId !== "string") return null;
-  return {
-    planId: data.planId,
-    status: data.status === "ended" ? "ended" : "active",
-    liveListings: typeof data.liveListings === "number" ? data.liveListings : null,
-  };
+  return data ? planRecordFromCover(data, now) : null;
 }
 
 /** The agency this agent belongs to as a member (not as its principal), if any. */
@@ -57,7 +54,7 @@ export async function planScopeFor(uid: string): Promise<PlanScope> {
 }
 
 /** The accounts whose live listings count towards this plan. */
-async function countedOwners(uid: string, plan: PlanScope): Promise<string[]> {
+export async function countedOwners(uid: string, plan: PlanScope): Promise<string[]> {
   if (plan.kind !== "plan" || plan.scope !== "agency" || !plan.principalUid) return [uid];
   const members = await adminDb().collection("agency_members").where("principalUid", "==", plan.principalUid).get();
   return [...new Set([plan.principalUid, ...members.docs.map((d) => String(d.get("memberUid")))])];
@@ -76,11 +73,28 @@ export async function liveCountFor(uid: string, plan: PlanScope, exceptId?: stri
 
 export class PlanInputError extends Error {}
 
-/** Sets (or, with planId null, ends) an agent's plan. Returns the plan now in force. */
+/** An agent's plan as a cover record; one recorded before A3 reads as paid with no end. */
+export async function readPlanCover(uid: string): Promise<CoverRecord | null> {
+  const data = (await adminDb().collection(AGENT_PLANS).doc(uid).get()).data();
+  if (!data) return null;
+  if (isBillStatus(data.status)) return asCoverRecord(data);
+  if (data.status === "active" && typeof data.planId === "string") {
+    return { status: "paid", item: null, planId: data.planId, startsAt: null, endsAt: null, graceDays: GRACE_DAYS, clearingUntil: null, history: [] };
+  }
+  return null;
+}
+
+/**
+ * Records a paid plan for `months` (1, 3, 6 or 12), or with planId null ends
+ * the plan now. The plan is a cover record (lib/payments.ts): another period
+ * of the same plan runs on from the end of the one in force. Returns the plan
+ * now in force.
+ */
 export async function setAgentPlan(
   uid: string,
   planId: string | null,
   liveListings: number | null,
+  months: number,
   by: { uid: string; email: string | null },
 ): Promise<PlanScope> {
   if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new PlanInputError("That account was not found.");
@@ -90,25 +104,38 @@ export async function setAgentPlan(
     throw new PlanInputError("Enter the number of live listings agreed in the contract.");
   }
   const ref = adminDb().collection(AGENT_PLANS).doc(uid);
-  const before = await readPlanRecord(uid);
+  const now = new Date();
+  const before = await readPlanRecord(uid, now);
+  const cover = await readPlanCover(uid);
+  const who = by.email ?? by.uid;
+  let details: string;
   if (planId === null || planId === DEFAULT_PLAN_ID) {
     // Ending a paid plan returns the agent to Discovery; there is nothing to store for Discovery itself.
-    if (before) await ref.set({ status: "ended", endedAt: FieldValue.serverTimestamp(), updatedBy: by.email ?? by.uid }, { merge: true });
+    if (!cover) return planScopeFor(uid);
+    const ended = setCoverDates(cover, { endsAt: now.toISOString(), graceDays: 0 }, who, "Plan ended by an admin", now);
+    if (!ended.ok) throw new PlanInputError(ended.error);
+    await ref.set({ ...ended.record, endedAt: FieldValue.serverTimestamp(), updatedBy: who, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    details = `Plan: ${before?.status === "active" ? before.planId : DEFAULT_PLAN_ID} → ${DEFAULT_PLAN_ID}`;
   } else {
+    const item: BillItem = { kind: "plan", planId, months, amountZAR: plan!.monthlyZAR === null ? null : plan!.monthlyZAR * months };
+    const base: CoverRecord = cover ?? { status: "not_paid", item: null, startsAt: null, endsAt: null, graceDays: GRACE_DAYS, clearingUntil: null, history: [] };
+    const paid = setBillStatus({ ...base, item }, "paid", { by: who, note: `${plan!.name} plan for ${months} ${months === 1 ? "month" : "months"}, set by an admin`, months }, now);
+    if (!paid.ok) throw new PlanInputError(paid.error);
     await ref.set({
-      planId,
-      status: "active",
+      ...paid.record,
       liveListings: plan!.liveListings === null ? liveListings : null,
       since: FieldValue.serverTimestamp(),
-      updatedBy: by.email ?? by.uid,
+      updatedBy: who,
+      updatedAt: FieldValue.serverTimestamp(),
     });
+    details = `Plan: ${before?.status === "active" ? before.planId : DEFAULT_PLAN_ID} → ${planId}, ${months} ${months === 1 ? "month" : "months"} to ${paid.record.endsAt?.slice(0, 10)}${liveListings ? ` (${liveListings} listings)` : ""}`;
   }
   await adminDb().collection("audit_logs").add({
     actorId: by.uid,
     actorEmail: by.email ?? "unknown",
     action: "agent_plan.set",
     resource: `${AGENT_PLANS}/${uid}`,
-    details: `Plan: ${before?.status === "active" ? before.planId : DEFAULT_PLAN_ID} → ${planId ?? DEFAULT_PLAN_ID}${liveListings ? ` (${liveListings} listings)` : ""}`,
+    details,
     createdAt: FieldValue.serverTimestamp(),
   });
   return planScopeFor(uid);

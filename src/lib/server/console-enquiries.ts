@@ -204,7 +204,7 @@ export type EnquiryAction =
   | { action: "supportStatus"; status: string }
   | { action: "reply"; text: string }
   | { action: "billing"; step: string }
-  | { action: "activatePlan"; planId: string; liveListings?: number | null }
+  | { action: "activatePlan"; planId: string; liveListings?: number | null; months?: number }
   | { action: "decideAgent"; decision: "verify" | "reject"; note?: string };
 
 async function pushRecord(type: EnquiryType, id: string, field: "notes" | "replies", entry: object, extra: Record<string, unknown> = {}) {
@@ -304,7 +304,7 @@ export async function actOnEnquiry(type: EnquiryType, id: string, body: EnquiryA
     if (type === "package" && body.action === "activatePlan") {
       const userId = typeof data.userId === "string" ? data.userId : null;
       if (!userId) throw new EnquiryActionError("This request has no account to activate a plan on.", 409);
-      const plan = await setAgentPlan(userId, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, caller);
+      const plan = await setAgentPlan(userId, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, typeof body.months === "number" ? body.months : 1, caller);
       await notesRef(type, id).set({ billing: "paid" }, { merge: true });
       await ref.update({ status: "closed" });
       await recordConsoleEvent(caller, "enquiries.activatePlan", `Activated the ${body.planId} plan from a package request`, { type, id, planId: body.planId });
