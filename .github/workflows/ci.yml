@@ -121,6 +121,9 @@ jobs:
       - name: Run copy-as-new-listing tests (file addresses, copied fields, a copy's own address)
         run: node tests/listing-copy.test.mjs
 
+      - name: Run payment cover tests (bill statuses, phases, dates, plan records)
+        run: node tests/payments.test.mjs
+
       - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
         run: node tests/hosting-env.test.mjs
 
