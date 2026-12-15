@@ -555,3 +555,10 @@ Nothing visible changed.
 - **Replaced - the dark quality panel** in the wizard (its heading was unreadable in light mode) with a light one in plain words; the score counts the suburb and city. Steps open at their top.
 - **Phones**: the agent bar says Dashboard and List (was Console and Mandate); the current tab scrolls into view; the enquiry stage is full width; amounts on the price snapshot no longer break after "R"; its median label stays inside the card.
 - **Not done**: stored listings were not changed. A listing filed before this may still carry the wizard's old answers.
+
+## Map Radius and Draw on phones (15 Dec 2026)
+
+- **Fixed - Radius and Draw did nothing on phones.** Arming a tool turns map dragging off, which left the map's `touch-action: pan-x pan-y`, so the phone took the first finger movement as a pan and cancelled the drawing. While a tool is armed the map now keeps every touch (`globals.css`).
+- **Replaced - the frosted cover over an empty area** (blurred the whole map and took every touch, so nobody could see their shape, pan or draw again) with a small note, "No homes in this area." (was "No residences in this area."). The panel below still offers to draw a bigger area or clear it.
+- **Changed - on phones the city chips step aside while an area is drawn**; with "Clear" showing, the area tools covered them by 61 px. They come back on Clear. Desktop unchanged.
+- **Not done**: checked with phone-size emulation and simulated finger events, not on a real phone.
