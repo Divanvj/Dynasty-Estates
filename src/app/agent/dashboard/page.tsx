@@ -50,6 +50,7 @@ import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { formatDate, formatNumber, formatZAR } from "@/lib/formatters";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
 import { complianceState } from "@/lib/practitioner-compliance";
+import { statusView } from "@/lib/listing-labels";
 import { medianReplyMs, STAGE_LABEL } from "@/lib/seller-inquiries";
 import { ACTIVE_CATALOGUE_STATUSES } from "@/lib/types/domain";
 import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
@@ -465,7 +466,7 @@ export default function AgentDashboard() {
                   <tr>
                     <th scope="col" className="px-3 pb-3">Listing</th>
                     <th scope="col" className="px-3 pb-3">Status</th>
-                    <th scope="col" className="px-3 pb-3">Health</th>
+                    <th scope="col" className="px-3 pb-3">Listing score</th>
                     <th scope="col" className="px-3 pb-3">Views · {WINDOW} d</th>
                     <th scope="col" className="px-3 pb-3 text-right">Enquiries</th>
                   </tr>
@@ -493,10 +494,7 @@ export default function AgentDashboard() {
                             </Link>
                           </td>
                           <td className="px-3 py-2.5">
-                            <AgeChip
-                              label={listing.status}
-                              tone={listing.status === "Needs changes" ? "late" : listing.status === "Under offer" ? "soon" : "neutral"}
-                            />
+                            <AgeChip {...statusView(listing)} />
                           </td>
                           <td className="px-3 py-2.5">
                             {typeof listing.qualityScore === "number" ? (

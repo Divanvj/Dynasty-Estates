@@ -5,6 +5,7 @@ import "server-only";
 import { getStorage } from "firebase-admin/storage";
 
 import { cleanupVerdict } from "@/lib/cleanup-guard";
+import { storagePathFromDownloadUrl } from "@/lib/storage-urls";
 
 import { adminApp, adminDb, AdminUnavailableError, PROJECT_ID } from "./firebase-admin";
 
@@ -29,15 +30,9 @@ export const GRACE_DAYS = 30;
 const MAX_DELETES = 400;
 const PREFIXES = ["listing-photos/", "floor-plans/"];
 
-function bucketName(): string {
+/** The project's Storage bucket (also used by lib/server/listing-copy.ts). */
+export function bucketName(): string {
   return process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || `${PROJECT_ID}.firebasestorage.app`;
-}
-
-/** "https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path>?alt=…" → "<path>". */
-export function storagePathFromUrl(url: unknown): string {
-  if (typeof url !== "string") return "";
-  const encoded = url.split("/o/")[1]?.split("?")[0];
-  return encoded ? decodeURIComponent(encoded) : "";
 }
 
 export type StorageCleanup = {
@@ -71,7 +66,7 @@ export async function cleanUpListingFiles(options: { now?: number; dryRun?: bool
     const urls = [...(Array.isArray(data.gallery) ? data.gallery : []), data.image, data.floorPlanUrl];
     const ids = new Set<string>();
     for (const url of urls) {
-      const path = storagePathFromUrl(url);
+      const path = storagePathFromDownloadUrl(url);
       if (!path) continue;
       referenced.add(path);
       const file = path.split("/").pop() ?? "";

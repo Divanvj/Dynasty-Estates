@@ -152,8 +152,21 @@ export async function actOnListing(rawId: unknown, action: ListingAction, rawNot
     if (!snap.exists) throw new ListingActionError("That listing was not found.", 404);
     const status = String(snap.get("status") ?? "Draft");
     if (!allowedActions(status).includes(action)) throw new ListingActionError(`A listing that is ${status} can't be changed that way. Refresh.`, 409);
+    // Who paused or archived it decides what the lister may do next and the
+    // words they see (lib/listing-labels.ts): a moderator's pause is never
+    // lifted by the lister, and an archive here reads "Not approved".
+    const reasons =
+      target === "Paused"
+        ? { pausedBy: "moderator", pausedAt: new Date().toISOString(), pausedFrom: FieldValue.delete() }
+        : {
+            pausedBy: FieldValue.delete(),
+            pausedAt: FieldValue.delete(),
+            pausedFrom: FieldValue.delete(),
+            ...(target === "Archived" ? { archivedReason: "rejected" } : { archivedReason: FieldValue.delete(), withdrawnAt: FieldValue.delete() }),
+          };
     tx.update(ref, {
       status: target,
+      ...reasons,
       moderatedBy: caller.uid,
       moderatedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

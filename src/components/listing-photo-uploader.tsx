@@ -14,8 +14,8 @@ import {
   type ListingPhoto,
   type SkippableCheck,
 } from "@/lib/photo-intake";
+import { MAX_LISTING_PHOTOS } from "@/lib/types/domain";
 
-export const MAX_LISTING_PHOTOS = 30;
 
 type Pending = { key: string; name: string; previewUrl: string; stage: "checking" | "uploading" };
 
@@ -118,7 +118,7 @@ export default function ListingPhotoUploader({
           reject([duplicateIssue("batch")]);
           continue;
         }
-        const existing = checkDuplicates ? await findExistingDuplicate(result.hash) : null;
+        const existing = checkDuplicates ? await findExistingDuplicate(result.hash, ownerId) : null;
         if (existing) {
           reject([existing]);
           continue;
@@ -251,7 +251,9 @@ export default function ListingPhotoUploader({
       )}
 
       <p className="sr-only" aria-live="polite">
-        {pending.length > 0 ? `Checking ${pending.length} photos` : `${photos.length} photos added`}
+        {pending.length > 0
+          ? `Checking ${pending.length} ${pending.length === 1 ? "photo" : "photos"}`
+          : `${photos.length} ${photos.length === 1 ? "photo" : "photos"} added`}
       </p>
 
       <PhotoRejectionDialog rejected={rejected} acceptedCount={acceptedInBatch} onClose={closeDialog} />

@@ -152,6 +152,15 @@ await seed("properties/draft1", { ownerId: "seller1", status: "Draft", title: "S
 await seed("properties/sub1", { ownerId: "seller1", status: "Submitted", title: "Awaiting review" });
 await seed("properties/agentPub", { ownerId: "agentA", status: "Published", title: "Agent listing" });
 await seed("properties/memberPub", { ownerId: "member1", status: "Published", title: "Member listing" });
+// Lister console A2: pause and withdraw go through the server, which writes why.
+await seed("properties/sellerPaused", { ownerId: "seller1", status: "Paused", pausedBy: "moderator", title: "Taken out by Dynasty" });
+await seed("properties/agentPaused", { ownerId: "agentA", status: "Paused", pausedBy: "owner", pausedFrom: "Published", title: "Paused by its agent" });
+await seed("properties/memberPaused", { ownerId: "member1", status: "Paused", pausedBy: "owner", title: "Member's paused listing" });
+await seed("properties/sellerArchived", { ownerId: "seller1", status: "Archived", archivedReason: "withdrawn", title: "Withdrawn" });
+await seed("properties/adminPause", { ownerId: "seller2", status: "Published", title: "Admin pauses" });
+await seed("properties/agentPausedMandate", { ownerId: "agentA", status: "Paused", pausedBy: "moderator", title: "Paused, no mandate yet" });
+await seed("properties/agentArchivedMandate", { ownerId: "agentA", status: "Archived", archivedReason: "withdrawn", title: "Withdrawn, no mandate yet" });
+await seed("properties/sellerCopy", { ownerId: "seller1", status: "Draft", copiedFrom: "pub1", title: "A copy" });
 await seed("physical_properties/phys1", { ownerId: "seller1", bedrooms: 3 });
 
 await seed("users/buyer1", { displayName: "Buyer One" });
@@ -235,7 +244,16 @@ await check("admin reads an agent's plan", true, () => getDoc(doc(admin, "agent_
 await check("admin starts a listing without a paid package", false, () => setDoc(doc(admin, "properties/paywall4"), { ownerId: "admin1", status: "Submitted" }));
 await check("signed-out visitor creates a listing", false, () => setDoc(doc(stranger, "properties/new4"), { ownerId: "x", status: "Submitted" }));
 await check("seller publishes their own draft", false, () => updateDoc(doc(seller, "properties/draft1"), { status: "Published" }));
-await check("seller pauses their own listing", true, () => updateDoc(doc(seller, "properties/pub1"), { status: "Paused" }));
+await check("seller may not pause from the browser", false, () => updateDoc(doc(seller, "properties/pub1"), { status: "Paused" }));
+await check("seller may not archive from the browser", false, () => updateDoc(doc(seller, "properties/pub1"), { status: "Archived" }));
+await check("seller may not forge pausedBy", false, () => updateDoc(doc(seller, "properties/sellerPaused"), { pausedBy: "owner" }));
+await check("seller may not set archivedReason", false, () => updateDoc(doc(seller, "properties/pub1"), { archivedReason: "withdrawn" }));
+await check("seller may not set withdrawnAt", false, () => updateDoc(doc(seller, "properties/draft1"), { withdrawnAt: "2026-12-15T10:00:00.000Z" }));
+await check("seller editing a paused listing must send it for review", false, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New" }));
+await check("seller may edit a paused listing and send it for review", true, () => updateDoc(doc(seller, "properties/sellerPaused"), { title: "New", status: "Submitted" }));
+await check("nobody but staff changes an archived listing", false, () => updateDoc(doc(seller, "properties/sellerArchived"), { status: "Submitted" }));
+await check("owner edits an archived listing's title", false, () => updateDoc(doc(seller, "properties/sellerArchived"), { title: "Back again" }));
+await check("admin may still set any status", true, () => updateDoc(doc(admin, "properties/adminPause"), { status: "Paused" }));
 await check("seller hands their listing to another owner", false, () => updateDoc(doc(seller, "properties/draft1"), { ownerId: "seller2" }));
 await check("another seller edits someone's listing", false, () => updateDoc(doc(seller2, "properties/draft1"), { title: "Hijacked" }));
 await check("another seller deletes someone's listing", false, () => deleteDoc(doc(seller2, "properties/sub1")));
@@ -257,16 +275,27 @@ await check("admin takes the example mark off again", true, () => updateDoc(doc(
 await check("agent edits another agent's listing (price, title)", false, () => updateDoc(doc(agentB, "properties/agentPub"), { price: "R 1" }));
 await check("agent deletes another agent's listing", false, () => deleteDoc(doc(agentB, "properties/memberPub")));
 await check("agent edits their own live listing and keeps it live", true, () => updateDoc(doc(agent, "properties/agentPub"), { price: "R 2 000 000" }));
-await check("agent pauses their own live listing", true, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Paused" }));
-await check("agent puts their paused listing back live (needs review)", false, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Published" }));
+await check("agent may not pause from the browser", false, () => updateDoc(doc(agent, "properties/agentPub"), { status: "Paused" }));
+await check("agent puts their paused listing back live from the browser", false, () => updateDoc(doc(agent, "properties/agentPaused"), { status: "Published" }));
+await check("agent may not edit a paused listing and keep it paused", false, () => updateDoc(doc(agent, "properties/agentPaused"), { title: "New" }));
+await check("agent may edit a paused listing and send it for review", true, () => updateDoc(doc(agent, "properties/agentPaused"), { title: "New", status: "Submitted" }));
+await check("agent may still edit a live listing and keep it live", true, () => updateDoc(doc(agent, "properties/agentPub"), { title: "New" }));
+const mandate = { mandateType: "sole", disclosureSignedOn: "2026-12-01", updatedAt: now() };
+await check("agent saves the mandate on a paused listing", true, () => updateDoc(doc(agent, "properties/agentPausedMandate"), mandate));
+await check("agent saves the mandate on a withdrawn listing", true, () => updateDoc(doc(agent, "properties/agentArchivedMandate"), mandate));
+await check("agent's mandate save also changes a paused listing's title", false, () => updateDoc(doc(agent, "properties/agentPausedMandate"), { ...mandate, title: "Sneaky" }));
+await check("agent's mandate save also rewrites who paused it", false, () => updateDoc(doc(agent, "properties/agentPausedMandate"), { ...mandate, pausedBy: "owner" }));
+await check("another agent saves a mandate on someone's paused listing", false, () => updateDoc(doc(agentB, "properties/agentPausedMandate"), mandate));
+await check("verified agent files a listing that says they paused it", false, () => setDoc(doc(agent, "properties/forgedPause"), { ownerId: "agentA", status: "Submitted", pausedBy: "owner", pausedFrom: "Published" }));
+await check("seller files a listing posing as a copy", false, () => setDoc(doc(devSeller, "properties/forgedCopy"), { ownerId: "seller1", status: "Draft", copiedFrom: "pub1" }));
+await check("seller removes a copy's link to its original", false, () => updateDoc(doc(seller, "properties/sellerCopy"), { copiedFrom: deleteField() }));
+await check("seller edits a copy's title", true, () => updateDoc(doc(seller, "properties/sellerCopy"), { title: "My copy" }));
 await check("agent hands their listing to another owner", false, () => updateDoc(doc(agent, "properties/agentPub"), { ownerId: "agentB" }));
 await check("principal reads a member's listing", true, () => getDoc(doc(principal, "properties/memberPub")));
 await check("principal edits a member's listing", true, () => updateDoc(doc(principal, "properties/memberPub"), { price: "R 3 000 000" }));
 await check("principal deletes a member's listing", false, () => deleteDoc(doc(principal, "properties/memberPub")));
-await check("other agent reads a member's paused listing", false, async () => {
-  await updateDoc(doc(member, "properties/memberPub"), { status: "Paused" });
-  await getDoc(doc(agentB, "properties/memberPub"));
-});
+await check("other agent reads a member's paused listing", false, () => getDoc(doc(agentB, "properties/memberPaused")));
+await check("principal reads a member's paused listing", true, () => getDoc(doc(principal, "properties/memberPaused")));
 await check("moderator edits a listing's price", false, () => updateDoc(doc(moderator, "properties/memberPub"), { price: "R 1" }));
 
 await check("anyone reads a physical property", true, () => getDoc(doc(stranger, "physical_properties/phys1")));

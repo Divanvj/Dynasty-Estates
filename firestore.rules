@@ -85,10 +85,16 @@ service cloud.firestore {
       // for Moderation", so only a practitioner may move it into a live state.
       // Set only by the server or a practitioner, never by the listing's own
       // owner: `example` (a Dynasty example home), `sale` (written by
-      // /api/listings/[id]/sale) and `agentId` (who buyers are told to call; it
-      // starts as the owner and must not be pointed at someone else).
+      // /api/listings/[id]/sale), `agentId` (who buyers are told to call; it
+      // starts as the owner and must not be pointed at someone else), why a
+      // listing is paused or archived (/api/listings/[id]/status and the
+      // moderators' routes, lister console A2: a lister may not dress a
+      // moderator's pause up as their own, which they could put back at once),
+      // and which listing a copy came from (/api/listings/[id]/copy), which
+      // moderators see.
       function ownerProtectedFields() {
-        return ['example', 'sale', 'agentId'];
+        return ['example', 'sale', 'agentId',
+                'pausedBy', 'pausedAt', 'pausedFrom', 'archivedReason', 'withdrawnAt', 'copiedFrom'];
       }
       // A new listing needs a paid package (owner, 24 Nov 2026), for agents and
       // admins as well as private sellers. Online payment is not built yet, so
@@ -118,7 +124,8 @@ service cloud.firestore {
         // admin may file one straight into another state.
         && (isAdmin()
             || (request.resource.data.status in ['Draft', 'Submitted']
-                && !request.resource.data.keys().hasAny(['example', 'sale'])
+                && !request.resource.data.keys().hasAny(['example', 'sale', 'pausedBy', 'pausedAt', 'pausedFrom',
+                                                          'archivedReason', 'withdrawnAt', 'copiedFrom'])
                 && request.resource.data.get('agentId', request.auth.uid) == request.auth.uid));
       // Who may change a listing (decision 1, owner 25 Nov 2026): its owner and
       // the principal of the agency the owner belongs to. Any agent used to be
@@ -130,15 +137,30 @@ service cloud.firestore {
       }
       // Putting a listing in front of the public is a review decision (admin or
       // moderator, through /api/admin/moderation), never the owner's. An owner
-      // may take a listing out of view, save a draft or resubmit it; an agent
-      // may also edit a live listing and keep its status, as the wizard does.
-      // Under offer / Sold / Rented go through the server's own routes.
+      // may save a draft or send a listing for review; an agent may also edit a
+      // live listing and keep its status, as the wizard does. Pause, put back,
+      // withdraw, under offer, sold and let go through the server's own routes
+      // (lister console A2), which record why. A paused listing's edits go for
+      // review, an agent's too: keeping it paused would let a moderator's pause
+      // be edited around.
       function ownerStatusAllowed() {
-        return request.resource.data.status in ['Draft', 'Submitted', 'Paused', 'Archived']
-          || (isAgentOrAdmin() && request.resource.data.status == resource.data.status);
+        return request.resource.data.status in ['Draft', 'Submitted']
+          || (isAgentOrAdmin()
+              && request.resource.data.status == resource.data.status
+              && resource.data.status != 'Paused');
+      }
+      // A withdrawn or rejected listing (Archived) stays as it is: it comes back
+      // only as a copy (/api/listings/[id]/copy) or through a moderator.
+      // The agent's mandate (seller-listings.ts setListingMandate) is a record
+      // kept whatever the listing's status, a paused or withdrawn one included.
+      function mandateOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['mandateType', 'disclosureSignedOn', 'updatedAt']);
       }
       allow update: if ownerEmailOnlyRemoved() && (isAdmin()
+        || (mayEditListing() && mandateOnly())
         || (mayEditListing()
+            && resource.data.status != 'Archived'
             && request.resource.data.ownerId == resource.data.ownerId
             && ownerStatusAllowed()
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(ownerProtectedFields())));

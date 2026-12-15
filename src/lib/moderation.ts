@@ -1,6 +1,8 @@
 import type { User } from "firebase/auth";
 import {
   collection,
+  doc,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -9,6 +11,8 @@ import {
 } from "firebase/firestore";
 
 import { db, isFirebaseConfigured } from "./firebase";
+import { asArchivedReason, asPausedBy, statusView } from "./listing-labels";
+import { listingScore, scoreInputFromDoc } from "./listing-score";
 import { statusForDecision, type ModerationDecision } from "./moderation-decisions";
 import { type ListingLifecycleStatus } from "./types/domain";
 
@@ -41,6 +45,8 @@ export type ModerationItem = {
   fraudSignals?: string[];
   /** Cover photo URL, when the listing has one. */
   image?: string;
+  /** A copy of an earlier listing (Copy as new listing): which one, and where it stands now. */
+  copiedFrom?: { id: string; title?: string; status?: string };
 };
 
 export type AuditLogEntry = {
@@ -123,7 +129,7 @@ export async function getPendingModerationQueue(): Promise<ModerationItem[]> {
     // could "approve" a listing that does not exist.
     if (snap.empty) return [];
 
-    return snap.docs.map((d) => {
+    const items: ModerationItem[] = snap.docs.map((d) => {
       const data = d.data();
       return {
         id: d.id,
@@ -132,13 +138,32 @@ export async function getPendingModerationQueue(): Promise<ModerationItem[]> {
         ownerId: typeof data.ownerId === "string" && data.ownerId ? data.ownerId : null,
         price: data.price ?? "On request",
         location: data.location ?? "",
-        qualityScore: Number(data.qualityScore ?? 80),
+        qualityScore: listingScore(scoreInputFromDoc(data)).score,
         status: (data.status as ListingLifecycleStatus) ?? "Submitted",
         submittedAt: data.createdAt?.toDate?.()?.toISOString() ?? new Date().toISOString(),
         fraudSignals: Array.isArray(data.fraudSignals) ? data.fraudSignals : [],
         image: typeof data.image === "string" && data.image.startsWith("http") ? data.image : undefined,
+        copiedFrom: typeof data.copiedFrom === "string" && data.copiedFrom ? { id: data.copiedFrom } : undefined,
       };
     });
+    // A copy names its original; the moderator sees its title and where it
+    // stands (a withdrawn one, say). A failed read just leaves the id.
+    const database = db;
+    await Promise.all(
+      items.map(async (item) => {
+        if (!item.copiedFrom) return;
+        try {
+          const original = await getDoc(doc(database, "properties", item.copiedFrom.id));
+          if (!original.exists()) return;
+          const o = original.data();
+          item.copiedFrom.title = typeof o.title === "string" ? o.title : undefined;
+          item.copiedFrom.status = statusView({ status: String(o.status ?? ""), pausedBy: asPausedBy(o.pausedBy), archivedReason: asArchivedReason(o.archivedReason) }).label;
+        } catch (error) {
+          console.warn("[moderation] the original of a copy wasn't read:", item.copiedFrom.id, error);
+        }
+      }),
+    );
+    return items;
   } catch (error) {
     // Returning the demo queue here made the console look functional while the
     // query was failing on every call, so the failure has to surface.

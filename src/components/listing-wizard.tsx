@@ -11,7 +11,7 @@ import ListingFloorPlanField from "@/components/listing-floor-plan-field";
 import ShowDayField from "@/components/listing-show-day-field";
 import ListingTourField from "@/components/listing-tour-field";
 import ListingPhotoUploader from "@/components/listing-photo-uploader";
-import { attentionBoxClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
+import { attentionBoxClass, linkClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import {
   AreaIcon,
   ArrowLeftIcon,
@@ -21,15 +21,17 @@ import {
   CheckIcon,
 } from "@/components/icons";
 import {
-  calculateListingQualityScore,
   createSellerListing,
+  formScore,
   updateSellerListing,
   type ListingForEdit,
   type ListingFormData,
   type ListingLifecycleStatus,
 } from "@/lib/seller-listings";
 import { countOf, formatListingPrice, formatNumber, formatPriceInput } from "@/lib/formatters";
-import { HEALTH_FIX, type HealthKey } from "@/lib/listing-insights";
+import { statusView } from "@/lib/listing-labels";
+import { planOwnerMove } from "@/lib/listing-status";
+import { SCORE_FIX, type ScoreKey } from "@/lib/listing-score";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
 
@@ -138,9 +140,18 @@ export type ListingWizardEdit = {
   canPublish: boolean;
   /** Where to go after saving or on "Back". */
   returnTo: string;
-  /** A listing-checklist item to fix: opens its step and scrolls to `#fix-<key>`. */
-  fix?: HealthKey;
+  /** A listing-score item to fix: opens its step and scrolls to `#fix-<key>`. */
+  fix?: ScoreKey;
 };
+
+/** Brings a listing-score item's field into view and focuses it. */
+function revealFix(key: ScoreKey) {
+  const target = document.getElementById(`fix-${key}`);
+  if (!target) return;
+  target.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const field = target.querySelector<HTMLElement>("input:not([type=hidden]), textarea, button, [tabindex]");
+  field?.focus({ preventScroll: true });
+}
 
 /**
  * The listing wizard. Without `edit` it files a new listing (/seller/listings/new);
@@ -166,7 +177,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
       // Storage blocked
     }
   }, []);
-  const [currentStep, setCurrentStep] = useState<number>(edit?.fix ? HEALTH_FIX[edit.fix].step : 1);
+  const [currentStep, setCurrentStep] = useState<number>(edit?.fix ? SCORE_FIX[edit.fix].step : 1);
   const stepsRef = useRef<HTMLDivElement>(null);
   // A long step left the next one opening half-way down.
   function goToStep(step: number) {
@@ -174,14 +185,9 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
     stepsRef.current?.scrollIntoView({ block: "start" });
   }
 
-  // Opened from the listing checklist: bring the field into view and focus it.
+  // Opened from the listing score: bring the field into view and focus it.
   useEffect(() => {
-    if (!edit?.fix) return;
-    const target = document.getElementById(`fix-${edit.fix}`);
-    if (!target) return;
-    target.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    const field = target.querySelector<HTMLElement>("input:not([type=hidden]), textarea, button, [tabindex]");
-    field?.focus({ preventScroll: true });
+    if (edit?.fix) revealFix(edit.fix);
     // Only on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -193,8 +199,21 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
   const currentStatus = edit?.loaded.status;
   const isDraft = !edit || currentStatus === "Draft";
   const wasLive = currentStatus ? (PUBLIC_LISTING_STATUSES as readonly string[]).includes(currentStatus) : false;
-  const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : edit.canPublish ? edit.loaded.status : "Submitted";
-  const saveLabel = !edit || isDraft ? "Send for review" : edit.canPublish ? "Save changes" : "Save and send for review";
+  // An agent's edit keeps a live listing live. A paused listing's edits go for
+  // review, an agent's too (firestore.rules, lister console A2): keeping it
+  // paused would let a moderator's pause be edited around. A sent-back
+  // listing's fixes go for review: kept as "Needs changes", no moderator saw them.
+  const isPaused = currentStatus === "Paused";
+  const keepsStatus = Boolean(edit?.canPublish) && !isPaused && currentStatus !== "Needs changes";
+  // Whether putting it back on the market first would skip review (an agent's own pause, under 30 days).
+  const [openedAt] = useState(() => new Date().toISOString());
+  const putBackSkipsReview = (() => {
+    if (!edit?.canPublish || !isPaused) return false;
+    const plan = planOwnerMove({ status: "Paused", pausedBy: edit.loaded.pausedBy, pausedAt: edit.loaded.pausedAt }, "putBack", openedAt);
+    return plan.ok && plan.status !== "Submitted";
+  })();
+  const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : keepsStatus ? edit.loaded.status : "Submitted";
+  const saveLabel = !edit || isDraft ? "Send for review" : keepsStatus ? "Save changes" : "Save and send for review";
 
   // A new listing's form is autosaved in this browser; an edit is not, so it
   // can never overwrite the draft of a listing still being written.
@@ -297,12 +316,15 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
     updateField("features", next);
   }
 
-  const { score: qualityScore, recommendations } = calculateListingQualityScore({
-    ...formData,
-    // Put together on saving; without it the score said they were missing.
-    location: formData.suburb && formData.city ? `${formData.suburb}, ${formData.city}` : "",
-    image: coverUrl,
-  });
+  // The number the listing gets on saving (`lib/listing-score.ts`).
+  const { score: qualityScore, items: scoreItems } = formScore({ ...formData, image: coverUrl });
+  const scoreToDo = scoreItems.filter((item) => !item.done);
+
+  function fixScoreItem(key: ScoreKey) {
+    goToStep(SCORE_FIX[key].step);
+    // The step renders on this click; its field exists by the next frame.
+    requestAnimationFrame(() => revealFix(key));
+  }
 
   async function handleComplete(statusToSubmit: ListingLifecycleStatus) {
     if (!user) {
@@ -386,7 +408,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
           <div className="flex items-center gap-2">
             <span className="text-xs uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">Step {currentStep} of 6</span>
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border dark:border-emerald-500/30">
-              Quality {qualityScore}%
+              Listing score {qualityScore}
             </span>
           </div>
         </div>
@@ -396,14 +418,19 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
           <div className="mb-4 space-y-2 rounded-2xl border border-slate-200 bg-white/70 px-4 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
             <p>
               <span className="font-semibold text-slate-900 dark:text-white">Editing:</span> {edit.loaded.form.title || "Untitled property"}{" "}
-              <span className="text-slate-500 dark:text-slate-400">({edit.loaded.status})</span>
+              <span className="text-slate-500 dark:text-slate-400">({statusView(edit.loaded).label})</span>
             </p>
             {edit.loaded.status === "Needs changes" && edit.loaded.moderationFeedback ? (
               <p>
                 <span className="font-semibold text-slate-900 dark:text-white">Moderator&rsquo;s note:</span> &ldquo;{edit.loaded.moderationFeedback}&rdquo;
               </p>
             ) : null}
-            {!edit.canPublish && !isDraft ? (
+            {isPaused ? (
+              <p role="note" className="text-amber-900 dark:text-amber-200">
+                Saving sends this listing for review. It goes back on the market once approved.
+                {putBackSkipsReview ? " To skip review, put it back on the market first, then edit it." : ""}
+              </p>
+            ) : !keepsStatus && !isDraft ? (
               <p role="note" className="text-amber-900 dark:text-amber-200">
                 {wasLive
                   ? "This listing is live. When you save, your changes go to a moderator and the listing is hidden from buyers until it is approved again."
@@ -680,7 +707,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tick what the home has.</p>
               </div>
 
-              <div className="grid gap-3 pt-2 sm:grid-cols-2 md:grid-cols-3">
+              <div id="fix-backup" className="grid scroll-mt-24 gap-3 pt-2 sm:grid-cols-2 md:grid-cols-3">
                 {availableFeatures.map((feat) => {
                   const isChecked = (formData.features ?? []).includes(feat.id);
                   return (
@@ -735,7 +762,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                       className={inputClass}
                     />
                   </div>
-                  <div>
+                  <div id="fix-truecost" className="scroll-mt-24">
                     <label htmlFor={depositId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
                       Deposit
                     </label>
@@ -814,7 +841,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                       className={inputClass}
                     />
                   </div>
-                  <div>
+                  <div id="fix-truecost" className="scroll-mt-24">
                     <label htmlFor={ratesId} className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">
                       Monthly rates and taxes
                     </label>
@@ -901,19 +928,26 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
               <div className="rounded-card border border-white/80 bg-white/70 p-5 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Listing quality</h2>
+                    <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Listing score</h2>
                     <p className="mt-1 text-4xl font-light text-slate-950 tabular-nums dark:text-white">{qualityScore}/100</p>
                   </div>
                   <span className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${qualityScore >= 80 ? "border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-300" : "border-amber-200 bg-amber-100 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300"}`}>
                     {qualityScore >= 80 ? "Good" : "Can be improved"}
                   </span>
                 </div>
-                {recommendations.length > 0 && (
+                {scoreToDo.length > 0 && (
                   <div className="mt-4 border-t border-slate-200/70 pt-3 dark:border-white/10">
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">To improve it</p>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
-                      {recommendations.map((rec) => (
-                        <li key={rec}>{rec}</li>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">To raise it</p>
+                    <ul className="mt-2 space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                      {scoreToDo.map((item) => (
+                        <li key={item.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                          <span>
+                            {item.label} <span className="tabular-nums text-slate-500 dark:text-slate-400">+{item.points}</span>
+                          </span>
+                          <button type="button" onClick={() => fixScoreItem(item.key)} className={linkClass}>
+                            {SCORE_FIX[item.key].label}
+                          </button>
+                        </li>
                       ))}
                     </ul>
                   </div>

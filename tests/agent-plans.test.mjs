@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 import { agentPlans } from "../src/lib/pricing.ts";
-import { LIVE_STATUSES, approvalRefusal, isLive, resolvePlan } from "../src/lib/agent-plans.ts";
+import { LIVE_STATUSES, approvalRefusal, isLive, putBackRefusal, resolvePlan } from "../src/lib/agent-plans.ts";
 
 const verifiedAgent = { developer: false, role: "agent", verifiedPractitioner: true };
 const active = (planId, extra = {}) => ({ planId, status: "active", ...extra });
@@ -52,6 +52,15 @@ assert.equal(approvalRefusal(resolvePlan(verifiedAgent, active("enterprise"), nu
 assert.equal(approvalRefusal({ kind: "unlimited" }, 999), null);
 assert.equal(approvalRefusal({ kind: "private" }, 999), null);
 assert.match(approvalRefusal({ kind: "unverified" }, 0), /PPRA/);
+
+// --- putting a paused listing back: the same limit, in the lister's own words ----------------
+assert.equal(putBackRefusal(discovery, 2), null, "room for a third");
+assert.match(putBackRefusal(discovery, 3), /^Your Discovery plan allows 3 live listings and 3 are live\. Pause or withdraw one first/);
+assert.doesNotMatch(putBackRefusal(discovery, 3), /admin|approve|Ask them/);
+assert.match(putBackRefusal(member, 60), /^Your agency's Agency plan/);
+assert.equal(putBackRefusal({ kind: "unlimited" }, 999), null);
+assert.equal(putBackRefusal({ kind: "private" }, 999), null);
+assert.match(putBackRefusal({ kind: "unverified" }, 0), /PPRA registration/);
 
 // --- live statuses: what counts towards a plan ---------------------------------------------
 assert.deepEqual([...LIVE_STATUSES], ["Published", "Under offer"]);

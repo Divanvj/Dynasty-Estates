@@ -4,6 +4,7 @@ import { parseTourUrl } from "./virtual-tour";
 
 import { db, isFirebaseConfigured } from "./firebase";
 import { formatNumber, formatListingPrice } from "./formatters";
+import { pickBySlug } from "./listing-slug";
 import { PUBLIC_LISTING_STATUSES } from "./types/domain";
 export * from "./types/domain";
 
@@ -514,5 +515,5 @@ export async function getPropertyList(): Promise<PropertyRecord[]> {
 
 export async function getPropertyBySlug(slug: string): Promise<PropertyRecord | null> {
   const properties = await getPropertyList();
-  return properties.find((property) => property.slug === slug || property.id === slug) ?? null;
+  return pickBySlug(properties, slug);
 }

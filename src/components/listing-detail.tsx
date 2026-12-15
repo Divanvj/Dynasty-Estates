@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
-import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, linkClass, listingStatusTone, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
+import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, linkClass, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
-import { ListingMarketStatus } from "@/components/listing-market-status";
+import { ListingActionsMenu } from "@/components/listing-actions-menu";
 import { ListingSale } from "@/components/listing-sale";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import Sparkline from "@/components/sparkline";
@@ -17,15 +17,15 @@ import {
   compareWithArea,
   daysOnMarket,
   getLiveComparables,
-  HEALTH_FIX,
-  listingHealth,
   type AreaComparison,
 } from "@/lib/listing-insights";
+import { statusView } from "@/lib/listing-labels";
+import { listingScore, SCORE_FIX } from "@/lib/listing-score";
 import { reviewWords } from "@/lib/listing-review";
 import { lastDays, seriesFor, sastDay, sumStats, weekChangeWords, weekOnWeek, type DayStats } from "@/lib/listing-stats";
 import { getListingStats } from "@/lib/listing-stats-client";
 import { asStage, medianReplyMs, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
-import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
+import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, scoreInputOf, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
 import { sastToday } from "@/lib/practitioner-compliance";
 import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
@@ -60,7 +60,10 @@ export default function ListingDetail({
   const listings = useOwnerListings(uid);
   const inbox = useOwnerInquiries(uid);
   // ?tab=overview|enquiries opens that tab (links from the dashboard).
-  const requested = useSearchParams()?.get("tab");
+  const search = useSearchParams();
+  const requested = search?.get("tab");
+  // ?mark=sold (the More menu on a list's row) opens the sale form.
+  const [saleFormOpen, setSaleFormOpen] = useState(search?.get("mark") === "sold");
   const [tab, setTab] = useState<Tab>(requested === "overview" || requested === "enquiries" ? requested : "performance");
   const listing = listings.items.find((item) => item.id === listingId) ?? null;
   const enquiries = inbox.items.filter((item) => item.propertyId === listingId);
@@ -99,7 +102,7 @@ export default function ListingDetail({
           <h1 className="text-3xl font-semibold tracking-[-0.04em] text-slate-900 md:text-4xl dark:text-white">{listing.title}</h1>
           {/* Status and key facts stand in for a description line. */}
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
-            <AgeChip label={listing.status} tone={listingStatusTone(listing.status)} />
+            <AgeChip {...statusView(listing)} />
             <span className="font-semibold text-slate-900 dark:text-white">{listing.price}</span>
             {listing.location ? <span>{listing.location}</span> : null}
             {dom !== null ? <span>{dom} {dom === 1 ? "day" : "days"} {listing.publishedAt ? "on the market" : "since filed"}</span> : null}
@@ -112,23 +115,23 @@ export default function ListingDetail({
               Edit listing
             </Link>
           ) : null}
-          {/* Seller report (Phase C): a printable page for the home's owner; a private seller's own is a listing report. */}
-          <Link href={`${basePath}/${listing.id}/report`} className={secondaryButtonClass}>
-            {pipeline ? "Seller report" : "Listing report"}
-          </Link>
+          {/* Everything else (copy, share, the seller or listing report, status
+              moves, mark as sold) is in the More menu (design 6.7). */}
+          <ListingActionsMenu
+            listing={listing}
+            basePath={basePath === "/agent/listings" ? "/agent/listings" : "/seller/listings"}
+            from={pipeline ? "agent" : "seller"}
+            onChanged={listings.reload}
+            onMarkSold={() => setSaleFormOpen(true)}
+          />
           {isPublic ? (
             <Link href={`/property/${listing.id}`} className={linkClass}>Open the public listing</Link>
           ) : null}
         </div>
       </div>
 
-      {/* Under offer ↔ back on the market (S1-8, lib/listing-status.ts), and
-          mark as sold / rented or the recorded sale (lib/sales.ts). As buttons
-          they share a row; as panels each takes the full width. */}
-      <div className="flex flex-wrap items-start gap-x-2 [&>section]:w-full">
-        <ListingMarketStatus listing={listing} onChanged={listings.reload} />
-        <ListingSale listing={listing} onChanged={listings.reload} />
-      </div>
+      {/* Mark as sold or let, opened from the More menu, or the recorded sale (lib/sales.ts). */}
+      <ListingSale listing={listing} onChanged={listings.reload} formOpen={saleFormOpen} onFormOpenChange={setSaleFormOpen} />
 
       <ReviewStatus listing={listing} from={pipeline ? "agent" : "seller"} />
 
@@ -315,7 +318,7 @@ function Performance({
   }
   const totals = series ? sumStats(series) : null;
   const enquiries30 = days.reduce((sum, d) => sum + (enquiriesByDay.get(d) ?? 0), 0);
-  const health = listingHealth(listing);
+  const { score, items: scoreItems } = listingScore(scoreInputOf(listing));
   const canEdit = !CLOSED_LISTING_STATUSES.includes(listing.status);
   const countingNote = days[0] < COUNTING_SINCE ? `Views, saves and phone and WhatsApp taps are counted from ${formatDate(`${COUNTING_SINCE}T12:00:00Z`)}.` : null;
 
@@ -413,10 +416,16 @@ function Performance({
           <AreaComparisonView comparison={comparison} listing={listing} />
         </section>
         <section aria-labelledby="health-heading" className={panelClass}>
-          <h2 id="health-heading" className="mb-1 text-xl font-semibold text-slate-900 dark:text-white">Listing checklist</h2>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{health.filter((h) => h.done).length} of {health.length} done.</p>
+          <h2 id="health-heading" className="mb-1 flex items-baseline justify-between gap-3 text-xl font-semibold text-slate-900 dark:text-white">
+            Listing score{" "}
+            <span className="tabular-nums">
+              {score}
+              <span className="text-sm font-normal text-slate-500 dark:text-slate-400"> / 100</span>
+            </span>
+          </h2>
+          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">The same score shows in your listings and to Dynasty&rsquo;s moderators.</p>
           <ul className="space-y-2">
-            {health.map((item) => (
+            {scoreItems.map((item) => (
               <li key={item.key} className="flex items-start gap-3 text-sm">
                 <span
                   aria-hidden="true"
@@ -427,12 +436,13 @@ function Performance({
                   {item.done ? <CheckIcon className="h-3 w-3" /> : null}
                 </span>
                 <span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{item.label}</span>
-                  <span className="sr-only">{item.done ? " (done)" : " (to do)"}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{item.label}</span>{" "}
+                  <span className="tabular-nums text-slate-500 dark:text-slate-400">{item.done ? `${item.points}` : `+${item.points}`}</span>
+                  <span className="sr-only">{item.done ? " points (done)" : " points to gain (to do)"}</span>
                   {!item.done ? <span className="block text-slate-600 dark:text-slate-400">{item.tip}</span> : null}
                   {!item.done && canEdit ? (
                     <Link href={`/seller/listings/${listing.id}/edit?from=${from}&fix=${item.key}`} className={`${linkClass} mt-1 inline-block`}>
-                      {HEALTH_FIX[item.key].label}
+                      {SCORE_FIX[item.key].label}
                     </Link>
                   ) : null}
                 </span>
@@ -450,7 +460,7 @@ function Performance({
  * moderator's note is quoted here too, so it is seen without opening Overview.
  */
 function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent" | "seller" }) {
-  const words = reviewWords(listing.status, listing.moderationFeedback);
+  const words = reviewWords(listing.status, listing.moderationFeedback, listing);
   if (!words) return null;
   const box =
     words.tone === "attention"
@@ -460,7 +470,7 @@ function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent"
     <section aria-labelledby="review-heading" className={`mb-5 ${box}`}>
       <h2 id="review-heading" className="font-semibold">{words.title}</h2>
       <p className="mt-1">{words.detail}</p>
-      {listing.moderationFeedback ? (
+      {listing.moderationFeedback && words.quoteNote ? (
         <p className="mt-2">
           Moderator&rsquo;s note: &ldquo;{listing.moderationFeedback}&rdquo;
         </p>
