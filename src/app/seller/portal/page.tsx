@@ -92,7 +92,7 @@ export default function SellerPortal() {
       allowAnySignedIn
       featureName="Seller Portal"
     >
-      <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
+      <main data-console className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-[1440px]">
         {/* No page bar: it held only Home / Search / Seller portal links, which
             SiteHeader (lg+) and MobileAppBar carry on every page. */}

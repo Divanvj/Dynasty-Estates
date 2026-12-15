@@ -18,7 +18,7 @@ const LINKS = [
 export default function AgentShell({ children }: { children: ReactNode }) {
   return (
     <RoleGuard allowedRoles={["Agent", "Admin"]} featureName="Agent Console">
-      <main className="min-h-screen bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white">
+      <main data-console className="min-h-screen bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white">
         <div className="mx-auto max-w-[1280px]">
           <SectionNav label="Agent console" links={LINKS} />
           {children}

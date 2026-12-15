@@ -29,7 +29,7 @@ export const secondaryButtonClass =
 
 // The brand teal, as every other primary button on the site (28 Nov).
 export const primaryButtonClass =
-  "pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
+  "dash-primary pill max-lg:min-h-11 bg-[var(--brand-teal-deep)] font-semibold text-white shadow-sm hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600";
 
 export const errorBoxClass =
   "rounded-control border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200";
@@ -393,7 +393,7 @@ export function ListingThumb({ src, className = "h-11 w-16" }: { src?: string | 
     // eslint-disable-next-line @next/next/no-img-element -- Storage URLs of any size
     <img src={src} alt="" className={`${className} shrink-0 rounded-lg border border-[var(--dash-line)] object-cover`} />
   ) : (
-    <span aria-hidden="true" className={`${className} shrink-0 rounded-lg border border-[var(--dash-line)] [background:var(--dash-hero)]`} />
+    <span aria-hidden="true" className={`dash-thumb-empty ${className} shrink-0 rounded-lg border border-[var(--dash-line)] [background:var(--dash-hero)]`} />
   );
 }
 
