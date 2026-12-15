@@ -51,6 +51,8 @@ accounts exist only in the Auth emulator on your machine.
 
 ## Server code without the browser
 
-Route handlers and server functions can also be tested end to end on the
-emulators from plain Node, with real emulator ID tokens. See the tests under
-`.superpowers/sdd/*/` (not committed) for the loader that maps `@/` imports.
+Route handlers and server functions are tested end to end on the emulators
+from plain Node, with real emulator ID tokens: `npm run test:e2e` runs every
+`tests/e2e/*.e2e.mjs` on an empty emulator (`E2E_ONLY=<name>` runs one).
+`tests/e2e/loader.mjs` maps the `@/`, `server-only` and `next/server` imports.
+Not part of CI; run it before merging server changes.
