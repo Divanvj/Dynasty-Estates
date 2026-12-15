@@ -22,14 +22,28 @@ const labelClass = "mb-1.5 block text-sm font-semibold text-slate-800 dark:text-
 
 const rand = (n: number) => `R ${formatNumber(n)}`;
 
-export function ListingSale({ listing, onChanged }: { listing: SellerListing; onChanged: () => void }) {
+export function ListingSale({
+  listing,
+  onChanged,
+  formOpen,
+  onFormOpenChange,
+}: {
+  listing: SellerListing;
+  onChanged: () => void;
+  /** Opened from the listing's More menu: the form's open state, and no button of its own. */
+  formOpen?: boolean;
+  onFormOpenChange?: (open: boolean) => void;
+}) {
   const kind: SaleKind = listing.listingType === "rent" ? "rental" : "sale";
   const words = saleWords(kind);
   const closed = listing.status === "Sold" || listing.status === "Rented";
   const live = listing.status === "Published" || listing.status === "Under offer";
 
   const [sale, setSale] = useState<{ kind: "loading" } | { kind: "ready"; value: SaleRecord | null } | { kind: "error"; message: string }>({ kind: "loading" });
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = formOpen !== undefined;
+  const open = controlled ? formOpen : ownOpen;
+  const setOpen = (value: boolean) => (onFormOpenChange ? onFormOpenChange(value) : setOwnOpen(value));
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +77,8 @@ export function ListingSale({ listing, onChanged }: { listing: SellerListing; on
   }
 
   if (live && !open) {
+    // On the listing's page the More menu opens the form instead.
+    if (controlled) return null;
     return (
       <div className="mb-5">
         <button type="button" onClick={() => setOpen(true)} className={secondaryButtonClass}>

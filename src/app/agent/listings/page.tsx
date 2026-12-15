@@ -23,6 +23,7 @@ import { SearchIcon } from "@/components/icons";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import { lastDays } from "@/lib/listing-stats";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
+import { ListingActionsMenu } from "@/components/listing-actions-menu";
 import { statusView } from "@/lib/listing-labels";
 import { CLOSED_LISTING_STATUSES } from "@/lib/seller-listings";
 import { ACTIVE_CATALOGUE_STATUSES, PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
@@ -189,6 +190,7 @@ function ListingsIndex() {
                               Public page<span className="sr-only"> of {item.title}</span>
                             </Link>
                           ) : null}
+                          <ListingActionsMenu compact listing={item} basePath="/agent/listings" from="agent-list" onChanged={listings.reload} />
                         </span>
                       </td>
                     </tr>

@@ -251,7 +251,9 @@ export default function ListingPhotoUploader({
       )}
 
       <p className="sr-only" aria-live="polite">
-        {pending.length > 0 ? `Checking ${pending.length} photos` : `${photos.length} photos added`}
+        {pending.length > 0
+          ? `Checking ${pending.length} ${pending.length === 1 ? "photo" : "photos"}`
+          : `${photos.length} ${photos.length === 1 ? "photo" : "photos"} added`}
       </p>
 
       <PhotoRejectionDialog rejected={rejected} acceptedCount={acceptedInBatch} onClose={closeDialog} />

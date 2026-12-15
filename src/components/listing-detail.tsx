@@ -6,7 +6,7 @@ import { useEffect, useId, useState } from "react";
 
 import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, linkClass, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
-import { ListingMarketStatus } from "@/components/listing-market-status";
+import { ListingActionsMenu } from "@/components/listing-actions-menu";
 import { ListingSale } from "@/components/listing-sale";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import Sparkline from "@/components/sparkline";
@@ -60,7 +60,10 @@ export default function ListingDetail({
   const listings = useOwnerListings(uid);
   const inbox = useOwnerInquiries(uid);
   // ?tab=overview|enquiries opens that tab (links from the dashboard).
-  const requested = useSearchParams()?.get("tab");
+  const search = useSearchParams();
+  const requested = search?.get("tab");
+  // ?mark=sold (the More menu on a list's row) opens the sale form.
+  const [saleFormOpen, setSaleFormOpen] = useState(search?.get("mark") === "sold");
   const [tab, setTab] = useState<Tab>(requested === "overview" || requested === "enquiries" ? requested : "performance");
   const listing = listings.items.find((item) => item.id === listingId) ?? null;
   const enquiries = inbox.items.filter((item) => item.propertyId === listingId);
@@ -112,23 +115,23 @@ export default function ListingDetail({
               Edit listing
             </Link>
           ) : null}
-          {/* Seller report (Phase C): a printable page for the home's owner; a private seller's own is a listing report. */}
-          <Link href={`${basePath}/${listing.id}/report`} className={secondaryButtonClass}>
-            {pipeline ? "Seller report" : "Listing report"}
-          </Link>
+          {/* Everything else (copy, share, the seller or listing report, status
+              moves, mark as sold) is in the More menu (design 6.7). */}
+          <ListingActionsMenu
+            listing={listing}
+            basePath={basePath === "/agent/listings" ? "/agent/listings" : "/seller/listings"}
+            from={pipeline ? "agent" : "seller"}
+            onChanged={listings.reload}
+            onMarkSold={() => setSaleFormOpen(true)}
+          />
           {isPublic ? (
             <Link href={`/property/${listing.id}`} className={linkClass}>Open the public listing</Link>
           ) : null}
         </div>
       </div>
 
-      {/* Under offer ↔ back on the market (S1-8, lib/listing-status.ts), and
-          mark as sold / rented or the recorded sale (lib/sales.ts). As buttons
-          they share a row; as panels each takes the full width. */}
-      <div className="flex flex-wrap items-start gap-x-2 [&>section]:w-full">
-        <ListingMarketStatus listing={listing} onChanged={listings.reload} />
-        <ListingSale listing={listing} onChanged={listings.reload} />
-      </div>
+      {/* Mark as sold or let, opened from the More menu, or the recorded sale (lib/sales.ts). */}
+      <ListingSale listing={listing} onChanged={listings.reload} formOpen={saleFormOpen} onFormOpenChange={setSaleFormOpen} />
 
       <ReviewStatus listing={listing} from={pipeline ? "agent" : "seller"} />
 

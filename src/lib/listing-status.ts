@@ -157,39 +157,3 @@ export const MOVE_COPY: Record<OwnerMove, MoveCopy> = {
 
 /** For a lister who can't copy a listing yet (private sellers until A3). */
 export const WITHDRAW_BODY_NO_COPY = "It comes off Dynasty and can't be put back. Pause it instead if you may want it back.";
-
-// --- Until Task 6 of A2 removes their last callers (the old two-state control). ---
-
-export const MARKET_STATUSES = ["Published", "Under offer"] as const satisfies readonly ListingLifecycleStatus[];
-
-export type MarketStatus = (typeof MARKET_STATUSES)[number];
-
-export function isMarketStatus(value: unknown): value is MarketStatus {
-  return typeof value === "string" && (MARKET_STATUSES as readonly string[]).includes(value);
-}
-
-/**
- * The move a portal may ask for from `current`, or null when the listing is
- * not on the market (a draft, or already sold) and cannot move at all.
- */
-export function nextMarketStatus(current: string): MarketStatus | null {
-  if (current === "Published") return "Under offer";
-  if (current === "Under offer") return "Published";
-  return null;
-}
-
-/** What each move is called and what it does, in one place for both portals. */
-export const MARKET_STATUS_MOVE: Record<MarketStatus, { button: string; title: string; body: string; confirm: string }> = {
-  "Under offer": {
-    button: "Mark as under offer",
-    title: "Mark this listing as under offer?",
-    body: "Buyers see an “Under offer” label on the listing and in search. It stays listed and enquiries still reach you, so you can fall back on them if the offer fails.",
-    confirm: "Mark as under offer",
-  },
-  Published: {
-    button: "Back on the market",
-    title: "Put this listing back on the market?",
-    body: "The “Under offer” label comes off and the listing reads as openly available again.",
-    confirm: "Back on the market",
-  },
-};
