@@ -4,63 +4,114 @@ import "server-only";
 
 import { FieldValue } from "firebase-admin/firestore";
 
+import { putBackRefusal } from "@/lib/agent-plans";
+import { asPausedBy } from "@/lib/listing-labels";
+import { isOwnerMove, planOwnerMove, type OwnerListingState, type OwnerMove } from "@/lib/listing-status";
+import type { ListingLifecycleStatus } from "@/lib/types/domain";
+
+import { liveCountFor, planScopeFor } from "./agent-plans";
 import { adminDb } from "./firebase-admin";
 import { type Caller, ownListing, SaleError } from "./sales";
-import { isMarketStatus, nextMarketStatus, type MarketStatus } from "@/lib/listing-status";
 
 /**
- * S1-8 — moves one of the caller's live listings between `Published` and
- * `Under offer`. See lib/listing-status.ts for why the move is made here
- * instead of by a client write. Errors reuse SaleError so the route reports
- * them the same way /api/listings/[id]/sale does.
+ * S1-8 and lister console A2: one of the caller's own status moves (under
+ * offer and back, pause, put back, withdraw), planned by lib/listing-status.ts.
+ * See there for why the move is made here instead of by a browser write.
+ * Errors reuse SaleError so the route reports them as /api/listings/[id]/sale
+ * does. Nobody is e-mailed (design 6.7).
  */
 
 const FORBIDDEN = "Only the listing's agent or seller can change its status.";
 
-function wanted(body: unknown): MarketStatus {
-  const status = (body as { status?: unknown } | null)?.status;
-  if (!isMarketStatus(status)) throw new SaleError("Choose either Published or Under offer.", 400);
-  return status;
+function wantedMove(body: unknown): OwnerMove {
+  const move = (body as { move?: unknown } | null)?.move;
+  if (!isOwnerMove(move)) throw new SaleError("Choose what to do with the listing.", 400);
+  return move;
 }
 
-export async function setMarketStatus(caller: Caller, listingId: string, body: unknown): Promise<{ status: MarketStatus }> {
-  const status = wanted(body);
-  const { ref } = await ownListing(caller, listingId, FORBIDDEN);
+function stateOf(data: FirebaseFirestore.DocumentData | undefined): OwnerListingState {
+  return {
+    status: String(data?.status ?? ""),
+    pausedBy: asPausedBy(data?.pausedBy),
+    pausedAt: typeof data?.pausedAt === "string" ? data.pausedAt : null,
+    pausedFrom: data?.pausedFrom === "Published" || data?.pausedFrom === "Under offer" ? data.pausedFrom : null,
+  };
+}
 
-  const changed = await adminDb().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) throw new SaleError("This listing no longer exists.", 404);
-    const current = String(snap.data()?.status ?? "");
-    // Already there: no write, no audit entry — two portals open at once, or a
-    // double tap, should not read as a failure.
-    if (current === status) return false;
-    const move = nextMarketStatus(current);
-    if (!move) {
-      throw new SaleError(
-        `Only a listing that is on the market can be marked ${status === "Under offer" ? "under offer" : "available"}; this one is ${current.toLowerCase() || "not live"}.`,
-        409,
-      );
-    }
-    if (move !== status) throw new SaleError("This listing's status changed since the page loaded. Refresh it.", 409);
-    tx.update(ref, { status, updatedAt: FieldValue.serverTimestamp() });
-    return true;
-  });
+/**
+ * Already done: two portals open at once, or a double tap, should not read as
+ * a failure, nor file a second audit entry. Put back is left out: once it has
+ * happened the listing no longer shows that it was paused.
+ */
+function alreadyDone(move: OwnerMove, data: FirebaseFirestore.DocumentData | undefined): boolean {
+  const status = data?.status;
+  switch (move) {
+    case "underOffer":
+      return status === "Under offer";
+    case "backOnMarket":
+      return status === "Published";
+    case "pause":
+      return status === "Paused" && data?.pausedBy === "owner";
+    case "withdraw":
+      return status === "Archived" && data?.archivedReason === "withdrawn";
+    default:
+      return false;
+  }
+}
 
-  if (changed) {
-    await adminDb()
-      .collection("audit_logs")
-      .add({
-        actorId: caller.uid,
-        actorEmail: caller.email,
-        action: status === "Under offer" ? "listing.underOffer" : "listing.backOnMarket",
-        resource: `properties/${listingId}`,
-        details:
-          status === "Under offer"
-            ? "Marked under offer from the portal; the listing stays in search."
-            : "Put back on the market from the portal.",
-        createdAt: FieldValue.serverTimestamp(),
-      });
+const DETAILS: Record<string, string> = {
+  "listing.underOffer": "Marked under offer from the portal; the listing stays in search.",
+  "listing.backOnMarket": "Put back on the market from the portal.",
+  "listing.pause": "Paused by the lister: out of search, not counted towards the plan.",
+  "listing.putBack": "Put back on the market by the lister within 30 days of pausing it.",
+  "listing.putBackForReview": "Put back by the lister more than 30 days after pausing it: sent for review.",
+  "listing.withdraw": "Withdrawn by the lister.",
+};
+
+export async function applyOwnerMove(caller: Caller, listingId: string, body: unknown): Promise<{ status: ListingLifecycleStatus }> {
+  const move = wantedMove(body);
+  const { ref, data: first } = await ownListing(caller, listingId, FORBIDDEN);
+  if (alreadyDone(move, first)) return { status: first.status as ListingLifecycleStatus };
+  const now = new Date().toISOString();
+
+  // Going live must fit the owner's plan. Counting reads every listing of the
+  // owner (or their agency), more than a transaction should hold, so it is
+  // checked just before, as a moderator's approval is (moderation-decision.ts).
+  const firstPlan = planOwnerMove(stateOf(first), move, now);
+  if (firstPlan.ok && firstPlan.checkPlan) {
+    const ownerId = String(first.ownerId ?? "");
+    const plan = await planScopeFor(ownerId);
+    const refusal = putBackRefusal(plan, await liveCountFor(ownerId, plan, listingId));
+    if (refusal) throw new SaleError(refusal, 409);
   }
 
-  return { status };
+  const db = adminDb();
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new SaleError("This listing no longer exists.", 404);
+    const data = snap.data();
+    const plan = planOwnerMove(stateOf(data), move, now);
+    if (!plan.ok) throw new SaleError(plan.message, 409);
+    // The plan was checked for the listing as it was a moment ago; if it changed
+    // in between, the check no longer holds.
+    if (plan.checkPlan && !(firstPlan.ok && firstPlan.checkPlan)) {
+      throw new SaleError("This listing's status changed since the page loaded. Refresh it.", 409);
+    }
+    const from = String(data?.status ?? "");
+    tx.update(ref, {
+      status: plan.status,
+      ...plan.set,
+      ...Object.fromEntries(plan.clear.map((field) => [field, FieldValue.delete()])),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.create(db.collection("audit_logs").doc(), {
+      actorId: caller.uid,
+      actorEmail: caller.email ?? "unknown",
+      action: plan.action,
+      resource: `properties/${listingId}`,
+      details: `${from} → ${plan.status}. ${DETAILS[plan.action] ?? ""}`.trim(),
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return { status: plan.status };
+  });
 }

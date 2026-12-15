@@ -96,6 +96,19 @@ export function resolvePlan(
   return { kind: "plan", planId: fallback.id, name: fallback.name, limit: fallback.liveListings, scope: "own" };
 }
 
+/**
+ * The same check as approvalRefusal, in the lister's own words, for putting
+ * their paused listing back on the market (lister console A2).
+ */
+export function putBackRefusal(plan: PlanScope, liveCount: number): string | null {
+  if (plan.kind === "unverified") {
+    return "Your PPRA registration hasn't been checked yet, so the listing can't go live until it is.";
+  }
+  if (plan.kind !== "plan" || plan.limit === null || liveCount < plan.limit) return null;
+  const whose = plan.scope === "agency" ? `Your agency's ${plan.name} plan` : `Your ${plan.name} plan`;
+  return `${whose} allows ${plan.limit} live listings and ${liveCount} are live. Pause or withdraw one first, or move to a bigger plan.`;
+}
+
 /** Why a listing may not go live under this plan, or null when it may. `liveCount` excludes the listing itself. */
 export function approvalRefusal(plan: PlanScope, liveCount: number): string | null {
   if (plan.kind === "unverified") {

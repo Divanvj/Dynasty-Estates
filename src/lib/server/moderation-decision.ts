@@ -70,6 +70,13 @@ export async function decideListing(
       moderationFeedback: feedback,
       moderatedBy: caller.uid,
       moderatedAt: FieldValue.serverTimestamp(),
+      // A paused listing that was edited reaches review still carrying the
+      // pause (the browser can't remove it); a decision ends it.
+      pausedBy: FieldValue.delete(),
+      pausedAt: FieldValue.delete(),
+      pausedFrom: FieldValue.delete(),
+      // Rejected: shown to the lister as "Not approved", never as withdrawn.
+      ...(decision === "Rejected" ? { archivedReason: "rejected" } : {}),
       // Stamped on the move to Published so structured data can emit a real
       // datePosted and the listing's history has a first-published date.
       ...(targetStatus === "Published" ? { publishedAt: FieldValue.serverTimestamp() } : {}),

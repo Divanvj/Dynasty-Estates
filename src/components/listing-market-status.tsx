@@ -29,7 +29,7 @@ export function ListingMarketStatus({ listing, onChanged }: { listing: SellerLis
     setBusy(true);
     setError(null);
     try {
-      await accountApi(`/api/listings/${listing.id}/status`, { method: "PUT", body: { status: move } });
+      await accountApi(`/api/listings/${listing.id}/status`, { method: "PUT", body: { move: move === "Under offer" ? "underOffer" : "backOnMarket" } });
       setConfirming(false);
       onChanged();
     } catch (e) {

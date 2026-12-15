@@ -21,6 +21,13 @@ const ACTION_LABEL: Record<string, string> = {
   "practitioner.reject": "turned down the practitioner",
   "listing.underOffer": "marked under offer",
   "listing.backOnMarket": "put back on the market",
+  "listing.pause": "took the listing out of search",
+  "listing.putBack": "put the paused listing back on the market",
+  "listing.putBackForReview": "sent the paused listing back for review",
+  "listing.withdraw": "withdrew the listing",
+  "listing.copy": "copied the listing as a new draft",
+  "listing.archive": "archived the listing",
+  "listing.restoreDraft": "restored the listing as a draft",
 };
 
 export default function AdminAuditPage() {
