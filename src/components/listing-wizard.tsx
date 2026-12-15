@@ -147,7 +147,8 @@ export type ListingWizardEdit = {
  * with it, the same six steps edit one of the account's listings. The caller
  * supplies the RoleGuard.
  */
-export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
+/** `doneHref`: where a new listing goes once saved, and where "back" leads (an edit uses `edit.returnTo`). */
+export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { edit?: ListingWizardEdit; doneHref?: string }) {
   const router = useRouter();
   // Use the shared auth context rather than a private listener: it resolves the
   // Firebase user and the demo session, and does not silently give up when
@@ -352,7 +353,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
       } else {
         await createSellerListing(listing);
         if (draftKey) localStorage.removeItem(draftKey);
-        router.push("/seller/portal");
+        router.push(doneHref);
       }
       router.refresh();
     } catch (submitError) {
@@ -376,7 +377,7 @@ export default function ListingWizard({ edit }: { edit?: ListingWizardEdit }) {
       <div className="mx-auto max-w-4xl">
         {/* Navigation Bar */}
         <div className="mb-6 flex items-center justify-between rounded-card border border-white/70 bg-white/40 px-3.5 sm:px-5 py-3 shadow-[0_10px_25px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
-          <Link href={edit ? edit.returnTo : "/seller/portal"} className="tap-44 relative flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-950 transition-colors dark:text-white">
+          <Link href={edit ? edit.returnTo : doneHref} className="tap-44 relative flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-950 transition-colors dark:text-white">
             <ArrowLeftIcon className="h-4 w-4" />
             <span className="hidden sm:inline">{edit ? "Back to the listing" : "Back to seller portal"}</span>
             <span className="sm:hidden">{edit ? "Listing" : "Portal"}</span>

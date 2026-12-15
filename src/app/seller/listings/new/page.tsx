@@ -16,9 +16,12 @@ import { useIsDeveloperAccount, useUserRole } from "@/lib/use-user-role";
  */
 export default function NewListingWizardPage() {
   const developer = useIsDeveloperAccount();
+  const { role } = useUserRole();
+  // Agents (and admins) go back to their own listings, everyone else to the seller portal.
+  const doneHref = role === "Agent" || role === "Admin" ? "/agent/listings" : "/seller/portal";
   return (
     <RoleGuard allowedRoles={["Seller", "Agent", "Admin"]} allowAnySignedIn featureName="Publish Listing">
-      {developer ? <ListingWizard /> : <PackageRequired />}
+      {developer ? <ListingWizard doneHref={doneHref} /> : <PackageRequired />}
     </RoleGuard>
   );
 }
