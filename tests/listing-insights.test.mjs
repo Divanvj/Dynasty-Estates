@@ -45,6 +45,13 @@ assert.equal(reviewWords("Needs changes", "Add photos").tone, "attention");
 assert.equal(reviewWords("Needs changes", "Add photos").edit, true);
 assert.match(reviewWords("Needs changes", "Add photos").detail, /note below/);
 assert.doesNotMatch(reviewWords("Needs changes", "  ").detail, /note below/, "a blank note is no note");
+// Approved waits for cover (lister console A3): it isn't "live in a moment".
+assert.equal(reviewWords("Approved", null, { waitingFor: "payment" }).title, "Approved: waiting for payment");
+assert.match(reviewWords("Approved", null, { waitingFor: "payment" }).detail, /goes live once it's paid for/);
+assert.equal(reviewWords("Approved", null, { waitingFor: "payment" }).tone, "attention");
+assert.equal(reviewWords("Approved", null, { waitingFor: "room" }).title, "Approved: waiting for room on your plan");
+assert.match(reviewWords("Approved", null, { waitingFor: "room" }).detail, /paus|withdraw|sold/);
+assert.equal(reviewWords("Approved").title, "Approved", "no wait recorded: as before");
 assert.equal(reviewWords("Archived", "Duplicate of another listing").title, "Not approved");
 assert.equal(reviewWords("Archived").title, "Not approved"); // legacy archives were staff decisions
 assert.equal(reviewWords("Archived", "old note", { archivedReason: "withdrawn" }).title, "Withdrawn by you");

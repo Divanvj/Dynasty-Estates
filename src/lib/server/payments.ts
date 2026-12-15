@@ -5,14 +5,16 @@ import "server-only";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 import type { PlanScope } from "@/lib/agent-plans";
+import { asArchivedReason, asPausedBy, asWaitingFor, type ArchivedReason, type PausedBy, type WaitingFor } from "@/lib/listing-labels";
 import { formatDate } from "@/lib/formatters";
 import { asCoverRecord, coverState, coverWords, GRACE_DAYS, isBillStatus, packageBill, startCover, type BillItem, type BillStatus, type CoverRecord } from "@/lib/payments";
-import { listingPackages } from "@/lib/pricing";
+import { agentPlans, listingPackages } from "@/lib/pricing";
 
-import { countedOwners, liveCountFor, planScopeFor } from "./agent-plans";
+import { AGENT_PLANS, countedOwners, liveCountFor, planScopeFor, readPlanCover } from "./agent-plans";
 
-export { readPlanCover } from "./agent-plans";
 import { adminDb } from "./firebase-admin";
+
+export { readPlanCover };
 
 /*
   Payment cover on the server (lister console A3, design section 6.10). The
@@ -67,6 +69,109 @@ export async function packageViewFor(listingId: string, ownerUid: string, now = 
   const words = coverWords(state, formatDate, pkg.item?.kind);
   const name = pkg.item?.kind === "package" ? (listingPackages.find((p) => p.id === (pkg.item as { packageId: string }).packageId)?.name ?? "") : "";
   return { item: pkg.item, name, status: pkg.status, label: words.label, next: words.next, endsAt: state.endsAt };
+}
+
+/** What a bill is for, in words: "Sell 90", "Team plan, 3 months". */
+/** A plan recorded before payments has nothing itemised: pass its planId to name the plan itself. */
+export function billItemName(item: BillItem | null, planId?: string | null): string {
+  if (!item && planId) return `${agentPlans.find((p) => p.id === planId)?.name ?? planId} plan`;
+  if (!item) return "Nothing billed yet";
+  if (item.kind === "package") return listingPackages.find((p) => p.id === item.packageId)?.name ?? item.packageId;
+  if (item.kind === "extension") return `Extension, ${item.days} days`;
+  const plan = agentPlans.find((p) => p.id === item.planId)?.name ?? item.planId;
+  return `${plan} plan, ${item.months} ${item.months === 1 ? "month" : "months"}`;
+}
+
+/** One bill as its lister sees it (components/payment-panel.tsx). File paths stay on the server. */
+export type PaymentPanelData = {
+  kind: "package" | "plan";
+  /** The listing id (packages) or the agent's uid (plans): what proof of payment is sent for. */
+  id: string;
+  item: BillItem | null;
+  itemName: string;
+  amountZAR: number | null;
+  status: BillStatus;
+  phase: string;
+  label: string;
+  next: string;
+  endsAt: string | null;
+  clearingUntil: string | null;
+  proofs: Array<{ name: string; at: string }>;
+  /** A bill still open: proof of payment can be sent. */
+  canUpload: boolean;
+};
+
+function panelFor(kind: "package" | "plan", id: string, record: CoverRecord, proofs: unknown, now: Date): PaymentPanelData {
+  const state = coverState(record, now);
+  const words = coverWords(state, formatDate, record.item?.kind);
+  return {
+    kind,
+    id,
+    item: record.item,
+    itemName: billItemName(record.item, record.planId),
+    amountZAR: record.item?.amountZAR ?? null,
+    status: record.status,
+    phase: state.phase,
+    label: words.label,
+    next: words.next,
+    endsAt: state.endsAt,
+    clearingUntil: record.clearingUntil,
+    proofs: (Array.isArray(proofs) ? proofs : [])
+      .filter((p): p is { name: string; at: string } => !!p && typeof p === "object" && typeof (p as { name?: unknown }).name === "string")
+      .map((p) => ({ name: p.name, at: String(p.at ?? "") })),
+    canUpload: record.item !== null && (record.status === "not_paid" || record.status === "invoice_sent" || record.status === "proof_uploaded"),
+  };
+}
+
+export type AccountPayments = {
+  needsPackage: boolean;
+  /** Agents on a plan: the plan in force, its room, and the agent's own bill (null for none, or an agency member's). */
+  plan: { planName: string; limit: number | null; live: number; agency: boolean; bill: PaymentPanelData | null } | null;
+  /** One per private listing with a package, sold, let or withdrawn ones last. */
+  packages: Array<
+    PaymentPanelData & { listingId: string; title: string; listingStatus: string; waitingFor: WaitingFor | null; pausedBy: PausedBy | null; archivedReason: ArchivedReason | null }
+  >;
+};
+
+const CLOSED = ["Sold", "Rented", "Archived"];
+
+/** The caller's own plan and packages (GET /api/account/payments). */
+export async function accountPayments(uid: string, now = new Date()): Promise<AccountPayments> {
+  const db = adminDb();
+  const [scope, pkgSnap, planDoc, planRecord] = await Promise.all([
+    planScopeFor(uid),
+    db.collection(PACKAGES).where("ownerId", "==", uid).get(),
+    db.collection(AGENT_PLANS).doc(uid).get(),
+    readPlanCover(uid),
+  ]);
+  const plan =
+    scope.kind === "plan"
+      ? {
+          planName: scope.name,
+          limit: scope.limit,
+          live: await liveCountFor(uid, scope),
+          agency: scope.scope === "agency" && scope.principalUid !== uid,
+          bill: planRecord ? panelFor("plan", uid, planRecord, planDoc.get("proofs"), now) : null,
+        }
+      : null;
+  const records = pkgSnap.docs.filter((d) => isBillStatus(d.get("status")));
+  const listings = records.length ? await db.getAll(...records.map((d) => db.doc(`properties/${d.id}`))) : [];
+  const byId = new Map(listings.map((l) => [l.id, l]));
+  const packages = records
+    .map((d) => {
+      const listing = byId.get(d.id);
+      return {
+        ...panelFor("package", d.id, asCoverRecord(d.data()), d.get("proofs"), now),
+        listingId: d.id,
+        title: String(listing?.get("title") ?? "") || "Untitled listing",
+        listingStatus: String(listing?.get("status") ?? ""),
+        waitingFor: asWaitingFor(listing?.get("waitingFor")) ?? null,
+        pausedBy: asPausedBy(listing?.get("pausedBy")) ?? null,
+        archivedReason: asArchivedReason(listing?.get("archivedReason")) ?? null,
+      };
+    })
+    .sort((a, b) => Number(CLOSED.includes(a.listingStatus)) - Number(CLOSED.includes(b.listingStatus)) || Number(b.canUpload) - Number(a.canUpload));
+  return { needsPackage: scope.kind === "private" || scope.kind === "unverified", plan, packages };
 }
 
 export type ListingCover = { covered: boolean; waitingFor: "payment" | "room" | null; scope: PlanScope };

@@ -447,5 +447,49 @@ assert.equal((await openProof(devToken, "listing-photos/private1/x.jpg")).status
 assert.equal((await openProof(devToken, proofPath("private1", 8))).status, 404);
 assert.equal((await openProof(privateToken, proofPath("private1", 1))).status, 403, "only the console");
 
+// --- What the lister sees (Task 7): GET /api/account/payments.
+const { GET: MY_PAYMENTS } = await import("../../src/app/api/account/payments/route.ts");
+const myPayments = async (token) => {
+  const res = await MY_PAYMENTS(new Request("http://localhost/api/account/payments", { headers: token ? { Authorization: `Bearer ${token}` } : {} }));
+  return { status: res.status, body: await res.json() };
+};
+assert.equal((await myPayments("")).status, 401);
+const mine = (await myPayments(privateToken)).body;
+assert.equal(mine.needsPackage, true);
+assert.equal(mine.plan, null);
+const c1Panel = mine.packages.find((p) => p.listingId === "C1");
+assert.equal(c1Panel.title, "A home");
+assert.equal(c1Panel.itemName, "Sell 90");
+assert.equal(c1Panel.label, "Paid");
+assert.equal(c1Panel.canUpload, false, "nothing to pay");
+assert.deepEqual(c1Panel.proofs.map((p) => p.name), ["EFT confirmation.pdf", "Slip.png"]);
+assert.equal(c1Panel.proofs[0].path, undefined, "file paths stay on the server");
+const b2Panel = mine.packages.find((p) => p.listingId === "B-2_x");
+assert.equal(b2Panel.label, "Invoice sent");
+assert.equal(b2Panel.canUpload, true);
+assert.ok(mine.packages.every((p) => typeof p.listingStatus === "string"));
+assert.ok(!(await myPayments(await signIn("agent1@example.test", PW))).body.packages.some((p) => p.listingId === "C1"), "only the caller's own");
+const agent4Token = await signIn("agent4@example.test", PW);
+const agentView = (await myPayments(agent4Token)).body;
+assert.equal(agentView.needsPackage, false);
+assert.equal(agentView.plan.bill.itemName, "Team plan, 1 month");
+assert.equal(agentView.plan.bill.label, "Live while your payment clears");
+assert.equal(agentView.plan.bill.canUpload, true);
+assert.equal(agentView.plan.planName, "Team", "while clearing, the billed plan is in force");
+assert.equal(typeof agentView.plan.live, "number");
+assert.equal(agentView.plan.limit, 25);
+const agent1View = (await myPayments(await signIn("agent1@example.test", PW))).body;
+assert.ok(Object.hasOwn(agent1View.plan, "bill"), "every agent on a plan sees it, billed or not");
+// A plan recorded before payments (status "active", nothing itemised) names the plan.
+await db.doc("agent_plans/agent3").set({ planId: "starter", status: "active" });
+const agent3View = (await myPayments(await signIn("agent3@example.test", PW))).body;
+assert.equal(agent3View.plan.bill.itemName, "Starter plan");
+assert.equal(agent3View.plan.bill.label, "Paid");
+assert.equal(agent3View.plan.bill.canUpload, false);
+// The console names it the same way.
+const agent3Row = (await Pay.listPayments()).rows.find((r) => r.kind === "plan" && r.id === "agent3");
+assert.equal(agent3Row.itemName, "Starter plan");
+assert.equal(typeof agent1View.plan.planName, "string");
+
 console.log("payments end to end: all assertions passed");
 process.exit(0);

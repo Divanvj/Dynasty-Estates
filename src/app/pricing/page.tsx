@@ -137,12 +137,19 @@ function PrivatePackages({ audience }: { audience: PackageAudience }) {
               <span className="tabular-nums">{formatZAR(perMonth(pkg))}</span> per month
             </p>
             <p className="mt-4 flex-1 text-base text-slate-700 dark:text-slate-300">{pkg.note}</p>
+            {/* Lister console A3: the package is chosen when the listing is sent for review. */}
             <div className="mt-6">
-              <PackageRequestButton
-                primary={pkg.popular}
-                summary={`${pkg.name} · ${pkg.durationDays} days · ${formatZAR(pkg.priceZAR)}${VAT_INCL}`}
-                priceLabel={`${formatZAR(pkg.priceZAR)}${VAT_INCL}`}
-              />
+              <Link
+                href="/seller/listings/new"
+                className={`pill max-lg:min-h-11 w-full font-semibold ${
+                  pkg.popular
+                    ? "bg-[var(--brand-teal-deep)] text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                    : "border border-slate-300 bg-white/70 text-slate-900 hover:bg-white dark:border-white/15 dark:bg-surface-ink/60 dark:text-white dark:hover:bg-white/10"
+                }`}
+              >
+                List your home<span className="sr-only"> with {pkg.name}</span>
+              </Link>
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">You choose the package when you send your listing for review.</p>
             </div>
           </li>
         ))}

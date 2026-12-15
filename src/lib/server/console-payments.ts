@@ -32,7 +32,7 @@ import { recordConsoleEvent, type ConsoleCaller } from "./console-auth";
 import { adminAuth, adminDb } from "./firebase-admin";
 import { paymentUpdateEmail } from "./mail-templates";
 import { sendMail } from "./mail";
-import { PACKAGES, publishCoveredAfter } from "./payments";
+import { billItemName, PACKAGES, publishCoveredAfter } from "./payments";
 
 /*
   The admin's payment controls (lister console A3, design section 6.10): every
@@ -112,13 +112,7 @@ function coverOf(data: FirebaseFirestore.DocumentData | undefined): CoverRecord 
   return null;
 }
 
-function itemName(item: BillItem | null): string {
-  if (!item) return "Nothing billed yet";
-  if (item.kind === "package") return listingPackages.find((p) => p.id === item.packageId)?.name ?? item.packageId;
-  if (item.kind === "extension") return `Extension, ${item.days} days`;
-  const plan = agentPlans.find((p) => p.id === item.planId)?.name ?? item.planId;
-  return `${plan} plan, ${item.months} ${item.months === 1 ? "month" : "months"}`;
-}
+const itemName = billItemName;
 
 function proofsOf(value: unknown): PaymentProof[] {
   if (!Array.isArray(value)) return [];
@@ -196,7 +190,7 @@ export async function listPayments(now = new Date()): Promise<{ rows: PaymentRow
         ownerName: names.get(ownerId)?.name || "Unnamed account",
         listingTitle,
         item: record.item,
-        itemName: itemName(record.item),
+        itemName: billItemName(record.item, record.planId),
         status: record.status,
         phase: state.phase,
         label: words.label,
