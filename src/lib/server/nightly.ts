@@ -11,7 +11,7 @@ import { runVerificationReminders } from "./email-verification";
 import { adminDb } from "./firebase-admin";
 import { runHealthProbes } from "./health";
 import { deleteOldStats, retentionCutoff } from "./listing-stats";
-import { alertRecipients, sendMail } from "./mail";
+import { alertRecipients, deleteExpiredMailRetries, sendMail } from "./mail";
 import { opsAlertEmail } from "./mail-templates";
 import { NIGHTLY_DOC } from "./platform-checks";
 import { runFfcReminders } from "./practitioner-reminders";
@@ -26,7 +26,8 @@ import { runWeeklyReports, sastWeekday } from "./weekly-report";
   by a developer with "Run now" in /console/maintenance:
     1. health probes against the production site,
     2. the read-only data integrity scan (findings become issues),
-    3. listing_stats retention (days older than 13 months are deleted),
+    3. listing_stats retention (days older than 13 months are deleted), and
+       failed e-mails kept for a resend past MAIL_RETRY_DAYS (14 days),
     4. listing files nothing refers to any more (storage-cleanup.ts),
     5. saved-search alert e-mails,
     5b. one reminder to new accounts that haven't confirmed their e-mail (S1-6),
@@ -97,6 +98,14 @@ export async function runNightly(trigger: ConsoleCaller | null = null): Promise<
     report.retention = { cutoff, deleted, more };
     const summary = `Nightly stats clean-up: ${deleted} day record(s) before ${cutoff} deleted${more ? ", more left for tomorrow" : ""}`;
     await recordConsoleEvent(null, "nightly.retention", summary, { cutoff, deleted, more });
+    return { summary };
+  });
+
+  await step("mail_retry", "Old failed e-mails", async () => {
+    const { deleted, more } = await deleteExpiredMailRetries();
+    report.mailRetry = { deleted, more };
+    const summary = `Nightly e-mail clean-up: ${deleted} failed e-mail(s) older than 14 days deleted${more ? ", more left for tomorrow" : ""}`;
+    if (deleted) await recordConsoleEvent(null, "nightly.mail_retry", summary, { deleted, more });
     return { summary };
   });
 

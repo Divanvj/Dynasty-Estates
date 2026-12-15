@@ -270,7 +270,13 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-0.5">
+    // On a narrow screen the options scroll sideways inside the pill instead of
+    // pushing the page wider (console part 4d kit fix).
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex max-w-full overflow-x-auto rounded-xl border border-white/10 bg-white/[0.04] p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -281,7 +287,7 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cx(
-              "min-h-8 cursor-pointer rounded-[10px] px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--brand)]",
+              "min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brand)]",
               active ? "aurora-grad-fill text-white shadow-[0_4px_14px_-6px_var(--aurora-glow)]" : "text-[var(--ink-subtle)] hover:text-[var(--ink)]",
             )}
           >

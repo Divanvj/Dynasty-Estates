@@ -6,6 +6,7 @@ import { readPlatformConfig } from "./platform-config";
 import { adminApp, adminDb } from "./firebase-admin";
 import { oneClickUnsubscribeUrl, readEmailPrefs } from "./email-prefs";
 import type { EmailPref } from "@/lib/email-prefs";
+import { MAIL_RETRY_DAYS, mayResend } from "@/lib/mail-retry";
 import type { FeatureFlag } from "@/lib/platform-config";
 
 /**
@@ -21,6 +22,9 @@ import type { FeatureFlag } from "@/lib/platform-config";
  *
  * Every attempt (sent, skipped or failed) is written to `mail_log`, read only
  * by the developer console through the Admin SDK (no client rule allows it).
+ * A failed e-mail is also kept whole in `mail_retry` (same id) for
+ * MAIL_RETRY_DAYS, so a developer can resend it from /console/email; e-mails
+ * that carry a one-time sign-in link are not kept (lib/mail-retry.ts).
  */
 
 export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "password_reset" | "ffc_reminder" | "enquiry_nudge" | "support_reply" | "staff_invite" | "test";
@@ -72,6 +76,8 @@ export type MailResult =
   | { status: "failed"; provider: string; error: string };
 
 export const MAIL_LOG = "mail_log";
+/** Failed e-mails kept whole for a resend, keyed by their mail_log id. Server-only. */
+export const MAIL_RETRY = "mail_retry";
 
 type Provider = {
   name: "brevo" | "resend";
@@ -178,21 +184,72 @@ function masked(email: string): string {
 async function log(message: MailMessage, result: MailResult): Promise<void> {
   if (!adminApp()) return;
   try {
-    await adminDb()
-      .collection(MAIL_LOG)
-      .add({
-        kind: message.kind,
-        to: masked(message.to.email),
-        subject: message.subject.slice(0, 200),
-        ref: message.ref ?? null,
-        status: result.status,
-        provider: "provider" in result ? result.provider : null,
-        detail: result.status === "sent" ? result.messageId : result.status === "skipped" ? result.reason : result.error.slice(0, 500),
-        at: new Date().toISOString(),
-      });
+    const at = new Date();
+    const row = adminDb().collection(MAIL_LOG).doc();
+    const keep = result.status === "failed" && mayResend(message.kind);
+    await row.set({
+      kind: message.kind,
+      to: masked(message.to.email),
+      subject: message.subject.slice(0, 200),
+      ref: message.ref ?? null,
+      status: result.status,
+      provider: "provider" in result ? result.provider : null,
+      detail: result.status === "sent" ? result.messageId : result.status === "skipped" ? result.reason : result.error.slice(0, 500),
+      at: at.toISOString(),
+      ...(keep ? { resendable: true } : {}),
+    });
+    if (keep) {
+      await adminDb()
+        .collection(MAIL_RETRY)
+        .doc(row.id)
+        .set({
+          message: JSON.parse(JSON.stringify(message)) as MailMessage,
+          // Top level, so deleting an account can find what was addressed to it.
+          toEmail: message.to.email.trim().toLowerCase(),
+          failedAt: at.toISOString(),
+          expiresAt: new Date(at.getTime() + MAIL_RETRY_DAYS * 86_400_000).toISOString(),
+        });
+    }
   } catch (error) {
     console.error("[mail] could not write the log:", error);
   }
+}
+
+export type ResendResult = { status: "gone" } | { status: "done"; result: MailResult };
+
+/**
+ * Sends a kept failed e-mail again, as it was (console part 4d). The kept
+ * copy is used once: deleted whatever happens, and a new failure keeps a new
+ * copy under its own log row. The switches and the recipient's own e-mail
+ * choices apply again, so someone who has since turned these off is skipped.
+ */
+export async function resendFailedMail(logId: string, by: string): Promise<ResendResult> {
+  const kept = adminDb().collection(MAIL_RETRY).doc(logId);
+  const snap = await kept.get();
+  const message = snap.exists ? (snap.get("message") as MailMessage | undefined) : undefined;
+  if (!message?.to?.email || !mayResend(message.kind)) return { status: "gone" };
+  await kept.delete();
+  const result = await sendMail(message);
+  await adminDb()
+    .collection(MAIL_LOG)
+    .doc(logId)
+    .set({ resendable: false, resentAt: new Date().toISOString(), resentBy: by, resentStatus: result.status }, { merge: true })
+    .catch((error) => console.error("[mail] could not mark the resend:", error));
+  return { status: "done", result };
+}
+
+/** Kept failed e-mails past MAIL_RETRY_DAYS: deleted by the nightly job. */
+export async function deleteExpiredMailRetries(now = new Date()): Promise<{ deleted: number; more: boolean }> {
+  const LIMIT = 400;
+  const snap = await adminDb().collection(MAIL_RETRY).where("expiresAt", "<", now.toISOString()).limit(LIMIT).get();
+  if (snap.empty) return { deleted: 0, more: false };
+  const batch = adminDb().batch();
+  for (const d of snap.docs) {
+    batch.delete(d.ref);
+    batch.set(adminDb().collection(MAIL_LOG).doc(d.id), { resendable: false }, { merge: true });
+  }
+  await batch.commit();
+  return { deleted: snap.size, more: snap.size === LIMIT };
 }
 
 /**
