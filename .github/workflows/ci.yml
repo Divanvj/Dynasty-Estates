@@ -118,6 +118,9 @@ jobs:
       - name: Run listing status label tests ("Paused" by you, "Taken out of search", "Withdrawn")
         run: node tests/listing-labels.test.mjs
 
+      - name: Run copy-as-new-listing tests (file addresses, copied fields, a copy's own address)
+        run: node tests/listing-copy.test.mjs
+
       - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
         run: node tests/hosting-env.test.mjs
 

@@ -16,6 +16,7 @@ assert.ok(process.env.FIRESTORE_EMULATOR_HOST && AUTH_HOST, "run inside the emul
 
 const { adminAuth, adminDb } = await import("../../src/lib/server/firebase-admin.ts");
 const { PUT } = await import("../../src/app/api/listings/[id]/status/route.ts");
+const { POST: COPY } = await import("../../src/app/api/listings/[id]/copy/route.ts");
 const { decideListing } = await import("../../src/lib/server/moderation-decision.ts");
 const Console = await import("../../src/lib/server/console-listings.ts");
 const auth = adminAuth();
@@ -37,6 +38,13 @@ async function move(token, id, body) {
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     }),
+    { params: Promise.resolve({ id }) },
+  );
+  return { status: res.status, body: await res.json() };
+}
+async function copy(token, id) {
+  const res = await COPY(
+    new Request(`http://localhost/api/listings/${id}/copy`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {} }),
     { params: Promise.resolve({ id }) },
   );
   return { status: res.status, body: await res.json() };
@@ -169,6 +177,61 @@ assert.equal(a3b.archivedReason, "rejected");
 assert.equal(a3b.pausedBy, undefined, "pause fields cleared on archive");
 await Console.actOnListing("A3", "restoreDraft", "", dev);
 assert.equal((await get("A3")).archivedReason, undefined, "restored: no longer rejected");
+
+// --- Copy as new listing.
+for (const uid of ["agent2", "seller2"]) await auth.createUser({ uid, email: `${uid}@example.test`, password: PW });
+await auth.setCustomUserClaims("agent2", { role: "agent" });
+await db.doc("practitioners/agent2").set({ status: "pending" });
+await auth.setCustomUserClaims("seller2", { role: "seller", developer: true });
+const BUCKET = "demo-dynasty-rules.firebasestorage.app";
+const theirPhoto = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/listing-photos%2Fother1%2F0b5c-77.jpg?alt=media&token=t`;
+await seed("C1", {
+  ownerId: "agent1", agentId: "agent1", status: "Published", slug: "garden-cottage", price: "R 1 150 000", listingType: "sale",
+  description: "A cottage with a garden.", features: ["pool", "borehole"], propertyId: "phys1", ratesAndTaxes: "R 900",
+  sale: { price: 1 }, mandateType: "sole", disclosureSignedOn: "2026-01-01", onShow: { isoDate: "2026-12-20", time: "10:00" },
+  moderationFeedback: "Old note", moderatedBy: "mod1", publishedAt: "2026-11-01T00:00:00Z", pausedBy: "owner", views: 40,
+  gallery: [theirPhoto, "https://example.com/elsewhere.jpg"], image: theirPhoto, photoChecks: [{ url: theirPhoto, width: 1 }],
+});
+const before = await get("C1");
+r = await copy(agent, "C1");
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const copyId = r.body.id;
+assert.ok(copyId && copyId !== "C1");
+const c = await get(copyId);
+assert.equal(c.status, "Draft");
+assert.equal(c.ownerId, "agent1");
+assert.equal(c.agentId, "agent1");
+assert.equal(c.propertyId, "phys1");
+assert.equal(c.title, "Home C1");
+assert.equal(c.price, "R 1 150 000");
+assert.deepEqual(c.features, ["pool", "borehole"]);
+assert.notEqual(c.slug, "garden-cottage");
+assert.match(c.slug, /^garden-cottage-[a-z0-9]{5}$/);
+for (const f of ["sale", "mandateType", "disclosureSignedOn", "moderationFeedback", "moderatedBy", "publishedAt", "pausedBy", "pausedAt", "pausedFrom", "archivedReason", "withdrawnAt", "views"]) {
+  assert.equal(c[f], undefined, `${f} is not copied`);
+}
+assert.equal(c.onShow, null, "a show day is a dated event: not copied");
+assert.deepEqual(c.gallery, [], "someone else's photo and an outside address are left out");
+assert.equal(c.image, "");
+assert.deepEqual(c.photoChecks, []);
+assert.ok(c.createdAt && c.createdAt.toMillis() > Date.now() - 60_000, "a fresh createdAt");
+assert.equal(typeof c.qualityScore, "number");
+assert.deepEqual(await get("C1"), before, "the original is unchanged");
+assert.equal((await audits(copyId, "listing.copy")).length, 1);
+// Who may copy: their own listing, and only those who may start a listing today.
+assert.equal((await copy(null, "C1")).status, 401);
+assert.equal((await copy(seller, "C1")).status, 403, "someone else's listing");
+await seed("S6", { ownerId: "seller1", status: "Published" });
+r = await copy(seller, "S6");
+assert.equal(r.status, 403);
+assert.equal(r.body.error, "Copying a listing opens once your package is paid. Online payment is on its way.");
+await seed("G1", { ownerId: "agent2", status: "Published" });
+r = await copy(await signIn("agent2@example.test", PW), "G1");
+assert.equal(r.status, 403);
+assert.match(r.body.error, /practitioner record is verified/);
+await seed("D1", { ownerId: "seller2", status: "Archived", archivedReason: "withdrawn" });
+r = await copy(await signIn("seller2@example.test", PW), "D1");
+assert.equal(r.status, 201, "a developer account may copy, a withdrawn listing included");
 
 console.log("listing controls end to end: all assertions passed");
 process.exit(0);

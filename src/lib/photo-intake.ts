@@ -180,9 +180,10 @@ export function isNearDuplicate(hash: string, others: Iterable<string>): boolean
  * Looks the photo up among every photo already submitted on a real listing.
  * Uses the hash bands so the query is indexed, not a collection scan. The demo
  * catalogue is never in this collection, so its shared stock photos are not
- * duplicates of anything.
+ * duplicates of anything. Photos on `ownerId`'s own listings don't count: a
+ * lister may reuse their own photos, as a copied listing does (A2).
  */
-export async function findExistingDuplicate(hash: string): Promise<PhotoIssue | null> {
+export async function findExistingDuplicate(hash: string, ownerId?: string | null): Promise<PhotoIssue | null> {
   if (!isFirebaseConfigured || !db) return null;
   let snapshot;
   try {
@@ -193,7 +194,9 @@ export async function findExistingDuplicate(hash: string): Promise<PhotoIssue | 
     // Fail closed: a photo that could not be checked is not let through.
     throw new Error("Couldn't check your photos against other listings. Check your connection and try again.", { cause: error });
   }
-  const matches = snapshot.docs.map((item) => String(item.data().hash ?? ""));
+  const matches = snapshot.docs
+    .filter((item) => !ownerId || item.data().ownerId !== ownerId)
+    .map((item) => String(item.data().hash ?? ""));
   return isNearDuplicate(hash, matches) ? duplicateIssue("existing") : null;
 }
 

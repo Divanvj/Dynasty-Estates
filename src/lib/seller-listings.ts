@@ -17,6 +17,7 @@ import { db, isFirebaseConfigured, storage } from "./firebase";
 import { formatListingPrice } from "./formatters";
 import { asArchivedReason, asPausedBy, type ArchivedReason, type PausedBy } from "./listing-labels";
 import { listingScore, scoreInputFromDoc, type ScoreInput } from "./listing-score";
+import { storagePathFromDownloadUrl } from "./storage-urls";
 import { addPhotoFingerprints, type ListingFloorPlan, type ListingPhoto } from "./photo-intake";
 import type { ListingLifecycleStatus } from "./types/domain";
 import { parseTourUrl } from "./virtual-tour";
@@ -385,11 +386,6 @@ export type ListingForEdit = {
   archivedReason?: ArchivedReason;
 };
 
-function storagePathFromUrl(url: string): string {
-  const encoded = url.split("/o/")[1]?.split("?")[0];
-  return encoded ? decodeURIComponent(encoded) : "";
-}
-
 /**
  * Loads one of the account's own listings back into the wizard's shape.
  * Photos are rebuilt from the gallery, their fingerprints (id + hash) and the
@@ -411,7 +407,7 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
   const urls: string[] = Array.isArray(data.gallery) && data.gallery.length ? data.gallery : data.image ? [data.image] : [];
   const existingPhotoIds: string[] = [];
   const photos: ListingPhoto[] = urls.map((url) => {
-    const storagePath = storagePathFromUrl(url);
+    const storagePath = storagePathFromDownloadUrl(url);
     const fileId = storagePath.split("/").pop()?.replace(/\.jpg$/, "") ?? "";
     const id = fileId || url;
     if (hashById.has(id)) existingPhotoIds.push(id);
@@ -472,8 +468,8 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
       floorPlan: floorPlanUrl
         ? {
             url: floorPlanUrl,
-            storagePath: storagePathFromUrl(floorPlanUrl),
-            contentType: /\.pdf$/i.test(storagePathFromUrl(floorPlanUrl)) ? "application/pdf" : "image/jpeg",
+            storagePath: storagePathFromDownloadUrl(floorPlanUrl),
+            contentType: /\.pdf$/i.test(storagePathFromDownloadUrl(floorPlanUrl)) ? "application/pdf" : "image/jpeg",
             name: "Current floor plan",
           }
         : undefined,
@@ -494,7 +490,7 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
  */
 export async function updateSellerListing(
   listingId: string,
-  edit: Pick<ListingForEdit, "physicalPropertyId" | "existingPhotoIds"> & { form?: Pick<ListingFormData, "photos" | "floorPlan"> },
+  edit: Pick<ListingForEdit, "physicalPropertyId" | "existingPhotoIds"> & { form?: Pick<ListingFormData, "photos" | "floorPlan" | "title"> },
   formData: ListingFormData,
   status: ListingLifecycleStatus,
 ): Promise<void> {
@@ -504,9 +500,13 @@ export async function updateSellerListing(
     throw new Error("Add at least one photo before sending it for review.");
   }
 
+  const { slug, ...fields } = editableListingFields(formData, status);
   const batch = writeBatch(db);
   batch.update(doc(db, "properties", listingId), {
-    ...editableListingFields(formData, status),
+    ...fields,
+    // The public address follows a new title. With the title unchanged, the
+    // stored address stays: a copy's has its own ending (lib/listing-slug.ts).
+    ...(edit.form && slugify(edit.form.title) === slug ? {} : { slug }),
     // A fresh submission is reviewed on its own merits, not against old notes.
     ...(status === "Submitted" ? { moderationFeedback: deleteField() } : {}),
     // Listings filed before item 1.5 carry the owner's e-mail address in

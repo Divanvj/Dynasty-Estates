@@ -38,7 +38,14 @@ export class SaleError extends Error {
 }
 
 /** Also used by lib/server/listing-status.ts (S1-8), which shares these checks. */
-export type Caller = { uid: string; admin: boolean; email: string | null };
+export type Caller = {
+  uid: string;
+  admin: boolean;
+  email: string | null;
+  /** The role claim, and the developer claim (lister console A2: who may copy a listing). */
+  role?: string;
+  developer?: boolean;
+};
 
 export async function saleCaller(request: Request): Promise<Caller> {
   if (!adminApp()) throw new SaleError("The server isn't connected right now. Try again in a moment.", 503);
@@ -50,7 +57,13 @@ export async function saleCaller(request: Request): Promise<Caller> {
     // role was just removed loses these routes at once, not within the hour
     // its ID token still claims the old role (audit finding S9).
     const decoded = await adminAuth().verifyIdToken(token, true);
-    return { uid: decoded.uid, admin: decoded.role === "admin", email: typeof decoded.email === "string" ? decoded.email : null };
+    return {
+      uid: decoded.uid,
+      admin: decoded.role === "admin",
+      email: typeof decoded.email === "string" ? decoded.email : null,
+      role: typeof decoded.role === "string" ? decoded.role : "",
+      developer: decoded.developer === true,
+    };
   } catch (error) {
     if (error instanceof AdminUnavailableError) throw new SaleError("The server isn't connected right now. Try again in a moment.", 503);
     throw new SaleError("Your session has expired. Sign in again.", 401);

@@ -118,7 +118,7 @@ export default function ListingPhotoUploader({
           reject([duplicateIssue("batch")]);
           continue;
         }
-        const existing = checkDuplicates ? await findExistingDuplicate(result.hash) : null;
+        const existing = checkDuplicates ? await findExistingDuplicate(result.hash, ownerId) : null;
         if (existing) {
           reject([existing]);
           continue;
