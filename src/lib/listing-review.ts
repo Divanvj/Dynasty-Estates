@@ -7,6 +7,7 @@
  *
  * Pure (no Firebase): tested in CI (tests/listing-insights.test.mjs).
  */
+import type { ArchivedReason, PausedBy } from "./listing-labels";
 
 export type ReviewTone = "info" | "attention" | "neutral";
 
@@ -16,9 +17,28 @@ export type ReviewWords = {
   detail: string;
   /** The owner's next step: edit and send for review again. */
   edit: boolean;
+  /** Quote the moderator's note. Not after the owner's own pause or withdrawal, when an old note no longer applies. */
+  quoteNote: boolean;
 };
 
-export function reviewWords(status: string, note?: string | null): ReviewWords | null {
+/**
+ * `why` tells the lister's own pause or withdrawal from a moderator's
+ * (`pausedBy`, `archivedReason`; see lib/listing-labels.ts).
+ */
+export function reviewWords(
+  status: string,
+  note?: string | null,
+  why: { pausedBy?: PausedBy | null; archivedReason?: ArchivedReason | null } = {},
+): ReviewWords | null {
+  const words = reviewWordsFor(status, note, why);
+  return words ? { quoteNote: true, ...words } : null;
+}
+
+function reviewWordsFor(
+  status: string,
+  note: string | null | undefined,
+  why: { pausedBy?: PausedBy | null; archivedReason?: ArchivedReason | null },
+): (Omit<ReviewWords, "quoteNote"> & { quoteNote?: boolean }) | null {
   const hasNote = Boolean(note && note.trim());
   switch (status) {
     case "Draft":
@@ -47,21 +67,48 @@ export function reviewWords(status: string, note?: string | null): ReviewWords |
     case "Approved":
       return { tone: "info", title: "Approved", detail: "It goes live in a moment.", edit: false };
     case "Paused":
+      if (why.pausedBy === "owner") {
+        return {
+          tone: "neutral",
+          title: "Paused by you",
+          detail: "Buyers can't find it, its figures are kept, and it doesn't count towards your plan. Put it back on the market from the More menu: within 30 days it goes straight back; after that it is checked again first.",
+          edit: false,
+          quoteNote: false,
+        };
+      }
+      if (why.pausedBy === "payment") {
+        return {
+          tone: "attention",
+          title: "Paused: payment due",
+          detail: "Buyers can't find it right now. It goes back on the market by itself once the payment is recorded.",
+          edit: false,
+          quoteNote: false,
+        };
+      }
       return {
         tone: "attention",
-        title: "Paused: out of search",
+        title: "Taken out of search by Dynasty",
         detail: hasNote
           ? "Buyers can't find it right now. The note below says why; edit the listing and save it to send it for review again."
           : "Buyers can't find it right now. Edit and save it to send it for review again.",
         edit: true,
       };
     case "Archived":
+      if (why.archivedReason === "withdrawn") {
+        return {
+          tone: "neutral",
+          title: "Withdrawn by you",
+          detail: "Buyers can't see it. It stays here for your records, and can come back only as a copy.",
+          edit: false,
+          quoteNote: false,
+        };
+      }
       return {
         tone: "neutral",
-        title: hasNote ? "Not approved" : "Archived",
+        title: "Not approved",
         detail: hasNote
           ? "The moderator's note below gives the reason. It stays here for your records and can't be seen by buyers."
-          : "Buyers can't see it. It stays here for your records.",
+          : "Dynasty took it off the site. Buyers can't see it; it stays here for your records.",
         edit: false,
       };
     default:

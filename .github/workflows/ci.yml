@@ -115,6 +115,9 @@ jobs:
       - name: Run listing score tests (one score out of 100 on every screen)
         run: node tests/listing-score.test.mjs
 
+      - name: Run listing status label tests ("Paused" by you, "Taken out of search", "Withdrawn")
+        run: node tests/listing-labels.test.mjs
+
       - name: Run hosting environment tests (Vercel / App Hosting credentials and build name)
         run: node tests/hosting-env.test.mjs
 

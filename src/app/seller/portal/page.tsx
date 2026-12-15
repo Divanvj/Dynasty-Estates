@@ -5,12 +5,13 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
-import { AgeChip, listingStatusTone, PageHeading, panelClass, primaryButtonClass, SummaryStrip } from "@/components/dashboard-ui";
+import { AgeChip, PageHeading, panelClass, primaryButtonClass, SummaryStrip } from "@/components/dashboard-ui";
 import RoleGuard from "@/components/role-guard";
 import TenancyApplications from "@/components/tenancy-applications";
 import { auth } from "@/lib/firebase";
 import { countOf, formatNumber } from "@/lib/formatters";
 import { ACTIVE_CATALOGUE_STATUSES, PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
+import { statusView } from "@/lib/listing-labels";
 import { CLOSED_LISTING_STATUSES, getSellerListings, type SellerListing } from "@/lib/seller-listings";
 import { lastDays, sumStats } from "@/lib/listing-stats";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
@@ -154,7 +155,7 @@ export default function SellerPortal() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <AgeChip label={item.status} tone={listingStatusTone(item.status)} />
+                      <AgeChip {...statusView(item)} />
                       <Link
                         href={`/seller/listings/${item.id}`}
                         className="tap-44 relative text-sm font-semibold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-300"

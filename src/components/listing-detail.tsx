@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
-import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, linkClass, listingStatusTone, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
+import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, linkClass, panelClass, primaryButtonClass, secondaryButtonClass } from "@/components/dashboard-ui";
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
 import { ListingMarketStatus } from "@/components/listing-market-status";
 import { ListingSale } from "@/components/listing-sale";
@@ -19,6 +19,7 @@ import {
   getLiveComparables,
   type AreaComparison,
 } from "@/lib/listing-insights";
+import { statusView } from "@/lib/listing-labels";
 import { listingScore, SCORE_FIX } from "@/lib/listing-score";
 import { reviewWords } from "@/lib/listing-review";
 import { lastDays, seriesFor, sastDay, sumStats, weekChangeWords, weekOnWeek, type DayStats } from "@/lib/listing-stats";
@@ -98,7 +99,7 @@ export default function ListingDetail({
           <h1 className="text-3xl font-semibold tracking-[-0.04em] text-slate-900 md:text-4xl dark:text-white">{listing.title}</h1>
           {/* Status and key facts stand in for a description line. */}
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
-            <AgeChip label={listing.status} tone={listingStatusTone(listing.status)} />
+            <AgeChip {...statusView(listing)} />
             <span className="font-semibold text-slate-900 dark:text-white">{listing.price}</span>
             {listing.location ? <span>{listing.location}</span> : null}
             {dom !== null ? <span>{dom} {dom === 1 ? "day" : "days"} {listing.publishedAt ? "on the market" : "since filed"}</span> : null}
@@ -456,7 +457,7 @@ function Performance({
  * moderator's note is quoted here too, so it is seen without opening Overview.
  */
 function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent" | "seller" }) {
-  const words = reviewWords(listing.status, listing.moderationFeedback);
+  const words = reviewWords(listing.status, listing.moderationFeedback, listing);
   if (!words) return null;
   const box =
     words.tone === "attention"
@@ -466,7 +467,7 @@ function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent"
     <section aria-labelledby="review-heading" className={`mb-5 ${box}`}>
       <h2 id="review-heading" className="font-semibold">{words.title}</h2>
       <p className="mt-1">{words.detail}</p>
-      {listing.moderationFeedback ? (
+      {listing.moderationFeedback && words.quoteNote ? (
         <p className="mt-2">
           Moderator&rsquo;s note: &ldquo;{listing.moderationFeedback}&rdquo;
         </p>

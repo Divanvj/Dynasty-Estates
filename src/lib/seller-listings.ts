@@ -15,6 +15,7 @@ import { deleteObject, ref } from "firebase/storage";
 
 import { db, isFirebaseConfigured, storage } from "./firebase";
 import { formatListingPrice } from "./formatters";
+import { asArchivedReason, asPausedBy, type ArchivedReason, type PausedBy } from "./listing-labels";
 import { listingScore, scoreInputFromDoc, type ScoreInput } from "./listing-score";
 import { addPhotoFingerprints, type ListingFloorPlan, type ListingPhoto } from "./photo-intake";
 import type { ListingLifecycleStatus } from "./types/domain";
@@ -61,6 +62,14 @@ export type SellerListing = {
   hasTrueCost?: boolean;
   /** Solar, a battery inverter, a borehole or water tanks is ticked. */
   hasBackup?: boolean;
+  /** Why a `Paused` listing is paused, and since when (ISO). Written by the server only. */
+  pausedBy?: PausedBy;
+  pausedAt?: string;
+  /** What "Put back on the market" restores. */
+  pausedFrom?: "Published" | "Under offer";
+  /** Why an `Archived` listing is archived. Written by the server only. */
+  archivedReason?: ArchivedReason;
+  withdrawnAt?: string;
   /** Agent compliance (PLAN.md F3): the mandate held and when the seller signed the disclosure form. */
   mandateType?: MandateType;
   /** "YYYY-MM-DD", self-attested by the agent; no document is stored. */
@@ -143,6 +152,13 @@ export function formScore(formData: Partial<ListingFormData>) {
   );
 }
 
+/** A stored time as ISO: the server writes some as strings, some as Timestamps. */
+function isoOf(value: unknown): string | undefined {
+  if (typeof value === "string" && value) return value;
+  const date = (value as { toDate?: () => Date } | null | undefined)?.toDate?.();
+  return date ? date.toISOString() : undefined;
+}
+
 export async function getSellerListings(ownerId: string): Promise<SellerListing[]> {
   if (!isFirebaseConfigured || !db) {
     return [];
@@ -187,6 +203,11 @@ export async function getSellerListings(ownerId: string): Promise<SellerListing[
       descriptionLength: score.descriptionLength,
       hasTrueCost: score.hasTrueCost,
       hasBackup: score.hasBackup,
+      pausedBy: asPausedBy(data.pausedBy),
+      pausedAt: isoOf(data.pausedAt),
+      pausedFrom: data.pausedFrom === "Published" || data.pausedFrom === "Under offer" ? data.pausedFrom : undefined,
+      archivedReason: asArchivedReason(data.archivedReason),
+      withdrawnAt: isoOf(data.withdrawnAt),
       mandateType: data.mandateType === "sole" || data.mandateType === "open" ? data.mandateType : undefined,
       disclosureSignedOn: typeof data.disclosureSignedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.disclosureSignedOn) ? data.disclosureSignedOn : undefined,
     };
@@ -359,6 +380,9 @@ export type ListingForEdit = {
   /** Photos already saved with fingerprints; only new ones get fingerprinted on save. */
   existingPhotoIds: string[];
   moderationFeedback?: string;
+  /** Why it is paused or archived, for its status words. */
+  pausedBy?: PausedBy;
+  archivedReason?: ArchivedReason;
 };
 
 function storagePathFromUrl(url: string): string {
@@ -418,6 +442,8 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
     physicalPropertyId: typeof data.propertyId === "string" && data.propertyId ? data.propertyId : null,
     existingPhotoIds,
     moderationFeedback: typeof data.moderationFeedback === "string" && data.moderationFeedback ? data.moderationFeedback : undefined,
+    pausedBy: asPausedBy(data.pausedBy),
+    archivedReason: asArchivedReason(data.archivedReason),
     form: {
       ownerId: uid,
       title: data.title ?? "",

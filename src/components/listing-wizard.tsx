@@ -29,6 +29,7 @@ import {
   type ListingLifecycleStatus,
 } from "@/lib/seller-listings";
 import { countOf, formatListingPrice, formatNumber, formatPriceInput } from "@/lib/formatters";
+import { statusView } from "@/lib/listing-labels";
 import { SCORE_FIX, type ScoreKey } from "@/lib/listing-score";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
@@ -403,7 +404,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
           <div className="mb-4 space-y-2 rounded-2xl border border-slate-200 bg-white/70 px-4 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300">
             <p>
               <span className="font-semibold text-slate-900 dark:text-white">Editing:</span> {edit.loaded.form.title || "Untitled property"}{" "}
-              <span className="text-slate-500 dark:text-slate-400">({edit.loaded.status})</span>
+              <span className="text-slate-500 dark:text-slate-400">({statusView(edit.loaded).label})</span>
             </p>
             {edit.loaded.status === "Needs changes" && edit.loaded.moderationFeedback ? (
               <p>

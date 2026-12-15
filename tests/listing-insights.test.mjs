@@ -46,7 +46,16 @@ assert.equal(reviewWords("Needs changes", "Add photos").edit, true);
 assert.match(reviewWords("Needs changes", "Add photos").detail, /note below/);
 assert.doesNotMatch(reviewWords("Needs changes", "  ").detail, /note below/, "a blank note is no note");
 assert.equal(reviewWords("Archived", "Duplicate of another listing").title, "Not approved");
-assert.equal(reviewWords("Archived").title, "Archived");
+assert.equal(reviewWords("Archived").title, "Not approved"); // legacy archives were staff decisions
+assert.equal(reviewWords("Archived", "old note", { archivedReason: "withdrawn" }).title, "Withdrawn by you");
+assert.equal(reviewWords("Archived", "old note", { archivedReason: "withdrawn" }).quoteNote, false);
+assert.equal(reviewWords("Archived", "Duplicate", { archivedReason: "rejected" }).quoteNote, true);
+assert.equal(reviewWords("Paused", "old note", { pausedBy: "owner" }).title, "Paused by you");
+assert.equal(reviewWords("Paused", "old note", { pausedBy: "owner" }).quoteNote, false);
+assert.equal(reviewWords("Paused", "old note", { pausedBy: "owner" }).edit, false);
+assert.equal(reviewWords("Paused", "Wrong address", { pausedBy: "moderator" }).title, "Taken out of search by Dynasty");
+assert.equal(reviewWords("Paused", "Wrong address").title, "Taken out of search by Dynasty"); // legacy = a moderator's
+assert.equal(reviewWords("Paused", null, { pausedBy: "payment" }).title, "Paused: payment due");
 assert.equal(reviewWords("Paused", "Wrong address").edit, true);
 assert.equal(reviewWords("Draft").edit, true);
 for (const status of ["Draft", "Submitted", "Needs changes", "Approved", "Paused", "Archived"]) {
