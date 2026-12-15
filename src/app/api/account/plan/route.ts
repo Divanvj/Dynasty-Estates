@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { LISTING_ID_PATTERN } from "@/lib/listing-stats";
 import { liveCountFor, planScopeFor } from "@/lib/server/agent-plans";
 import { packageViewFor } from "@/lib/server/payments";
 import { AdminUnavailableError, adminApp, adminAuth } from "@/lib/server/firebase-admin";
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   }
   const plan = await planScopeFor(uid);
   const listingId = new URL(request.url).searchParams.get("listingId") ?? "";
-  const pkg = /^[A-Za-z0-9]{1,128}$/.test(listingId) ? await packageViewFor(listingId, uid) : null;
+  const pkg = LISTING_ID_PATTERN.test(listingId) ? await packageViewFor(listingId, uid) : null;
   return NextResponse.json(
     {
       plan,

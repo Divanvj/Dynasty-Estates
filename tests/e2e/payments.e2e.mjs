@@ -18,6 +18,8 @@ const { planScopeFor, setAgentPlan } = await import("../../src/lib/server/agent-
 const { decideListing } = await import("../../src/lib/server/moderation-decision.ts");
 const { recordSale } = await import("../../src/lib/server/sales.ts");
 const Console = await import("../../src/lib/server/console-listings.ts");
+const Pay = await import("../../src/lib/server/console-payments.ts");
+const { actOnEnquiry } = await import("../../src/lib/server/console-enquiries.ts");
 const { setBillStatus, asCoverRecord } = await import("../../src/lib/payments.ts");
 const { PUT } = await import("../../src/app/api/listings/[id]/status/route.ts");
 const { GET: PLAN } = await import("../../src/app/api/account/plan/route.ts");
@@ -57,13 +59,15 @@ const rejects = async (fn, pattern) => {
 };
 
 const PW = "correct-horse-battery-1";
-for (const uid of ["dev1", "private1", "agent1", "agent2", "agent3", "admin1"]) await auth.createUser({ uid, email: `${uid}@example.test`, password: PW });
+for (const uid of ["dev1", "private1", "agent1", "agent2", "agent3", "agent4", "admin1"]) await auth.createUser({ uid, email: `${uid}@example.test`, password: PW });
 await auth.setCustomUserClaims("dev1", { role: "developer", developer: true });
 await auth.setCustomUserClaims("agent1", { role: "agent" });
 await auth.setCustomUserClaims("agent2", { role: "agent" });
 await auth.setCustomUserClaims("agent3", { role: "agent" });
 await auth.setCustomUserClaims("admin1", { role: "admin" });
 await db.doc("practitioners/agent3").set({ status: "verified", fullName: "Agent Three" });
+await auth.setCustomUserClaims("agent4", { role: "agent" });
+await db.doc("practitioners/agent4").set({ status: "verified", fullName: "Agent Four" });
 await db.doc("practitioners/agent1").set({ status: "verified", fullName: "Agent One" });
 await db.doc("practitioners/agent2").set({ status: "pending", fullName: "Agent Two" });
 
@@ -215,6 +219,10 @@ assert.equal(r.body.package.name, "Sell 30");
 assert.equal(r.body.package.status, "not_paid");
 assert.equal(r.body.package.label, "Not paid yet");
 assert.equal((await plan(privateToken, "?listingId=G7")).body.package, null, "someone else's listing says nothing");
+// Firestore ids may hold "-" and "_" (as LISTING_ID_PATTERN allows).
+await seed("S-3_x", { ownerId: "private1", status: "Draft", ...ESSENTIALS });
+await P.choosePackage("S-3_x", "sell-90", BY);
+assert.equal((await plan(privateToken, "?listingId=S-3_x")).body.package?.name, "Sell 90", "a listing id with - or _ still finds its package");
 assert.equal((await plan(privateToken)).body.package, null);
 assert.equal((await plan(await signIn("agent1@example.test", PW))).body.needsPackage, false);
 assert.equal((await plan(unverified)).body.needsPackage, true);
@@ -287,6 +295,92 @@ assert.equal((await P.listingCover({ id: "P6", ownerId: "private1" }, new Date(D
 // 7. A developer's listing: approved straight to live, no package.
 assert.deepEqual(await decideListing("D2", "Approved", "", MOD), { status: "Published", waitingFor: null });
 assert.equal(await pkg("D2"), undefined);
+
+// --- The admin's payment controls (Task 5).
+const ADMIN = { uid: "admin1", email: "admin1@example.test", role: "admin", testingAs: null, secondFactor: false, twoStepMissing: false };
+const payAct = (kind, id, action) => Pay.actOnPayment(kind, id, action, ADMIN);
+const status400 = async (fn, pattern) => {
+  await assert.rejects(fn, (e) => { assert.equal(e.status, 400, e.message); if (pattern) assert.match(e.message, pattern); return true; });
+};
+const payAudits = async (resource, action) =>
+  (await db.collection("audit_logs").where("resource", "==", resource).get()).docs.map((d) => d.data()).filter((a) => a.action === action);
+const mails = async (kind) => (await db.collection("mail_log").where("kind", "==", kind).get()).docs.map((d) => d.data());
+await seed("B1", { ownerId: "private1", status: "Approved", waitingFor: "payment", moderatedAt: ago(1), ...ESSENTIALS });
+await P.choosePackage("B1", "sell-90", BY);
+await status400(() => payAct("package", "B1", { do: "status", to: "invoice_sent", note: " " }), /Add a note/);
+await status400(() => payAct("package", "B1", { do: "status", to: "lost" , note: "x" }));
+await assert.rejects(() => payAct("package", "nope", { do: "status", to: "paid", note: "x" }), (e) => e.status === 404);
+await status400(() => payAct("package", "a/b", { do: "status", to: "paid", note: "x" }));
+assert.match(await payAct("package", "B1", { do: "status", to: "invoice_sent", note: "Invoice e-mailed" }), /Invoice sent/);
+let b1 = await pkg("B1");
+assert.equal(b1.status, "invoice_sent");
+assert.equal(b1.history.at(-1).note, "Invoice e-mailed");
+assert.equal(b1.history.at(-1).by, "admin1@example.test");
+assert.equal((await payAudits("packages/B1", "payment.status")).length, 1);
+assert.equal((await db.collection("console_events").where("action", "==", "payments.status").get()).size, 1);
+assert.equal((await mails("payment_update")).length, 1, "the lister is e-mailed");
+// Listing ids and uids may hold "-" and "_".
+await seed("B-2_x", { ownerId: "private1", status: "Approved", waitingFor: "payment", moderatedAt: ago(1), ...ESSENTIALS });
+await P.choosePackage("B-2_x", "sell-30", BY);
+assert.match(await payAct("package", "B-2_x", { do: "status", to: "invoice_sent", note: "Invoice e-mailed" }), /Invoice sent/);
+// Allow while clearing: live now, until the deadline (3 working days by default).
+await payAct("package", "B1", { do: "status", to: "proof_uploaded", note: "Proof shown on a call" });
+b1 = await pkg("B1");
+assert.ok(Date.parse(b1.clearingUntil) - Date.now() >= 3 * DAY - 60_000, "3 working days at least");
+assert.equal((await get("B1")).status, "Published", "publishCovered ran");
+await payAct("package", "B1", { do: "status", to: "paid", note: "EFT cleared" });
+b1 = await pkg("B1");
+assert.equal(b1.status, "paid");
+assert.equal(Date.parse(b1.endsAt) - Date.parse(b1.startsAt), 90 * DAY);
+await status400(() => payAct("package", "B1", { do: "dates", endsAt: b1.endsAt, graceDays: 61, note: "x" }), /0 to 60/);
+const newEnd = new Date(Date.now() + 5 * DAY).toISOString();
+await payAct("package", "B1", { do: "dates", endsAt: newEnd, graceDays: 3, note: "Agreed a shorter run" });
+b1 = await pkg("B1");
+assert.equal(b1.endsAt, newEnd);
+assert.equal(b1.graceDays, 3);
+assert.equal((await payAudits("packages/B1", "payment.dates")).length, 1);
+// A plan: billed from a request, then paid for a period.
+await db.doc("support_requests/pr1").set({ userId: "agent4", userEmail: "agent4@example.test", topic: "package", packageId: "solo", status: "new", createdAt: new Date() });
+assert.match(await actOnEnquiry("package", "pr1", { action: "activatePlan", planId: "solo", months: 1 }, ADMIN), /Billed/);
+assert.equal((await db.doc("support_requests/pr1").get()).get("status"), "closed");
+let plan4 = (await db.doc("agent_plans/agent4").get()).data();
+assert.equal(plan4.status, "not_paid");
+assert.deepEqual(plan4.item, { kind: "plan", planId: "solo", months: 1, amountZAR: 399 });
+assert.equal((await planScopeFor("agent4")).planId, "discovery", "not paid yet");
+await status400(() => payAct("plan", "agent4", { do: "status", to: "paid", months: 2, note: "Paid" }), /1, 3, 6 or 12/);
+await payAct("plan", "agent4", { do: "status", to: "paid", months: 3, note: "Paid for 3 months" });
+plan4 = (await db.doc("agent_plans/agent4").get()).data();
+assert.equal(plan4.planId, "solo");
+assert.ok(Date.parse(plan4.endsAt) - Date.now() > 88 * DAY);
+assert.equal((await planScopeFor("agent4")).planId, "solo");
+// Billing a bigger plan keeps the one in force until it is paid.
+await payAct("plan", "agent4", { do: "item", planId: "team", months: 1, note: "Moving up to Team" });
+plan4 = (await db.doc("agent_plans/agent4").get()).data();
+assert.equal(plan4.item.planId, "team");
+assert.equal(plan4.status, "not_paid");
+assert.equal((await planScopeFor("agent4")).planId, "solo");
+assert.equal((await payAudits("agent_plans/agent4", "payment.item")).length, 2, "billed from the request, then moved up to Team");
+// While proof of payment is being checked, what is billed can't change: the
+// clearing plan would otherwise hand over the new plan's room unpaid.
+await payAct("plan", "agent4", { do: "status", to: "proof_uploaded", note: "Proof shown" });
+assert.equal((await planScopeFor("agent4")).planId, "team", "clearing: the billed plan applies");
+const clearingRefusal = (e) => { assert.equal(e.status, 409, e.message); assert.match(e.message, /proof of payment is being checked/i); return true; };
+await assert.rejects(() => payAct("plan", "agent4", { do: "item", planId: "agency", months: 1, note: "x" }), clearingRefusal);
+await db.doc("support_requests/pr2").set({ userId: "agent4", userEmail: "agent4@example.test", topic: "package", packageId: "agency", status: "new", createdAt: new Date() });
+await assert.rejects(() => actOnEnquiry("package", "pr2", { action: "activatePlan", planId: "agency", months: 1 }, ADMIN), clearingRefusal);
+plan4 = (await db.doc("agent_plans/agent4").get()).data();
+assert.equal(plan4.item.planId, "team");
+assert.equal(plan4.status, "proof_uploaded");
+assert.equal((await db.doc("support_requests/pr2").get()).get("status"), "new", "the request stays open");
+// The list: open bills first.
+const list = await Pay.listPayments();
+assert.ok(list.rows.some((r) => r.kind === "plan" && r.id === "agent4" && r.ownerName === "Agent Four"));
+const b1row = list.rows.find((r) => r.kind === "package" && r.id === "B1");
+assert.equal(b1row.listingTitle, "A home");
+assert.equal(b1row.live, 1);
+const firstClosed = list.rows.findIndex((r) => !r.open);
+assert.ok(list.rows.slice(firstClosed === -1 ? list.rows.length : firstClosed).every((r) => !r.open), "open bills come first");
+assert.equal(list.openCount, list.rows.filter((r) => r.open).length);
 
 console.log("payments end to end: all assertions passed");
 process.exit(0);

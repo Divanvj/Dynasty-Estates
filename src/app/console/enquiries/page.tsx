@@ -9,6 +9,8 @@ import { Sparkline } from "../_components/aurora-charts";
 import { AlertIcon, InboxIcon } from "../_components/console-icons";
 import { Delta, Empty, ErrorNotice, Facts, PageHeader, Panel, Pill, RefreshButton, Segmented, Skeleton, SkeletonRows, StatTile, cx } from "../_components/ui";
 import { EnquiryDrawer } from "./enquiry-drawer";
+import { PaymentDrawer } from "./payment-drawer";
+import { PaymentsPanel, type PaymentsData } from "./payments-panel";
 
 /*
   Enquiries (console part 2, managed since part 4a). Every form people send, in
@@ -46,9 +48,13 @@ function age(hours: number) {
 
 export default function FormsPage() {
   const { data, error, loading, refresh, loadedAt } = useConsoleData<Forms>("/api/console/enquiries");
-  const [type, setType] = useState<Type | "all" | "waiting">("all");
+  const payments = useConsoleData<PaymentsData>("/api/console/payments");
+  const [type, setType] = useState<Type | "all" | "waiting" | "payments">("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<{ type: Type; id: string } | null>(null);
+  // The payment drawer follows its row through a refresh, so it shows the change it just made.
+  const [openPayment, setOpenPayment] = useState<string | null>(null);
+  const paymentRow = openPayment ? payments.data?.rows.find((r) => `${r.kind}-${r.id}` === openPayment) ?? null : null;
 
   const label = useMemo(() => Object.fromEntries((data?.types ?? []).map((t) => [t.id, t.label])) as Record<string, string>, [data]);
   const list = useMemo(
@@ -63,8 +69,17 @@ export default function FormsPage() {
     <>
       <PageHeader
         title="Enquiries"
-        description="Every form people send: listing enquiries, tenancy applications, support and package requests, and agent applications. Open one to manage it: move its stage, reply, remind the listing's owner, activate a plan or verify an agent. Personal details stay hidden until you choose to show them, and each view is recorded."
-        actions={<RefreshButton onClick={refresh} loading={loading} loadedAt={loadedAt} />}
+        description="Every form people send: listing enquiries, tenancy applications, support and package requests, and agent applications, and every bill under Payments. Open one to manage it: move its stage, reply, remind the listing's owner, bill a plan, record a payment or verify an agent. Personal details stay hidden until you choose to show them, and each view is recorded."
+        actions={
+          <RefreshButton
+            onClick={() => {
+              refresh();
+              payments.refresh();
+            }}
+            loading={loading || payments.loading}
+            loadedAt={loadedAt}
+          />
+        }
       />
 
       {error && !data ? <ErrorNotice error={error} onRetry={refresh} /> : null}
@@ -163,8 +178,10 @@ export default function FormsPage() {
           </div>
 
           <div className="mb-3 mt-8 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <h2 className="font-display whitespace-nowrap text-[15px] font-medium text-[var(--ink)]">Latest enquiries</h2>
+            <h2 className="font-display whitespace-nowrap text-[15px] font-medium text-[var(--ink)]">{type === "payments" ? "Payments" : "Latest enquiries"}</h2>
             <div className="flex max-w-full flex-wrap items-center gap-2">
+              {type === "payments" ? null : (
+                <>
               <label className="sr-only" htmlFor="enquiry-search">Search enquiries</label>
               <input
                 id="enquiry-search"
@@ -174,6 +191,8 @@ export default function FormsPage() {
                 placeholder="Search by listing or stage"
                 className="min-h-9 w-56 max-w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--brand)]/60 focus:outline-none"
               />
+                </>
+              )}
             <div className="max-w-full overflow-x-auto">
               <Segmented
                 value={type}
@@ -183,13 +202,22 @@ export default function FormsPage() {
                   { value: "all", label: "All" },
                   { value: "waiting", label: `Waiting (${data.totals.needsReply})` },
                   ...data.types.filter((t) => t.total).map((t) => ({ value: t.id, label: SHORT[t.id] })),
+                  { value: "payments", label: payments.data ? `Payments (${payments.data.openCount})` : "Payments" },
                 ]}
               />
             </div>
             </div>
           </div>
 
-          {loading && !data ? (
+          {type === "payments" ? (
+            payments.error && !payments.data ? (
+              <ErrorNotice error={payments.error} onRetry={payments.refresh} />
+            ) : !payments.data ? (
+              <SkeletonRows rows={4} />
+            ) : (
+              <PaymentsPanel data={payments.data} onOpen={(r) => setOpenPayment(`${r.kind}-${r.id}`)} />
+            )
+          ) : loading && !data ? (
             <SkeletonRows rows={5} />
           ) : list.length === 0 ? (
             <Empty title={type === "waiting" ? "Nothing is waiting for a reply" : "No forms yet"} />
@@ -257,10 +285,11 @@ export default function FormsPage() {
               </table>
             </div>
           )}
-          <p className="mt-3 text-xs text-[var(--ink-subtle)]">Click a row to open it. Shows the latest 100.</p>
+          {type === "payments" ? null : <p className="mt-3 text-xs text-[var(--ink-subtle)]">Click a row to open it. Shows the latest 100.</p>}
         </>
       )}
       {open ? <EnquiryDrawer type={open.type} id={open.id} onClose={() => setOpen(null)} onChanged={() => void refresh()} /> : null}
+      {paymentRow ? <PaymentDrawer key={openPayment} row={paymentRow} onClose={() => setOpenPayment(null)} onChanged={() => void payments.refresh()} /> : null}
     </>
   );
 }

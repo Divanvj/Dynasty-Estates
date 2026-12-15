@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { APPLICATION_STATUSES, BILLING_STEPS, ENQUIRY_STAGES, SUPPORT_STATUSES, type EnquiryType } from "@/lib/console-enquiries";
+import { PLAN_MONTHS } from "@/lib/payments";
 import { agentPlans } from "@/lib/pricing";
 
 import { ConsoleRequestError, consoleJson, dateTime, timeAgo, useConsole } from "../_lib/console-client";
@@ -97,6 +98,7 @@ export function EnquiryDrawer({ type, id, onClose, onChanged }: { type: EnquiryT
   const [agentNote, setAgentNote] = useState("");
   const [planId, setPlanId] = useState<string>("");
   const [custom, setCustom] = useState("");
+  const [months, setMonths] = useState<number>(1);
 
   useEffect(() => {
     let live = true;
@@ -273,7 +275,7 @@ export function EnquiryDrawer({ type, id, onClose, onChanged }: { type: EnquiryT
                       <label className="text-xs text-[var(--ink-subtle)]">
                         Plan
                         <select value={planId} onChange={(e) => setPlanId(e.target.value)} className={cx(field, "mt-1 w-auto cursor-pointer")}>
-                          {agentPlans.map((p) => (
+                          {agentPlans.filter((p) => p.id !== "discovery").map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name} ({p.liveListings === null ? "agreed number" : `${p.liveListings} live`})
                             </option>
@@ -283,12 +285,23 @@ export function EnquiryDrawer({ type, id, onClose, onChanged }: { type: EnquiryT
                       {chosenPlan?.liveListings === null ? (
                         <input type="number" min={1} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Listings agreed" aria-label="Live listings agreed" className={cx(field, "w-36")} />
                       ) : null}
-                      <Button variant="primary" loading={busy === "plan"} onClick={() => void act("plan", { action: "activatePlan", planId, liveListings: custom ? Number(custom) : null })}>
-                        Activate plan and close
+                      <label className="text-xs text-[var(--ink-subtle)]">
+                        Period
+                        <select value={months} onChange={(e) => setMonths(Number(e.target.value))} className={cx(field, "mt-1 w-auto cursor-pointer")}>
+                          {PLAN_MONTHS.map((m) => (
+                            <option key={m} value={m}>
+                              {m} {m === 1 ? "month" : "months"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <Button variant="primary" disabled={planId === "discovery"} loading={busy === "plan"} onClick={() => void act("plan", { action: "activatePlan", planId, months, liveListings: custom ? Number(custom) : null })}>
+                        Bill this plan and close
                       </Button>
+                      <p className="w-full text-[11px] text-[var(--ink-subtle)]">The plan goes on the agent&apos;s bill. Mark it paid under Payments once the invoice is paid; their plan in force stays until then.</p>
                     </div>
                   ) : (
-                    <p className="mt-3 text-[11px] text-[var(--ink-subtle)]">A private listing package. Once it&apos;s paid, the owner can file the listing.</p>
+                    <p className="mt-3 text-[11px] text-[var(--ink-subtle)]">A private listing package. The lister now chooses it when they send the listing for review; its bill is under Payments.</p>
                   )}
                 </Section>
               ) : null}
