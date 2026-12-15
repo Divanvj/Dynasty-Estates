@@ -6,8 +6,9 @@ import { PauseIcon, PlayIcon } from "@/components/icons";
 
 /** One picture, art-directed: a wide crop from `md` up, a 3:4 crop on phones. */
 export type HeroSlide = {
-  wide: { srcSet: string | undefined; sizes: string; src: string };
-  tall: { srcSet: string | undefined; src: string; width: number | undefined; height: number | undefined };
+  /** `srcSet` is never empty: a <source> without one is skipped (see HomeHeroPhoto). */
+  wide: { srcSet: string; sizes: string; src: string };
+  tall: { srcSet: string; src: string; width: number | undefined; height: number | undefined };
   /** Where the slow zoom is anchored, so each picture drifts its own way. */
   origin: string;
 };

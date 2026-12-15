@@ -14,9 +14,13 @@ import HomeHeroSlideshow, { type HeroSlide } from "@/components/home-hero-slides
  * no longer mounted; delete them once the owner has signed off the new hero.
  *
  * Art-directed: a wide crop from `md` up and a 3:4 crop on phones, so a phone
- * never downloads the desktop picture. Both go through the image optimiser
- * (AVIF/WebP at the screen's width). Sources: the owner's originals, resized
- * to 2560px wide and 1080 x 1440 (public/hero/slides/).
+ * never downloads the desktop picture. Where the image optimiser runs (local
+ * builds) both come at the screen's width. Where it is off, as on the live
+ * App Hosting build, getImageProps gives no srcSet; each <source> then names
+ * its file directly, since a <source> without one is skipped and every screen
+ * would fall back to the <img>, the phone crop (15 Dec 2026, seen on live).
+ * Sources: the owner's originals, resized to 2560px wide and 1080 x 1440
+ * (public/hero/slides/), already WebP and sized for the screen they serve.
  *
  * The overlay (`.home-hero-cine` in globals.css) darkens the top under the
  * header and the bottom behind the search, and fades the last strip into the
@@ -31,7 +35,7 @@ const SLIDES = [
 
 // `sizes` is the width the picture is actually drawn at: the full width, a
 // little more on squarer screens, where object-cover widens the wider
-// pictures to fill the hero's height, and the slow zoom adds up to 12%.
+// pictures to fill the hero's height, and the slow zoom adds up to 5%.
 const WIDE_SIZES = "(min-aspect-ratio: 16/9) 100vw, 115vw";
 
 export default function HomeHeroPhoto() {
@@ -43,9 +47,9 @@ export default function HomeHeroPhoto() {
       props: { srcSet: tallSrcSet, src: tallSrc, width: tallWidth, height: tallHeight },
     } = getImageProps({ alt: "", sizes: "100vw", src: `/hero/slides/${name}-tall.webp`, width: 1080, height: 1440 });
     return {
-      wide: { srcSet: wideSrcSet, sizes: WIDE_SIZES, src: wideSrc },
+      wide: { srcSet: wideSrcSet ?? wideSrc, sizes: WIDE_SIZES, src: wideSrc },
       tall: {
-        srcSet: tallSrcSet,
+        srcSet: tallSrcSet ?? tallSrc,
         src: tallSrc,
         width: typeof tallWidth === "number" ? tallWidth : undefined,
         height: typeof tallHeight === "number" ? tallHeight : undefined,

@@ -16,7 +16,14 @@ import BrandLogo from "@/components/brand-logo";
  *
  * `children` sit at the bottom of the picture (sign-up's list of what a free
  * account gives).
+ *
+ * The live build serves the file as it is (430 KB, no optimiser), so a first
+ * visit showed a black panel for a moment. A 12 x 18 copy of the picture,
+ * inlined below, is shown blurred until the photo arrives.
  */
+const BLUR =
+  "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAACQBACdASoMABIAPu1iqU2ppaOiMAgBMB2JbACdOUE4AAoLIKHAvKyTkx4fyAAA/vLaLLOdfm1cNe4X1HsbUHQRKFOMSShGaSuEfrRgmS5dIlSAPOWJJx3mVsRnZmI7QhktWo7UqDi4sBo/im1rimIFyvZb5YBzDNyrlobEAAA=";
+
 export default function AuthPhotoPanel({ children }: { children?: ReactNode }) {
   return (
     <div className="relative hidden min-h-[640px] flex-col overflow-hidden bg-[#071113] text-white lg:flex">
@@ -27,6 +34,8 @@ export default function AuthPhotoPanel({ children }: { children?: ReactNode }) {
         loading="lazy"
         fetchPriority="high"
         sizes="600px"
+        placeholder="blur"
+        blurDataURL={BLUR}
         className="object-cover object-[center_64%]"
       />
       {/* Darker at the top behind the brand, and at the bottom behind any
