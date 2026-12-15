@@ -5,11 +5,13 @@ import { useCallback, useEffect, useId, useState } from "react";
 
 import { errorBoxClass, primaryButtonClass } from "@/components/dashboard-ui";
 import type { PlanScope } from "@/lib/agent-plans";
+import { PLAN_MONTHS } from "@/lib/payments";
 
 /*
   An agent's plan (tracker 2.15): which plan is in force, how many listings are
   live against it, and a control to change it once the invoice is paid.
-  Approving a listing beyond the plan is refused in /api/admin/moderation.
+  A listing approved beyond the plan waits for room and goes live by itself
+  once there is room (lister console A3).
 */
 
 export type PlanRow = { uid: string; plan: PlanScope; live: number | null };
@@ -50,12 +52,15 @@ export function PlanControl({ user, uid, row, plans, onSaved }: { user: User; ui
   const current = row?.plan.kind === "plan" && row.plan.scope === "own" ? row.plan.planId : "discovery";
   const [planId, setPlanId] = useState(current);
   const [custom, setCustom] = useState("");
+  const [months, setMonths] = useState<number>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const selectId = useId();
+  const monthsId = useId();
   const chosen = plans.find((p) => p.id === planId);
   const needsNumber = chosen?.liveListings === null;
+  const paidPlan = planId !== "discovery";
   const full = row?.plan.kind === "plan" && row.plan.limit !== null && (row.live ?? 0) >= row.plan.limit;
 
   async function save() {
@@ -66,11 +71,11 @@ export function PlanControl({ user, uid, row, plans, onSaved }: { user: User; ui
       const response = await fetch("/api/admin/agent-plans", {
         method: "POST",
         headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ uid, planId, liveListings: needsNumber && custom ? Number(custom) : null }),
+        body: JSON.stringify({ uid, planId, liveListings: needsNumber && custom ? Number(custom) : null, months }),
       });
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(body?.error ?? "The plan wasn't saved. Try again.");
-      setSaved(`Saved: ${chosen?.name ?? planId}.`);
+      setSaved(paidPlan ? `Saved: ${chosen?.name ?? planId}, ${months} ${months === 1 ? "month" : "months"}.` : `Saved: ${chosen?.name ?? planId}.`);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The plan wasn't saved. Try again.");
@@ -84,7 +89,7 @@ export function PlanControl({ user, uid, row, plans, onSaved }: { user: User; ui
       <p className="text-slate-700 dark:text-slate-300">
         <span className="text-xs text-slate-600 dark:text-slate-400">Plan</span>{" "}
         <span className={`font-semibold ${full ? "text-[var(--dash-down)]" : "text-slate-900 dark:text-white"}`}>{planSummary(row)}</span>
-        {full ? <span className="text-[var(--dash-down)]"> · full: new listings can&rsquo;t be approved</span> : null}
+        {full ? <span className="text-[var(--dash-down)]"> · full: approved listings wait for room</span> : null}
       </p>
       {row?.plan.kind === "plan" && row.plan.scope === "agency" ? (
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Shares the agency principal&rsquo;s plan. Set a plan here only if this agent pays separately.</p>
@@ -115,11 +120,30 @@ export function PlanControl({ user, uid, row, plans, onSaved }: { user: User; ui
             className="min-h-10 w-40 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-surface-ink dark:text-white"
           />
         ) : null}
-        <button type="button" disabled={busy || planId === current} onClick={() => void save()} className={primaryButtonClass}>
-          {busy ? "Saving…" : "Set plan"}
+        {paidPlan ? (
+          <>
+            <label htmlFor={monthsId} className="sr-only">Months paid for</label>
+            <select
+              id={monthsId}
+              value={months}
+              onChange={(e) => setMonths(Number(e.target.value))}
+              className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-surface-ink dark:text-white"
+            >
+              {PLAN_MONTHS.map((m) => (
+                <option key={m} value={m}>
+                  {m} {m === 1 ? "month" : "months"}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : null}
+        <button type="button" disabled={busy || (planId === current && !paidPlan)} onClick={() => void save()} className={primaryButtonClass}>
+          {busy ? "Saving…" : planId === current && paidPlan ? "Add months" : "Set plan"}
         </button>
       </div>
-      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Set a paid plan once its invoice is paid. Discovery is free and needs no invoice.</p>
+      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        Set a paid plan once its invoice is paid. More months of the plan in force run on from its end. Discovery is free and needs no invoice.
+      </p>
       {error ? <p role="alert" className={`mt-2 ${errorBoxClass}`}>{error}</p> : null}
       {saved ? <p role="status" className="mt-2 text-sm text-[var(--dash-d1)]">{saved}</p> : null}
     </div>

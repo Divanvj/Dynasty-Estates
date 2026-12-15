@@ -2,7 +2,8 @@
 // Run: node tests/listing-labels.test.mjs
 import assert from "node:assert/strict";
 
-import { statusView } from "../src/lib/listing-labels.ts";
+import { asWaitingFor, statusView } from "../src/lib/listing-labels.ts";
+import { approvalMessage } from "../src/lib/moderation-decisions.ts";
 
 const v = (status, extra = {}) => statusView({ status, ...extra });
 
@@ -13,7 +14,6 @@ assert.deepEqual(v("Under offer"), { label: "Under offer", tone: "soon" });
 assert.deepEqual(v("Rented"), { label: "Let", tone: "neutral" });
 assert.deepEqual(v("Sold"), { label: "Sold", tone: "neutral" });
 assert.deepEqual(v("Draft"), { label: "Draft", tone: "neutral" });
-assert.deepEqual(v("Approved"), { label: "Approved", tone: "soon" }); // A3 makes this "Waiting for payment"
 
 // Paused: who paused it decides the words.
 assert.deepEqual(v("Paused", { pausedBy: "owner" }), { label: "Paused", tone: "neutral" });
@@ -31,5 +31,19 @@ assert.deepEqual(v("Published", { pausedBy: "owner", archivedReason: "withdrawn"
 
 // Unknown values fall back to the stored words, never to an empty chip.
 assert.deepEqual(v("Weird"), { label: "Weird", tone: "neutral" });
+
+// Approved: waiting to be covered (lister console A3).
+assert.deepEqual(v("Approved"), { label: "Waiting for payment", tone: "soon" });
+assert.deepEqual(v("Approved", { waitingFor: "payment" }), { label: "Waiting for payment", tone: "soon" });
+assert.deepEqual(v("Approved", { waitingFor: "room" }), { label: "Waiting for room on your plan", tone: "soon" });
+assert.deepEqual(v("Published", { waitingFor: "room" }), { label: "Live", tone: "good" }, "only Approved waits");
+assert.equal(asWaitingFor("room"), "room");
+assert.equal(asWaitingFor("payment"), "payment");
+assert.equal(asWaitingFor("soon"), undefined);
+
+// What the moderator is told after approving.
+assert.equal(approvalMessage(null), "Approved: the listing is live.");
+assert.equal(approvalMessage("payment"), "Approved: it goes live once it's paid for.");
+assert.equal(approvalMessage("room"), "Approved: it goes live once their plan has room.");
 
 console.log("listing-labels: all passed");

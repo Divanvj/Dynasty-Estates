@@ -152,10 +152,12 @@ assert.equal((await move(seller, "S4", { move: "withdraw" })).status, 409, "a so
 assert.equal((await move(agent, "A5", { move: "withdraw" })).status, 200, "a moderator's pause can still be withdrawn");
 assert.equal((await get("A5")).pausedBy, undefined);
 
-// --- A review decision clears pause fields a listing still carries.
+// --- A review decision clears pause fields a listing still carries. A private
+// listing with no package waits for payment (lister console A3).
 await decideListing("S2", "Approved", "", { uid: "mod1", email: "mod1@example.test" });
 const s2 = await get("S2");
-assert.equal(s2.status, "Published");
+assert.equal(s2.status, "Approved");
+assert.equal(s2.waitingFor, "payment");
 for (const f of ["pausedBy", "pausedAt", "pausedFrom"]) assert.equal(s2[f], undefined, `${f} cleared on approval`);
 // A rejection is recorded as one.
 await seed("S5", { ownerId: "seller1", status: "Submitted" });
@@ -221,17 +223,16 @@ assert.ok(c.createdAt && c.createdAt.toMillis() > Date.now() - 60_000, "a fresh 
 assert.equal(typeof c.qualityScore, "number");
 assert.deepEqual(await get("C1"), before, "the original is unchanged");
 assert.equal((await audits(copyId, "listing.copy")).length, 1);
-// Who may copy: their own listing, and only those who may start a listing today.
+// Who may copy: the owner of the listing, whoever they are (anyone may start a listing, A3).
 assert.equal((await copy(null, "C1")).status, 401);
 assert.equal((await copy(seller, "C1")).status, 403, "someone else's listing");
 await seed("S6", { ownerId: "seller1", status: "Published" });
 r = await copy(seller, "S6");
-assert.equal(r.status, 403);
-assert.equal(r.body.error, "Copying a listing opens once your package is paid. Online payment is on its way.");
+assert.equal(r.status, 201, "a private seller copies into a draft");
+assert.equal((await get(r.body.id)).status, "Draft");
 await seed("G1", { ownerId: "agent2", status: "Published" });
 r = await copy(await signIn("agent2@example.test", PW), "G1");
-assert.equal(r.status, 403);
-assert.match(r.body.error, /practitioner record is verified/);
+assert.equal(r.status, 201, "an agent awaiting verification too");
 await seed("D1", { ownerId: "seller2", status: "Archived", archivedReason: "withdrawn" });
 const seller2 = await signIn("seller2@example.test", PW);
 r = await copy(seller2, "D1");

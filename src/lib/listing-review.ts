@@ -7,7 +7,7 @@
  *
  * Pure (no Firebase): tested in CI (tests/listing-insights.test.mjs).
  */
-import type { ArchivedReason, PausedBy } from "./listing-labels";
+import type { ArchivedReason, PausedBy, WaitingFor } from "./listing-labels";
 
 export type ReviewTone = "info" | "attention" | "neutral";
 
@@ -28,7 +28,7 @@ export type ReviewWords = {
 export function reviewWords(
   status: string,
   note?: string | null,
-  why: { pausedBy?: PausedBy | null; archivedReason?: ArchivedReason | null } = {},
+  why: { pausedBy?: PausedBy | null; archivedReason?: ArchivedReason | null; waitingFor?: WaitingFor | null } = {},
 ): ReviewWords | null {
   const words = reviewWordsFor(status, note, why);
   return words ? { quoteNote: true, ...words } : null;
@@ -37,7 +37,7 @@ export function reviewWords(
 function reviewWordsFor(
   status: string,
   note: string | null | undefined,
-  why: { pausedBy?: PausedBy | null; archivedReason?: ArchivedReason | null },
+  why: { pausedBy?: PausedBy | null; archivedReason?: ArchivedReason | null; waitingFor?: WaitingFor | null },
 ): (Omit<ReviewWords, "quoteNote"> & { quoteNote?: boolean }) | null {
   const hasNote = Boolean(note && note.trim());
   switch (status) {
@@ -65,6 +65,18 @@ function reviewWordsFor(
         edit: true,
       };
     case "Approved":
+      // Lister console A3: approved, it waits until it is paid for or the plan has room.
+      if (why.waitingFor === "payment") {
+        return { tone: "attention", title: "Approved: waiting for payment", detail: "It goes live once it's paid for. Your package and how to pay are below.", edit: false };
+      }
+      if (why.waitingFor === "room") {
+        return {
+          tone: "attention",
+          title: "Approved: waiting for room on your plan",
+          detail: "It goes live by itself once there's room: pause, withdraw or mark one of your live listings sold or let, or move to a bigger plan.",
+          edit: false,
+        };
+      }
       return { tone: "info", title: "Approved", detail: "It goes live in a moment.", edit: false };
     case "Paused":
       if (why.pausedBy === "owner") {

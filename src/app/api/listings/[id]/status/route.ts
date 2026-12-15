@@ -8,7 +8,12 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ id: string }> };
 
-/** Body: { move: "underOffer" | "backOnMarket" | "pause" | "putBack" | "withdraw" }. S1-8 and lister console A2, see lib/listing-status.ts. */
+/**
+ * Body: { move: "submit" | "underOffer" | "backOnMarket" | "pause" | "putBack" | "withdraw", packageId?: string }.
+ * S1-8 and lister console A2 and A3, see lib/listing-status.ts. "submit" is the
+ * wizard's "Send for review"; a lister who pays per listing sends the package
+ * they chose with it (lib/server/payments.ts choosePackage).
+ */
 export async function PUT(request: Request, context: Context) {
   try {
     const caller = await saleCaller(request);

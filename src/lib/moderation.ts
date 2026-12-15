@@ -11,7 +11,7 @@ import {
 } from "firebase/firestore";
 
 import { db, isFirebaseConfigured } from "./firebase";
-import { asArchivedReason, asPausedBy, statusView } from "./listing-labels";
+import { asArchivedReason, asPausedBy, asWaitingFor, statusView, type WaitingFor } from "./listing-labels";
 import { listingScore, scoreInputFromDoc } from "./listing-score";
 import { statusForDecision, type ModerationDecision } from "./moderation-decisions";
 import { type ListingLifecycleStatus } from "./types/domain";
@@ -157,7 +157,7 @@ export async function getPendingModerationQueue(): Promise<ModerationItem[]> {
           if (!original.exists()) return;
           const o = original.data();
           item.copiedFrom.title = typeof o.title === "string" ? o.title : undefined;
-          item.copiedFrom.status = statusView({ status: String(o.status ?? ""), pausedBy: asPausedBy(o.pausedBy), archivedReason: asArchivedReason(o.archivedReason) }).label;
+          item.copiedFrom.status = statusView({ status: String(o.status ?? ""), pausedBy: asPausedBy(o.pausedBy), archivedReason: asArchivedReason(o.archivedReason), waitingFor: asWaitingFor(o.waitingFor) }).label;
         } catch (error) {
           console.warn("[moderation] the original of a copy wasn't read:", item.copiedFrom.id, error);
         }
@@ -183,12 +183,12 @@ export async function executeModerationDecision(
   listingId: string,
   decision: ModerationDecision,
   feedback: string,
-): Promise<void> {
+): Promise<{ waitingFor: WaitingFor | null }> {
   if (!isFirebaseConfigured || !db) {
     // Demo mode: no Firebase, so only the sample queue changes.
     const item = fallbackModerationQueue.find((i) => i.id === listingId);
     if (item) item.status = statusForDecision(decision);
-    return;
+    return { waitingFor: null };
   }
 
   const token = await user.getIdToken();
@@ -197,12 +197,13 @@ export async function executeModerationDecision(
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ listingId, decision, feedback }),
   });
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  const body = (await response.json().catch(() => null)) as { error?: string; waitingFor?: unknown } | null;
   if (!response.ok) {
     // The decision has to fail loudly, or a moderator believes they have
     // published something they have not.
     throw new Error(body?.error ?? `Could not apply the "${decision}" decision to this listing.`);
   }
+  return { waitingFor: asWaitingFor(body?.waitingFor) ?? null };
 }
 
 export async function getAuditLogs(max = 25): Promise<AuditLogEntry[]> {

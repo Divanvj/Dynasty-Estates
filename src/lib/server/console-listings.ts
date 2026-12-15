@@ -6,11 +6,13 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { ACTION_STATUS, NOTE_REQUIRED, allowedActions, titleConfirmed, type ListingAction } from "@/lib/console-listings";
 import { lastDays } from "@/lib/listing-stats";
+import { approvalMessage } from "@/lib/moderation-decisions";
 
 import { recordConsoleEvent, type ConsoleCaller } from "./console-auth";
 import { listAllUsers, toMillis } from "./console-data";
 import { adminAuth, adminDb } from "./firebase-admin";
 import { decideListing } from "./moderation-decision";
+import { publishCoveredAfter } from "./payments";
 
 /*
   Console part 4c, Listings (design 2026-12-07-console-management-design.md):
@@ -140,14 +142,14 @@ export async function actOnListing(rawId: unknown, action: ListingAction, rawNot
 
   if (action === "approve" || action === "needsChanges" || action === "reject") {
     const decision = action === "approve" ? "Approved" : action === "needsChanges" ? "Needs changes" : "Rejected";
-    const { status } = await decideListing(id, decision, note, caller);
-    await recordConsoleEvent(caller, "listings.review", `Reviewed a listing: ${decision}`, { listingId: id, decision });
-    return action === "approve" ? "Approved: the listing is live." : `Done: the listing is ${status.toLowerCase()} and the owner sees your note.`;
+    const { status, waitingFor } = await decideListing(id, decision, note, caller);
+    await recordConsoleEvent(caller, "listings.review", `Reviewed a listing: ${decision}`, { listingId: id, decision, waitingFor });
+    return action === "approve" ? approvalMessage(waitingFor) : `Done: the listing is ${status.toLowerCase()} and the owner sees your note.`;
   }
 
   const ref = adminDb().doc(`properties/${id}`);
   const target = ACTION_STATUS[action];
-  const title = await adminDb().runTransaction(async (tx) => {
+  const changed = await adminDb().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new ListingActionError("That listing was not found.", 404);
     const status = String(snap.get("status") ?? "Draft");
@@ -172,8 +174,11 @@ export async function actOnListing(rawId: unknown, action: ListingAction, rawNot
       updatedAt: FieldValue.serverTimestamp(),
       ...(note ? { moderationFeedback: note } : {}),
     });
-    return String(snap.get("title") ?? "a listing");
+    return { title: String(snap.get("title") ?? "a listing"), ownerId: String(snap.get("ownerId") ?? ""), wasLive: status === "Published" || status === "Under offer" };
   });
+  const { title } = changed;
+  // Taking a live listing out frees room on the owner's plan: a listing waiting for it goes live now.
+  if (changed.wasLive) await publishCoveredAfter(changed.ownerId, caller);
   await record(caller, id, action, `${target === "Paused" ? "Took" : "Moved"} "${title.slice(0, 80)}" ${target === "Paused" ? "out of search" : `to ${target}`}${note ? `. Note: ${note}` : ""}`);
   return target === "Paused" ? "Taken out of search. The owner sees your note." : `Moved to ${target}.`;
 }

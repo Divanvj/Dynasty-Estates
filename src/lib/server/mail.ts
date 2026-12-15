@@ -27,7 +27,7 @@ import type { FeatureFlag } from "@/lib/platform-config";
  * that carry a one-time sign-in link are not kept (lib/mail-retry.ts).
  */
 
-export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "password_reset" | "ffc_reminder" | "enquiry_nudge" | "support_reply" | "staff_invite" | "test";
+export type MailKind = "enquiry" | "tenant_application" | "agency_invite" | "ops_alert" | "weekly_report" | "saved_search" | "price_drop" | "verify_email" | "password_reset" | "ffc_reminder" | "enquiry_nudge" | "support_reply" | "staff_invite" | "payment_update" | "payment_admin" | "test";
 
 /** Which /console/flags switch governs each kind of e-mail. Test e-mails always go. */
 export const MAIL_SWITCH: Record<MailKind, FeatureFlag | null> = {
@@ -49,6 +49,10 @@ export const MAIL_SWITCH: Record<MailKind, FeatureFlag | null> = {
   support_reply: null,
   // Sent only when a developer invites someone in /console/users.
   staff_invite: null,
+  // About the lister's own money (lister console A3): no switch.
+  payment_update: null,
+  // To the admins (MAIL_ALERTS_TO): a lister sent proof of payment to check.
+  payment_admin: null,
   test: null,
 };
 

@@ -112,6 +112,27 @@ await check("owner deletes their own photo", true, () => deleteObject(ref(seller
 await check("admin deletes a seller's photo", true, () => deleteObject(ref(admin, photo("seller1", 1))));
 await check("admin deletes a seller's floor plan", true, () => deleteObject(ref(admin, plan("seller1", 12, "png"))));
 
+// ================================================================= proof of payment (lister console A3)
+
+const proof = (owner, n, ext) => `payments/${owner}/${id(n)}.${ext}`;
+const pdf = { contentType: "application/pdf" };
+await check("owner uploads a PDF proof of payment to their own folder", true, () => uploadBytes(ref(seller, proof("seller1", 21, "pdf")), PDF, pdf));
+await check("owner uploads a photo of a payment slip", true, () => uploadBytes(ref(seller, proof("seller1", 22, "jpg")), JPEG, jpeg));
+await check("another user uploads into someone else's payments folder", false, () => uploadBytes(ref(seller2, proof("seller1", 23, "pdf")), PDF, pdf));
+await check("signed-out visitor uploads a proof of payment", false, () => uploadBytes(ref(stranger, proof("seller1", 24, "pdf")), PDF, pdf));
+await check("proof of payment of 10 MB or more", false, () => uploadBytes(ref(seller, proof("seller1", 25, "pdf")), new Uint8Array(11 * 1024 * 1024), pdf));
+await check("proof of payment that is a program", false, () => uploadBytes(ref(seller, `payments/seller1/${id(26)}.exe`), PDF, { contentType: "application/octet-stream" }));
+await check("proof of payment with a PDF name but another content type", false, () => uploadBytes(ref(seller, proof("seller1", 27, "pdf")), PDF, { contentType: "text/html" }));
+await check("owner overwrites a proof of payment in place", false, () => uploadBytes(ref(seller, proof("seller1", 21, "pdf")), PDF, pdf));
+await check("owner reads their own proof of payment", true, () => getBytes(ref(seller, proof("seller1", 21, "pdf"))));
+await check("admin reads a lister's proof of payment", true, () => getBytes(ref(admin, proof("seller1", 21, "pdf"))));
+await check("another user reads someone's proof of payment", false, () => getBytes(ref(seller2, proof("seller1", 21, "pdf"))));
+await check("signed-out visitor reads a proof of payment", false, () => getMetadata(ref(stranger, proof("seller1", 21, "pdf"))));
+await check("owner lists their own payments folder", false, () => listAll(ref(seller, "payments/seller1")));
+await check("admin lists a lister's payments folder", false, () => listAll(ref(admin, "payments/seller1")));
+await check("owner deletes a proof of payment (it stays in the history)", false, () => deleteObject(ref(seller, proof("seller1", 22, "jpg"))));
+await check("admin deletes a proof of payment", false, () => deleteObject(ref(admin, proof("seller1", 22, "jpg"))));
+
 // ================================================================= everything else
 
 await check("upload outside the two folders", false, () => uploadBytes(ref(seller, "uploads/seller1/file.jpg"), JPEG, jpeg));

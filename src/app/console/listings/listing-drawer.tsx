@@ -186,7 +186,7 @@ export function ListingDrawer({ id, onClose, onChanged, onDeleted }: { id: strin
                       </Button>
                     ))}
                   </div>
-                  {d.status === "Submitted" ? <p className="mt-2 text-[11px] text-[var(--ink-subtle)]">Approving checks the owner&apos;s plan: an agent on Discovery can have 3 live listings.</p> : null}
+                  {d.status === "Submitted" ? <p className="mt-2 text-[11px] text-[var(--ink-subtle)]">Once approved, it goes live when it is paid for and the owner&apos;s plan has room. Until then it waits as approved.</p> : null}
                 </Section>
               ) : null}
 

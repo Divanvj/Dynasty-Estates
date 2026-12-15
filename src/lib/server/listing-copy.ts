@@ -23,10 +23,9 @@ import { bucketName } from "./storage-cleanup";
  * original's owner. The original is not touched. See lib/listing-copy.ts for
  * what a copy keeps.
  *
- * Who may copy: whoever may start a listing today (`mayStartListing()` in
- * firestore.rules): a developer account, or an agent whose practitioner
- * record is verified. Private sellers start listing once their package is
- * paid (decision 14, A3).
+ * Who may copy: the listing's owner, whoever they are. Anyone signed in may
+ * start a listing (lister console A3); payment is checked when a listing goes
+ * live, not when it is started (decision 14).
  *
  * The files are copied in Storage with the Admin SDK, each with a fresh
  * download token, and get photo fingerprints of their own so the copy's photos
@@ -36,18 +35,6 @@ import { bucketName } from "./storage-cleanup";
  */
 
 const FORBIDDEN = "Only the listing's own agent or seller can copy it.";
-const NOT_YET_PRIVATE = "Copying a listing opens once your package is paid. Online payment is on its way.";
-const NOT_YET_AGENT = "Copying a listing opens once your practitioner record is verified.";
-
-async function mayCopy(caller: Caller): Promise<void> {
-  if (caller.developer) return;
-  if (caller.role === "agent") {
-    const practitioner = await adminDb().doc(`practitioners/${caller.uid}`).get();
-    if (practitioner.get("status") === "verified") return;
-    throw new SaleError(NOT_YET_AGENT, 403);
-  }
-  throw new SaleError(NOT_YET_PRIVATE, 403);
-}
 
 type CopiedFile = { oldUrl: string; oldId: string; id: string; url: string };
 
@@ -77,7 +64,6 @@ export async function copyListing(caller: Caller, listingId: string): Promise<{ 
   if (data.ownerId !== caller.uid) throw new SaleError(FORBIDDEN, 403);
   const refusal = copyRefusal(data);
   if (refusal) throw new SaleError(refusal, 409);
-  await mayCopy(caller);
 
   const db = adminDb();
   const ownerId = caller.uid;

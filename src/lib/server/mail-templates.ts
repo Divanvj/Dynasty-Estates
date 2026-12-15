@@ -508,6 +508,44 @@ export function supportReplyEmail(input: { name: string | null; reply: string; r
   };
 }
 
+/**
+ * Lister console A3: an admin changed a plan's or package's payment status or
+ * dates. What changed, how it stands now, the next step and a link to where
+ * the lister sees it. The admin's note stays in the history; it isn't sent.
+ */
+export function paymentUpdateEmail(input: { name: string | null; what: string; change: string; label: string; next: string; path: string }) {
+  const hello = input.name ? `Hi ${line(input.name, 80)},` : "Hi,";
+  const what = line(input.what, 160);
+  const link = `${SITE_URL}${input.path}`;
+  return {
+    subject: `${line(input.what, 80)}: ${line(input.label, 60)}`,
+    text: [hello, "", `${what}: ${input.change}`, "", `Now: ${input.label}.${input.next ? ` ${input.next}` : ""}`, "", `See it on your account: ${link}`].join("\n"),
+    html: layout(
+      "An update on your payment",
+      paragraph(hello) + paragraph(`${what}: ${input.change}`) + facts([["Now", input.label], ["Next", input.next]]),
+      { label: "See it on your account", href: link },
+    ),
+  };
+}
+
+/** Lister console A3: to the admins, a lister sent proof of payment to check. */
+export function paymentAdminEmail(input: { lister: string; what: string; fileName: string }) {
+  const link = `${SITE_URL}/console/enquiries`;
+  const lister = line(input.lister, 120);
+  const what = line(input.what, 160);
+  return {
+    subject: `Proof of payment to check: ${line(input.what, 80)}`,
+    text: [`${lister} sent proof of payment for ${what}.`, "", `File: ${line(input.fileName, 120)}`, "", `Check it under Enquiries, Payments: ${link}`].join("\n"),
+    html: layout(
+      "Proof of payment to check",
+      paragraph(`${lister} sent proof of payment for ${what}.`) +
+        facts([["File", input.fileName]]) +
+        paragraph("Mark it paid once it clears, or allow the listing live while it clears."),
+      { label: "Open Payments", href: link },
+    ),
+  };
+}
+
 const STAFF_ROLE: Record<string, string> = {
   admin: "an admin (listings, agents and support in the admin area)",
   moderator: "a moderator (reviewing new listings)",

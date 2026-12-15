@@ -8,6 +8,7 @@ import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, li
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
 import { ListingActionsMenu } from "@/components/listing-actions-menu";
 import { ListingSale } from "@/components/listing-sale";
+import { PackageChooser, PaymentPanel, useAccountPayments } from "@/components/payment-panel";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import Sparkline from "@/components/sparkline";
 import { accountApi } from "@/lib/account-api";
@@ -40,6 +41,12 @@ const DAYS = 30;
 
 type Tab = "overview" | "performance" | "enquiries";
 
+/** "2 Mar", with the year only when it isn't this year. */
+function dayMonth(iso: string): string {
+  const text = formatDate(iso);
+  return text.endsWith(String(new Date().getFullYear())) ? text.replace(/ \d{4}$/, "") : text;
+}
+
 function shortDay(day: string): string {
   return formatDate(`${day}T12:00:00Z`).replace(/ \d{4}$/, "");
 }
@@ -59,6 +66,8 @@ export default function ListingDetail({
   const uid = useAccountUid();
   const listings = useOwnerListings(uid);
   const inbox = useOwnerInquiries(uid);
+  // Lister console A3: this listing's package, or the agent's plan.
+  const payments = useAccountPayments(uid);
   // ?tab=overview|enquiries opens that tab (links from the dashboard).
   const search = useSearchParams();
   const requested = search?.get("tab");
@@ -88,6 +97,13 @@ export default function ListingDetail({
 
   const isPublic = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(listing.status);
   const dom = daysOnMarket(listing);
+  const pkg = payments.data?.packages.find((p) => p.listingId === listing.id) ?? null;
+  const plan = payments.data?.plan ?? null;
+  // Waiting for payment, or paused for it: paying is the next step, so it goes first.
+  const paymentDue = (listing.status === "Approved" && listing.waitingFor === "payment") || (listing.status === "Paused" && listing.pausedBy === "payment");
+  const dueBill = paymentDue ? (pkg ?? plan?.bill ?? null) : null;
+  // Approved before it had a package: the lister chooses one here.
+  const choosePackage = paymentDue && !pkg && payments.data?.needsPackage === true;
   const tabs: { key: Tab; label: string }[] = [
     { key: "overview", label: "Overview" },
     { key: "performance", label: "Performance" },
@@ -106,6 +122,7 @@ export default function ListingDetail({
             <span className="font-semibold text-slate-900 dark:text-white">{listing.price}</span>
             {listing.location ? <span>{listing.location}</span> : null}
             {dom !== null ? <span>{dom} {dom === 1 ? "day" : "days"} {listing.publishedAt ? "on the market" : "since filed"}</span> : null}
+            {pkg ? <span>{pkg.itemName}{pkg.endsAt ? ` · ends ${dayMonth(pkg.endsAt)}` : ""}</span> : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -133,7 +150,27 @@ export default function ListingDetail({
       {/* Mark as sold or let, opened from the More menu, or the recorded sale (lib/sales.ts). */}
       <ListingSale listing={listing} onChanged={listings.reload} formOpen={saleFormOpen} onFormOpenChange={setSaleFormOpen} />
 
-      <ReviewStatus listing={listing} from={pipeline ? "agent" : "seller"} />
+      <ReviewStatus listing={listing} from={pipeline ? "agent" : "seller"}>
+        {listing.status === "Approved" && listing.waitingFor === "room" && plan && plan.limit !== null ? (
+          <p className="mt-2">
+            Your {plan.planName} plan{plan.agency ? " (your agency's)" : ""}: {plan.live} of {plan.limit} live listings in use.{" "}
+            <Link href="/pricing?for=agents" className={linkClass}>See plans</Link>
+          </p>
+        ) : null}
+      </ReviewStatus>
+
+      {dueBill && uid ? (
+        <section aria-labelledby="payment-heading" className="mb-5">
+          <h2 id="payment-heading" className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
+            {dueBill.kind === "package" ? "Package and payment" : "Your plan's payment"}
+          </h2>
+          <PaymentPanel data={dueBill} uid={uid} onChanged={() => { payments.reload(); listings.reload(); }} primary />
+        </section>
+      ) : choosePackage ? (
+        <section aria-label="Package and payment" className="mb-5">
+          <PackageChooser listingId={listing.id} listingType={listing.listingType === "rent" ? "rent" : "sale"} onChosen={() => { payments.reload(); listings.reload(); }} />
+        </section>
+      ) : null}
 
       <div role="tablist" aria-label="Listing sections" className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--dash-line-2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
@@ -161,6 +198,12 @@ export default function ListingDetail({
           <>
             {pipeline ? <Mandate listing={listing} /> : null}
             <Overview listing={listing} />
+            {pkg && uid && !dueBill ? (
+              <section aria-labelledby="package-heading" className={`mt-5 ${panelClass}`}>
+                <h2 id="package-heading" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Package and payment</h2>
+                <PaymentPanel data={pkg} uid={uid} onChanged={payments.reload} />
+              </section>
+            ) : null}
           </>
         ) : null}
         {tab === "performance" ? <Performance listing={listing} from={pipeline ? "agent" : "seller"} uid={uid ?? null} enquiryDates={enquiries.map((e) => e.createdAt)} enquiriesReady={inbox.state === "ready"} /> : null}
@@ -459,7 +502,7 @@ function Performance({
  * Where the listing stands in review, in plain words (tracker 2.22). The
  * moderator's note is quoted here too, so it is seen without opening Overview.
  */
-function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent" | "seller" }) {
+function ReviewStatus({ listing, from, children }: { listing: SellerListing; from: "agent" | "seller"; children?: React.ReactNode }) {
   const words = reviewWords(listing.status, listing.moderationFeedback, listing);
   if (!words) return null;
   const box =
@@ -480,6 +523,7 @@ function ReviewStatus({ listing, from }: { listing: SellerListing; from: "agent"
           Edit the listing
         </Link>
       ) : null}
+      {children}
     </section>
   );
 }

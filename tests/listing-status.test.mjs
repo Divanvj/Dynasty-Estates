@@ -3,7 +3,7 @@
 // Run: node tests/listing-status.test.mjs   (Node 24 strips the TypeScript types)
 import assert from "node:assert/strict";
 
-import { isOwnerMove, MOVE_COPY, OWNER_MOVES, ownerMoves, planOwnerMove, PUT_BACK_DAYS } from "../src/lib/listing-status.ts";
+import { isOwnerMove, missingEssentials, MOVE_COPY, OWNER_MOVES, ownerMoves, planOwnerMove, PUT_BACK_DAYS } from "../src/lib/listing-status.ts";
 
 const NOW = "2026-12-15T10:00:00.000Z";
 const daysAgo = (d, ms = 0) => new Date(Date.parse(NOW) - d * 86_400_000 - ms).toISOString();
@@ -97,12 +97,35 @@ for (const value of [null, undefined, "", "Published", "Under offer", "Paused", 
 }
 
 // Every move has its wording, so no state renders a blank button or an empty confirmation.
-for (const move of OWNER_MOVES) {
+// "submit" has no menu button: the wizard sends it.
+for (const move of OWNER_MOVES.filter((m) => m !== "submit")) {
   const copy = MOVE_COPY[move];
   for (const key of ["button", "title", "body", "confirm"]) {
     assert.equal(typeof copy[key], "string", `${move}.${key}`);
     assert.ok(copy[key].trim().length > 0, `${move}.${key} is empty`);
   }
 }
+
+// Send for review (lister console A3): the server moves a draft to Submitted.
+const draft = { status: "Draft" };
+const sent = planOwnerMove(draft, "submit", NOW);
+assert.equal(sent.status, "Submitted");
+assert.deepEqual(sent.set, { submittedAt: NOW });
+assert.equal(sent.action, "listing.submit");
+assert.equal(planOwnerMove({ status: "Needs changes" }, "submit", NOW).status, "Submitted");
+for (const status of ["Submitted", "Approved", "Published", "Paused", "Archived"]) {
+  assert.equal(planOwnerMove({ status }, "submit", NOW).ok, false, status);
+}
+assert.match(planOwnerMove({ status: "Published" }, "submit", NOW).message, /already live/);
+assert.ok(!ownerMoves(draft, NOW).includes("submit"), "the wizard sends it, not the More menu");
+assert.ok(!ownerMoves({ status: "Needs changes" }, NOW).includes("submit"));
+
+// What a listing needs before review, in the wizard's own words (checked again by the server).
+const complete = { title: "Home", price: "1 500 000", description: "Light and quiet", city: "Durban", province: "KwaZulu-Natal", type: "House", beds: 3, baths: 2, image: "https://x/p.jpg", listingType: "sale" };
+assert.deepEqual(missingEssentials(complete), []);
+assert.deepEqual(missingEssentials({ ...complete, beds: 0, baths: 0 }), [], "none is an answer");
+assert.deepEqual(missingEssentials({ ...complete, image: "", city: " " }), ["the city", "a photo"]);
+assert.deepEqual(missingEssentials({ ...complete, price: "", listingType: "rent", beds: null }), ["the rent", "the bedrooms"]);
+assert.equal(missingEssentials({}).length, 9);
 
 console.log("listing-status: ok");

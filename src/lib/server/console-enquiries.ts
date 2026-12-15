@@ -24,7 +24,8 @@ import { agentPlans } from "@/lib/pricing";
 
 import { recordConsoleEvent, type ConsoleCaller } from "./console-auth";
 import { toMillis } from "./console-data";
-import { setAgentPlan, planScopeFor } from "./agent-plans";
+import { planScopeFor } from "./agent-plans";
+import { billPlan, PaymentActionError } from "./console-payments";
 import { adminAuth, adminDb } from "./firebase-admin";
 import { sendMail, type MailResult } from "./mail";
 import { enquiryNudgeEmail, supportReplyEmail } from "./mail-templates";
@@ -204,7 +205,7 @@ export type EnquiryAction =
   | { action: "supportStatus"; status: string }
   | { action: "reply"; text: string }
   | { action: "billing"; step: string }
-  | { action: "activatePlan"; planId: string; liveListings?: number | null }
+  | { action: "activatePlan"; planId: string; liveListings?: number | null; months?: number }
   | { action: "decideAgent"; decision: "verify" | "reject"; note?: string };
 
 async function pushRecord(type: EnquiryType, id: string, field: "notes" | "replies", entry: object, extra: Record<string, unknown> = {}) {
@@ -302,13 +303,21 @@ export async function actOnEnquiry(type: EnquiryType, id: string, body: EnquiryA
       return `Marked ${body.step}.`;
     }
     if (type === "package" && body.action === "activatePlan") {
+      // "Bill this plan" (lister console A3): the plan goes on the agent's
+      // bill; it takes effect once it is marked paid under Payments.
       const userId = typeof data.userId === "string" ? data.userId : null;
-      if (!userId) throw new EnquiryActionError("This request has no account to activate a plan on.", 409);
-      const plan = await setAgentPlan(userId, body.planId, typeof body.liveListings === "number" ? body.liveListings : null, caller);
-      await notesRef(type, id).set({ billing: "paid" }, { merge: true });
+      if (!userId) throw new EnquiryActionError("This request has no account to bill a plan to.", 409);
+      let line: string;
+      try {
+        line = await billPlan(userId, body.planId, typeof body.months === "number" ? body.months : 1, typeof body.liveListings === "number" ? body.liveListings : null, caller);
+      } catch (error) {
+        if (error instanceof PaymentActionError) throw new EnquiryActionError(error.message, error.status);
+        throw error;
+      }
+      await notesRef(type, id).set({ billing: "invoiced" }, { merge: true });
       await ref.update({ status: "closed" });
-      await recordConsoleEvent(caller, "enquiries.activatePlan", `Activated the ${body.planId} plan from a package request`, { type, id, planId: body.planId });
-      return plan.kind === "plan" ? `The ${plan.name} plan is active (${plan.limit ?? "no"} live listings). Request closed.` : "Plan saved. Request closed.";
+      await recordConsoleEvent(caller, "enquiries.billPlan", `Billed the ${body.planId} plan from a package request`, { type, id, planId: body.planId });
+      return `${line} Request closed.`;
     }
   }
 

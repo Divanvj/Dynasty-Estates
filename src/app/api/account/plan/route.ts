@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
 
+import { LISTING_ID_PATTERN } from "@/lib/listing-stats";
 import { liveCountFor, planScopeFor } from "@/lib/server/agent-plans";
+import { packageViewFor } from "@/lib/server/payments";
 import { AdminUnavailableError, adminApp, adminAuth } from "@/lib/server/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
 /**
  * The caller's own plan and how many of its listings are live (tracker 2.15),
- * for the agent dashboard. GET with `Authorization: Bearer <ID token>`.
+ * for the agent dashboard, and for the listing wizard (lister console A3):
+ * whether the caller pays per listing (`needsPackage`) and, with
+ * `?listingId=`, that listing's package if it is the caller's.
+ * GET with `Authorization: Bearer <ID token>`.
  */
 export async function GET(request: Request) {
   if (!adminApp()) return NextResponse.json({ error: "The server isn't connected to Firebase." }, { status: 503 });
@@ -22,8 +27,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 });
   }
   const plan = await planScopeFor(uid);
+  const listingId = new URL(request.url).searchParams.get("listingId") ?? "";
+  const pkg = LISTING_ID_PATTERN.test(listingId) ? await packageViewFor(listingId, uid) : null;
   return NextResponse.json(
-    { plan, live: plan.kind === "plan" ? await liveCountFor(uid, plan) : null },
+    {
+      plan,
+      live: plan.kind === "plan" ? await liveCountFor(uid, plan) : null,
+      needsPackage: plan.kind === "private" || plan.kind === "unverified",
+      package: pkg,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

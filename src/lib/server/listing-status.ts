@@ -6,16 +6,18 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { putBackRefusal } from "@/lib/agent-plans";
 import { asPausedBy } from "@/lib/listing-labels";
-import { isOwnerMove, planOwnerMove, type OwnerListingState, type OwnerMove } from "@/lib/listing-status";
+import { isOwnerMove, missingEssentials, planOwnerMove, type OwnerListingState, type OwnerMove } from "@/lib/listing-status";
 import type { ListingLifecycleStatus } from "@/lib/types/domain";
 
 import { liveCountFor, planScopeFor } from "./agent-plans";
 import { adminDb } from "./firebase-admin";
+import { choosePackage, PaymentError, publishCoveredAfter, readPackage } from "./payments";
 import { type Caller, ownListing, SaleError } from "./sales";
 
 /**
- * S1-8 and lister console A2: one of the caller's own status moves (under
- * offer and back, pause, put back, withdraw), planned by lib/listing-status.ts.
+ * S1-8 and lister console A2: one of the caller's own status moves (send for
+ * review, under offer and back, pause, put back, withdraw), planned by
+ * lib/listing-status.ts.
  * See there for why the move is made here instead of by a browser write.
  * Errors reuse SaleError so the route reports them as /api/listings/[id]/sale
  * does. Nobody is e-mailed (design 6.7).
@@ -46,6 +48,8 @@ function stateOf(data: FirebaseFirestore.DocumentData | undefined): OwnerListing
 function alreadyDone(move: OwnerMove, data: FirebaseFirestore.DocumentData | undefined): boolean {
   const status = data?.status;
   switch (move) {
+    case "submit":
+      return false;
     case "underOffer":
       return status === "Under offer";
     case "backOnMarket":
@@ -60,6 +64,7 @@ function alreadyDone(move: OwnerMove, data: FirebaseFirestore.DocumentData | und
 }
 
 const DETAILS: Record<string, string> = {
+  "listing.submit": "Sent for review by the lister.",
   "listing.underOffer": "Marked under offer from the portal; the listing stays in search.",
   "listing.backOnMarket": "Put back on the market from the portal.",
   "listing.pause": "Paused by the lister: out of search, not counted towards the plan.",
@@ -68,18 +73,55 @@ const DETAILS: Record<string, string> = {
   "listing.withdraw": "Withdrawn by the lister.",
 };
 
+/**
+ * Send for review (lister console A3): the essentials are there, and a lister
+ * who pays per listing (a private seller, or an agent awaiting verification)
+ * has chosen its package. Review and payment then run side by side; the
+ * listing goes live once both are done.
+ */
+async function readyForReview(caller: Caller, listingId: string, listing: FirebaseFirestore.DocumentData, body: unknown): Promise<void> {
+  const missing = missingEssentials(listing);
+  if (missing.length > 0) throw new SaleError(`Still needed: ${missing.join(", ")}.`, 409);
+  const ownerId = String(listing.ownerId ?? "");
+  const scope = await planScopeFor(ownerId);
+  if (scope.kind !== "private" && scope.kind !== "unverified") return;
+  const packageId = (body as { packageId?: unknown } | null)?.packageId;
+  if (typeof packageId === "string" && packageId) {
+    try {
+      await choosePackage(listingId, packageId, caller);
+    } catch (error) {
+      if (error instanceof PaymentError) throw new SaleError(error.message, error.status === 404 ? 404 : error.status === 409 ? 409 : 400);
+      throw error;
+    }
+    return;
+  }
+  if (!(await readPackage(listingId))?.item) throw new SaleError("Choose a package to send it for review.", 400);
+}
+
 export async function applyOwnerMove(caller: Caller, listingId: string, body: unknown): Promise<{ status: ListingLifecycleStatus }> {
+  const result = await applyMove(caller, listingId, body);
+  // A pause or a withdrawal frees room on the owner's plan: a listing waiting for it goes live now.
+  if (result.freedRoom) await publishCoveredAfter(result.ownerId, caller);
+  return { status: result.status };
+}
+
+async function applyMove(
+  caller: Caller,
+  listingId: string,
+  body: unknown,
+): Promise<{ status: ListingLifecycleStatus; freedRoom: boolean; ownerId: string }> {
   const move = wantedMove(body);
   const { ref, data: first } = await ownListing(caller, listingId, FORBIDDEN);
-  if (alreadyDone(move, first)) return { status: first.status as ListingLifecycleStatus };
+  const ownerId = String(first.ownerId ?? "");
+  if (alreadyDone(move, first)) return { status: first.status as ListingLifecycleStatus, freedRoom: false, ownerId };
   const now = new Date().toISOString();
 
   // Going live must fit the owner's plan. Counting reads every listing of the
   // owner (or their agency), more than a transaction should hold, so it is
   // checked just before, as a moderator's approval is (moderation-decision.ts).
   const firstPlan = planOwnerMove(stateOf(first), move, now);
+  if (move === "submit" && firstPlan.ok) await readyForReview(caller, listingId, first, body);
   if (firstPlan.ok && firstPlan.checkPlan) {
-    const ownerId = String(first.ownerId ?? "");
     const plan = await planScopeFor(ownerId);
     const refusal = putBackRefusal(plan, await liveCountFor(ownerId, plan, listingId));
     if (refusal) throw new SaleError(refusal, 409);
@@ -91,7 +133,7 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
     if (!snap.exists) throw new SaleError("This listing no longer exists.", 404);
     const data = snap.data();
     // A second tap that raced the first finds it done: the same quiet success.
-    if (alreadyDone(move, data)) return { status: data?.status as ListingLifecycleStatus };
+    if (alreadyDone(move, data)) return { status: data?.status as ListingLifecycleStatus, freedRoom: false, ownerId };
     const plan = planOwnerMove(stateOf(data), move, now);
     if (!plan.ok) throw new SaleError(plan.message, 409);
     // The plan was checked for the listing as it was a moment ago; if it changed
@@ -104,6 +146,8 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
       status: plan.status,
       ...plan.set,
       ...Object.fromEntries(plan.clear.map((field) => [field, FieldValue.delete()])),
+      // A fresh submission is reviewed on its own merits, not against old notes.
+      ...(move === "submit" ? { moderationFeedback: FieldValue.delete() } : {}),
       updatedAt: FieldValue.serverTimestamp(),
     });
     tx.create(db.collection("audit_logs").doc(), {
@@ -114,6 +158,6 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
       details: `${from} → ${plan.status}. ${DETAILS[plan.action] ?? ""}`.trim(),
       createdAt: FieldValue.serverTimestamp(),
     });
-    return { status: plan.status };
+    return { status: plan.status, freedRoom: (move === "pause" || move === "withdraw") && (from === "Published" || from === "Under offer"), ownerId };
   });
 }

@@ -5,7 +5,8 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
-import { AgeChip, PageHeading, panelClass, primaryButtonClass, SummaryStrip } from "@/components/dashboard-ui";
+import { AgeChip, PageHeading, panelClass, primaryButtonClass, secondaryButtonClass, SummaryStrip } from "@/components/dashboard-ui";
+import { useAccountPayments } from "@/components/payment-panel";
 import RoleGuard from "@/components/role-guard";
 import TenancyApplications from "@/components/tenancy-applications";
 import { auth } from "@/lib/firebase";
@@ -38,6 +39,9 @@ export default function SellerPortal() {
   const [since] = useState(() => lastDays(30)[0]);
   const stats = useOwnerStats(user === undefined ? undefined : (user?.uid ?? null), since);
   const views = stats.rows ? viewsByListing(stats.rows) : null;
+  // Lister console A3: each listing's package, for the row of one waiting for payment.
+  const payments = useAccountPayments(user === undefined ? undefined : (user?.uid ?? null));
+  const packageOf = new Map((payments.data?.packages ?? []).map((p) => [p.listingId, p]));
 
   useEffect(() => {
     if (!auth) return;
@@ -112,9 +116,14 @@ export default function SellerPortal() {
           title="Seller portal"
           description="Your listings and the enquiries on them."
           action={
-            <Link href="/seller/listings/new" className={primaryButtonClass}>
-              List a home
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/seller/account" className={secondaryButtonClass}>
+                Account
+              </Link>
+              <Link href="/seller/listings/new" className={primaryButtonClass}>
+                List a home
+              </Link>
+            </div>
           }
         />
 
@@ -156,6 +165,8 @@ export default function SellerPortal() {
                 // Only public listings have a page to open; a draft or one
                 // waiting for review would 404.
                 const isPublic = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(item.status);
+                const bill = packageOf.get(item.id);
+                const paymentDue = bill && ((item.status === "Approved" && item.waitingFor === "payment") || (item.status === "Paused" && item.pausedBy === "payment"));
                 return (
                   <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-slate-200 bg-[#f4f7f7] dark:bg-surface-ink/70 dark:border-white/10 p-3.5">
                     <div className="min-w-0">
@@ -164,6 +175,15 @@ export default function SellerPortal() {
                         {item.price}
                         {views ? ` · ${countOf(views.get(item.id) ?? 0, "view")} in 30 days` : ""}
                       </p>
+                      {paymentDue ? (
+                        <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                          {bill.itemName}: {bill.label}.{" "}
+                          <Link href={`/seller/listings/${item.id}`} className="tap-44 relative font-semibold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-300">
+                            {bill.canUpload ? "Upload proof of payment" : "See the payment"}
+                            <span className="sr-only"> for {item.title}</span>
+                          </Link>
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <AgeChip {...statusView(item)} />

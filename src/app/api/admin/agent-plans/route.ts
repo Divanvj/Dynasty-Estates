@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { agentPlans } from "@/lib/pricing";
 import { AdminAuthError, requireAdminCaller } from "@/lib/server/admin-auth";
-import { PlanInputError, liveCountFor, planScopeFor, setAgentPlan } from "@/lib/server/agent-plans";
+import { PlanInputError, liveCountFor, planScopeFor } from "@/lib/server/agent-plans";
+import { setPlanAndPublish } from "@/lib/server/payments";
 import { AdminUnavailableError, adminDb } from "@/lib/server/firebase-admin";
 
 export const dynamic = "force-dynamic";
@@ -50,13 +51,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const caller = await requireAdminCaller(request);
-    const body = (await request.json().catch(() => null)) as { uid?: unknown; planId?: unknown; liveListings?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { uid?: unknown; planId?: unknown; liveListings?: unknown; months?: unknown } | null;
     const uid = typeof body?.uid === "string" ? body.uid : "";
     const planId = body?.planId === null ? null : typeof body?.planId === "string" ? body.planId : undefined;
     if (!uid || planId === undefined) return NextResponse.json({ error: "Send the account and a plan." }, { status: 400 });
     if (uid === caller.uid) return NextResponse.json({ error: "Another admin has to set your own plan." }, { status: 403 });
     const liveListings = typeof body?.liveListings === "number" ? body.liveListings : null;
-    const plan = await setAgentPlan(uid, planId, liveListings, caller);
+    const months = typeof body?.months === "number" ? body.months : 1;
+    const plan = await setPlanAndPublish(uid, planId, liveListings, months, caller);
     return NextResponse.json({ plan, live: plan.kind === "plan" ? await liveCountFor(uid, plan) : null });
   } catch (error) {
     return failure(error);
