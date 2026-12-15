@@ -198,8 +198,12 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
   const currentStatus = edit?.loaded.status;
   const isDraft = !edit || currentStatus === "Draft";
   const wasLive = currentStatus ? (PUBLIC_LISTING_STATUSES as readonly string[]).includes(currentStatus) : false;
-  const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : edit.canPublish ? edit.loaded.status : "Submitted";
-  const saveLabel = !edit || isDraft ? "Send for review" : edit.canPublish ? "Save changes" : "Save and send for review";
+  // A paused listing's edits go for review, an agent's too (firestore.rules,
+  // lister console A2): keeping it paused would let a moderator's pause be edited around.
+  const isPaused = currentStatus === "Paused";
+  const keepsStatus = Boolean(edit?.canPublish) && !isPaused;
+  const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : keepsStatus ? edit.loaded.status : "Submitted";
+  const saveLabel = !edit || isDraft ? "Send for review" : keepsStatus ? "Save changes" : "Save and send for review";
 
   // A new listing's form is autosaved in this browser; an edit is not, so it
   // can never overwrite the draft of a listing still being written.
@@ -411,7 +415,14 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                 <span className="font-semibold text-slate-900 dark:text-white">Moderator&rsquo;s note:</span> &ldquo;{edit.loaded.moderationFeedback}&rdquo;
               </p>
             ) : null}
-            {!edit.canPublish && !isDraft ? (
+            {isPaused ? (
+              <p role="note" className="text-amber-900 dark:text-amber-200">
+                Saving sends this listing for review. It goes back on the market once approved.
+                {edit.canPublish && edit.loaded.pausedBy === "owner"
+                  ? " To skip review, put it back on the market first, then edit it."
+                  : ""}
+              </p>
+            ) : !edit.canPublish && !isDraft ? (
               <p role="note" className="text-amber-900 dark:text-amber-200">
                 {wasLive
                   ? "This listing is live. When you save, your changes go to a moderator and the listing is hidden from buyers until it is approved again."
