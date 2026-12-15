@@ -1,3 +1,34 @@
+# Handover — 15 Dec 2026 (LEADEPC346, moving to a new device and account)
+
+**All work is on `main` and live.** Nothing from LEADEPC346 is left unpushed, and no branch or claim is open.
+
+**Merged 15 Dec**, all tested and all ticked off in the tracker:
+- #46 Console 4d: integrity Fix buttons; Resend for failed e-mails (`mail_retry`, 14 days).
+- #47 Listing insights (2.22): buyer demand, week on week, reply times, review status.
+- #48 `npm run dev:emulators`: local development on the emulators, see `docs/LOCAL-DEV.md`.
+- #49 "Listed N days ago" on the listing page (2.25).
+- #50 Accessibility fixes (2.26).
+- #51 AI search design (`docs/superpowers/specs/2026-12-09-ai-search-design.md`): **the owner's decisions in its section 9 come before any code.**
+- #52 Threat model 2.0 (`docs/THREAT_MODEL_SECURITY.md`), with new tracker item 3.12 (HSTS, CSP clean-up, security.txt, Dependabot).
+- The server-side end-to-end tests are now in the repo: `npm run test:e2e` (`tests/e2e/`, on the emulators).
+
+**Next, in order:**
+1. The owner's UI/UX brief, then the hero refresh (steps 21–22).
+2. Enforce the CSP, adding HSTS and removing the Vercel hosts (1.2, 3.12). This was due 11 Dec.
+3. AI search, once the owner has decided.
+4. The POPIA shortlist (needs the owner's full name).
+5. The rest of 2.25 ("Report this listing", 60-day pause: owner's say).
+6. Developer test accounts off live (owner's OK).
+
+**What is not in git and must be set up on the new device**, never committed (the repo is public):
+- `.env.local`: copy it from the old device or the owner. `.env.example` lists every key.
+- Key JSONs and `TEST_ACCOUNTS.md`: each machine creates its own developer login (see `CLAUDE.md`). Day-to-day work needs neither: use `npm run dev:emulators`.
+- `.firebaserc` (alias `dynasty` → `dynasty-estates`), and the preview launch configs `dynasty-dev` / `dynasty-emulators` in the parent folder's `.claude/launch.json`: optional.
+- The new machine name goes in `WORKING_ON.md` claims and branch prefixes, in place of LEADEPC346.
+- The go-live tracker is a Claude artifact shared to the old account (slug `413a95a0-60ae-4c67-9838-31b29791f7c5`). Share it with the new account, or it can't be read or updated.
+
+---
+
 # Handover — 7 Dec 2026 (LEADEPC346)
 
 Read this first, then `COLLABORATION.md`, `WORKING_ON.md` and the go-live tracker (the Claude
