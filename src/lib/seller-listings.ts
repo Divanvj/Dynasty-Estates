@@ -297,17 +297,17 @@ function editableListingFields(formData: ListingFormData, status: ListingLifecyc
   };
 }
 
-export async function createSellerListing(formData: ListingFormData): Promise<string> {
+/**
+ * Files a new listing as a draft. Sending it for review is the server's move
+ * (PUT /api/listings/[id]/status { move: "submit" }, lister console A3).
+ */
+export async function createSellerListing(formData: ListingFormData): Promise<{ id: string; physicalPropertyId: string }> {
   if (!isFirebaseConfigured || !db) {
     throw new Error("Firebase database is not configured.");
   }
 
   const photos = formData.photos ?? [];
-  const image = photos[0]?.url ?? formData.image;
-  const status = formData.status ?? "Submitted";
-  if (status === "Submitted" && !image) {
-    throw new Error("Add at least one photo before sending it for review.");
-  }
+  const status: ListingLifecycleStatus = "Draft";
 
   // The physical property (size, rooms, location) and the listing that points
   // at it are written in one batch. The physical record used to be saved on
@@ -356,7 +356,7 @@ export async function createSellerListing(formData: ListingFormData): Promise<st
   addPhotoFingerprints(batch, listing.id, formData.ownerId, photos);
   await batch.commit();
 
-  return listing.id;
+  return { id: listing.id, physicalPropertyId: physicalPropertyRef.id };
 }
 
 export async function updateListingStatus(listingId: string, status: ListingLifecycleStatus): Promise<void> {
@@ -486,9 +486,9 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
 }
 
 /**
- * Saves the owner's edits. The caller picks the resulting status: a private
- * seller's changes go back to moderation (the rules don't let them publish),
- * an agent's or admin's keep the listing's status. Only photos added in this
+ * Saves the owner's edits. The caller picks the resulting status: a draft
+ * (which the wizard then sends for review through the server), or an agent's
+ * or admin's edit keeping the listing's status. Only photos added in this
  * edit get fingerprints; they commit in one batch with the listing.
  */
 export async function updateSellerListing(
@@ -499,10 +499,6 @@ export async function updateSellerListing(
 ): Promise<void> {
   if (!isFirebaseConfigured || !db) throw new Error("Firebase database is not configured.");
   const photos = formData.photos ?? [];
-  if (status === "Submitted" && photos.length === 0) {
-    throw new Error("Add at least one photo before sending it for review.");
-  }
-
   const { slug, ...fields } = editableListingFields(formData, status);
   const batch = writeBatch(db);
   batch.update(doc(db, "properties", listingId), {
@@ -510,8 +506,6 @@ export async function updateSellerListing(
     // The public address follows a new title. With the title unchanged, the
     // stored address stays: a copy's has its own ending (lib/listing-slug.ts).
     ...(edit.form && slugify(edit.form.title) === slug ? {} : { slug }),
-    // A fresh submission is reviewed on its own merits, not against old notes.
-    ...(status === "Submitted" ? { moderationFeedback: deleteField() } : {}),
     // Listings filed before item 1.5 carry the owner's e-mail address in
     // public view; the next edit removes it.
     ownerEmail: deleteField(),

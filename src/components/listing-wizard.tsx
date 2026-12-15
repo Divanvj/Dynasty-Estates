@@ -28,9 +28,11 @@ import {
   type ListingFormData,
   type ListingLifecycleStatus,
 } from "@/lib/seller-listings";
-import { countOf, formatListingPrice, formatNumber, formatPriceInput } from "@/lib/formatters";
+import { countOf, formatListingPrice, formatNumber, formatPriceInput, formatZAR } from "@/lib/formatters";
 import { statusView } from "@/lib/listing-labels";
-import { planOwnerMove } from "@/lib/listing-status";
+import { missingEssentials, planOwnerMove } from "@/lib/listing-status";
+import type { BillStatus } from "@/lib/payments";
+import { packagesFor } from "@/lib/pricing";
 import { SCORE_FIX, type ScoreKey } from "@/lib/listing-score";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import type { ListingPhoto } from "@/lib/photo-intake";
@@ -212,8 +214,56 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
     const plan = planOwnerMove({ status: "Paused", pausedBy: edit.loaded.pausedBy, pausedAt: edit.loaded.pausedAt }, "putBack", openedAt);
     return plan.ok && plan.status !== "Submitted";
   })();
-  const saveStatus: ListingLifecycleStatus = !edit || isDraft ? "Submitted" : keepsStatus ? edit.loaded.status : "Submitted";
+  // Saving either keeps the listing's status (an agent's live edit) or sends it
+  // for review: the browser saves a draft and the server sends it (lister console A3).
+  const saveTarget: "keep" | "submit" = edit && !isDraft && keepsStatus ? "keep" : "submit";
   const saveLabel = !edit || isDraft ? "Send for review" : keepsStatus ? "Save changes" : "Save and send for review";
+
+  // The listing as last saved here. After a draft is saved but not sent, the
+  // next try updates it instead of filing a second listing.
+  const [saved, setSaved] = useState<{
+    listingId: string;
+    physicalPropertyId: string | null;
+    existingPhotoIds: string[];
+    form: Pick<ListingFormData, "photos" | "floorPlan" | "title">;
+  } | null>(null);
+
+  // A lister who pays per listing (a private seller, or an agent awaiting
+  // verification) chooses its package before sending it for review.
+  const [packageInfo, setPackageInfo] = useState<{
+    needsPackage: boolean;
+    package: { name: string; status: BillStatus; label: string; next: string; item: { kind: string; packageId?: string } | null } | null;
+  } | null>(null);
+  const [chosenPackage, setChosenPackage] = useState<string | null>(null);
+  const listingIdForPackage = edit?.listingId ?? "";
+  useEffect(() => {
+    if (!firebaseUser) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const query = listingIdForPackage ? `?listingId=${encodeURIComponent(listingIdForPackage)}` : "";
+        const response = await fetch(`/api/account/plan${query}`, { headers: { Authorization: `Bearer ${await firebaseUser.getIdToken()}` } });
+        if (!response.ok || cancelled) return;
+        const body = (await response.json()) as NonNullable<typeof packageInfo>;
+        if (cancelled) return;
+        setPackageInfo({ needsPackage: Boolean(body.needsPackage), package: body.package ?? null });
+        // Their own earlier choice, if it can still change.
+        const earlier = body.package?.item?.packageId;
+        if (earlier && (body.package?.status === "not_paid" || body.package?.status === "invoice_sent")) setChosenPackage(earlier);
+      } catch {
+        // The server checks the package again when the listing is sent.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseUser, listingIdForPackage]);
+  const offeredPackages = packagesFor(formData.listingType === "rent" ? "rent" : "sale");
+  const packageChoice = offeredPackages.some((p) => p.id === chosenPackage) ? chosenPackage : null;
+  const packageFixed = packageInfo?.package && ["proof_uploaded", "paid", "free"].includes(packageInfo.package.status) ? packageInfo.package : null;
+  const needsChoice = saveTarget === "submit" && Boolean(packageInfo?.needsPackage) && !packageFixed;
+  const packageMissing = needsChoice && !packageChoice;
+  const packageReasonId = useId();
 
   // A new listing's form is autosaved in this browser; an edit is not, so it
   // can never overwrite the draft of a listing still being written.
@@ -326,29 +376,25 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
     requestAnimationFrame(() => revealFix(key));
   }
 
-  async function handleComplete(statusToSubmit: ListingLifecycleStatus) {
+  /** "draft" saves a draft; "submit" saves a draft and sends it for review; "keep" saves an agent's edit as it stands. */
+  async function handleComplete(target: "draft" | "submit" | "keep") {
     if (!user) {
       setError("Please sign in before saving or submitting your listing.");
       return;
     }
 
-    const missing = [
-      !formData.title && "a headline",
-      !formData.price && (formData.listingType === "rent" ? "the rent" : "the price"),
-      !formData.description && "a description",
-      // A draft can wait for the rest.
-      ...(statusToSubmit === "Draft"
-        ? []
-        : [
-            !formData.city && "the city",
-            !formData.province && "the province",
-            !formData.type && "the property type",
-            formData.beds === undefined && "the bedrooms",
-            formData.baths === undefined && "the bathrooms",
-          ]),
-    ].filter((item): item is string => Boolean(item));
+    // A draft can wait for the rest.
+    const missing =
+      target === "draft"
+        ? missingEssentials({ ...formData, image: coverUrl }).filter((item) => ["a headline", "the price", "the rent", "a description"].includes(item))
+        : missingEssentials({ ...formData, image: coverUrl });
     if (missing.length > 0) {
       setError(`Still needed: ${missing.join(", ")}.`);
+      return;
+    }
+    if (target === "submit" && packageMissing) {
+      goToStep(6);
+      setError("Choose a package to send it for review.");
       return;
     }
 
@@ -356,6 +402,8 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
     setLoading(true);
 
     try {
+      // Sending for review is the server's move: the browser only saves a draft.
+      const status: ListingLifecycleStatus = target === "keep" && edit ? edit.loaded.status : "Draft";
       const province = formData.province ?? "";
       const fullLocation = [formData.suburb, formData.city, province].filter(Boolean).join(", ");
       const listing: ListingFormData = {
@@ -367,17 +415,46 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
         image: coverUrl,
         gallery: [],
         location: fullLocation,
-        status: statusToSubmit,
+        status,
       };
 
-      if (edit) {
-        await updateSellerListing(edit.listingId, edit.loaded, listing, statusToSubmit);
-        router.push(edit.returnTo);
+      const before = saved ?? (edit ? { listingId: edit.listingId, ...edit.loaded } : null);
+      let listingId: string;
+      let physicalPropertyId: string | null;
+      if (before) {
+        await updateSellerListing(before.listingId, before, listing, status);
+        listingId = before.listingId;
+        physicalPropertyId = before.physicalPropertyId;
       } else {
-        await createSellerListing(listing);
+        const created = await createSellerListing(listing);
+        listingId = created.id;
+        physicalPropertyId = created.physicalPropertyId;
         if (draftKey) localStorage.removeItem(draftKey);
-        router.push(doneHref);
       }
+      const photos = listing.photos ?? [];
+      setSaved({ listingId, physicalPropertyId, existingPhotoIds: photos.map((p) => p.id), form: { photos, floorPlan: listing.floorPlan, title: listing.title } });
+
+      if (target === "submit") {
+        let reason = "";
+        try {
+          const response = await fetch(`/api/listings/${listingId}/status`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${firebaseUser ? await firebaseUser.getIdToken() : ""}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ move: "submit", ...(needsChoice && packageChoice ? { packageId: packageChoice } : {}) }),
+          });
+          if (!response.ok) {
+            const body = (await response.json().catch(() => null)) as { error?: string } | null;
+            reason = body?.error ?? "try again in a moment.";
+          }
+        } catch {
+          reason = "the connection dropped. Try again in a moment.";
+        }
+        if (reason) {
+          setError(`Saved as a draft, but it wasn't sent for review: ${reason}`);
+          return;
+        }
+      }
+      router.push(edit ? edit.returnTo : doneHref);
       router.refresh();
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Unable to save listing.");
@@ -1014,8 +1091,60 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                 </div>
               </div>
 
+              {needsChoice ? (
+                <fieldset className="rounded-card border border-white/80 bg-white/70 p-5 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel">
+                  <legend className="sr-only">Choose a package</legend>
+                  <h2 aria-hidden="true" className="text-sm font-semibold text-slate-900 dark:text-white">Choose a package</h2>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">We check your listing and e-mail you an invoice. It goes live once both are done.</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {offeredPackages.map((p) => (
+                      <label
+                        key={p.id}
+                        className={`flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors ${
+                          packageChoice === p.id
+                            ? "border-[var(--brand-teal-deep)] bg-emerald-50/80 dark:border-emerald-500/60 dark:bg-emerald-500/10"
+                            : "border-slate-200 bg-white/70 hover:border-slate-300 dark:border-white/10 dark:bg-surface-ink/60 dark:hover:border-white/20"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="listing-package"
+                            value={p.id}
+                            checked={packageChoice === p.id}
+                            onChange={() => {
+                              setChosenPackage(p.id);
+                              if (error === "Choose a package to send it for review.") setError("");
+                            }}
+                            className="h-4 w-4 accent-[var(--brand-teal-deep)]"
+                          />
+                          <span className="font-semibold text-slate-900 dark:text-white">{p.name}</span>
+                        </span>
+                        <span className="text-slate-700 dark:text-slate-300">
+                          {p.durationDays} days live · <span className="tabular-nums">{formatZAR(p.priceZAR)}</span>
+                        </span>
+                        <span className="text-xs text-slate-600 dark:text-slate-400">{p.note}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">Its days start when it goes live, so the time in review isn&rsquo;t counted.</p>
+                  {packageMissing ? (
+                    <p id={packageReasonId} className="mt-2 text-sm font-medium text-amber-900 dark:text-amber-200">
+                      Choose a package to send it for review.
+                    </p>
+                  ) : null}
+                </fieldset>
+              ) : packageFixed ? (
+                <div className="rounded-card border border-white/80 bg-white/70 p-5 text-sm shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel">
+                  <p className="text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-white">Package:</span> {packageFixed.name || "Chosen"} · {packageFixed.label}
+                  </p>
+                  {packageFixed.next ? <p className="mt-1 text-slate-600 dark:text-slate-400">{packageFixed.next}</p> : null}
+                </div>
+              ) : null}
+
               {error && (
-                <div className="rounded-2xl border border-rose-300/40 bg-rose-100/70 dark:bg-rose-950/40 dark:border-rose-500/30 dark:text-rose-200 p-3 text-xs text-rose-800">
+                <div role="alert" className="rounded-2xl border border-rose-300/40 bg-rose-100/70 dark:bg-rose-950/40 dark:border-rose-500/30 dark:text-rose-200 p-3 text-xs text-rose-800">
                   {error}
                 </div>
               )}
@@ -1043,7 +1172,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => void handleComplete(isDraft ? "Draft" : saveStatus)}
+                      onClick={() => void handleComplete(isDraft ? "draft" : saveTarget)}
                       className="pill-lg border border-slate-300 bg-white/70 font-semibold text-slate-800 hover:bg-white disabled:opacity-50 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white transition-all cursor-pointer"
                     >
                       {loading ? "Saving…" : isDraft ? "Save as draft" : saveLabel}
@@ -1063,7 +1192,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => void handleComplete("Draft")}
+                      onClick={() => void handleComplete("draft")}
                       className="pill-lg border border-slate-300 bg-white/70 font-semibold text-slate-800 hover:bg-white disabled:opacity-50 dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white transition-all cursor-pointer"
                     >
                       Save as draft
@@ -1071,8 +1200,9 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                   ) : null}
                   <button
                     type="button"
-                    disabled={loading}
-                    onClick={() => void handleComplete(saveStatus)}
+                    disabled={loading || packageMissing}
+                    aria-describedby={packageMissing ? packageReasonId : undefined}
+                    onClick={() => void handleComplete(saveTarget)}
                     className="pill-lg bg-[var(--brand-teal-deep)] font-semibold text-white shadow-md hover:bg-[var(--brand-teal-hover)] disabled:opacity-50 dark:bg-emerald-700 dark:text-white dark:border dark:border-emerald-500/50 dark:shadow-[0_0_15px_rgba(16,185,129,0.35)] dark:hover:bg-emerald-800 transition-all cursor-pointer"
                   >
                     {loading ? (edit ? "Saving…" : "Sending…") : saveLabel}

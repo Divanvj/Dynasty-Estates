@@ -5,7 +5,8 @@ import "server-only";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 import type { PlanScope } from "@/lib/agent-plans";
-import { asCoverRecord, coverState, GRACE_DAYS, isBillStatus, packageBill, startCover, type CoverRecord } from "@/lib/payments";
+import { formatDate } from "@/lib/formatters";
+import { asCoverRecord, coverState, coverWords, GRACE_DAYS, isBillStatus, packageBill, startCover, type BillItem, type BillStatus, type CoverRecord } from "@/lib/payments";
 import { listingPackages } from "@/lib/pricing";
 
 import { countedOwners, liveCountFor, planScopeFor } from "./agent-plans";
@@ -46,6 +47,26 @@ export async function readPackage(listingId: string): Promise<StoredPackage | nu
   const data = (await adminDb().doc(`${PACKAGES}/${listingId}`).get()).data();
   if (!data || !isBillStatus(data.status)) return null;
   return { ...asCoverRecord(data), ownerId: String(data.ownerId ?? ""), listingId };
+}
+
+export type PackageView = {
+  item: BillItem | null;
+  /** The package's name ("Sell 90"), or "" for none. */
+  name: string;
+  status: BillStatus;
+  label: string;
+  next: string;
+  endsAt: string | null;
+};
+
+/** A listing's package as its owner sees it; null when there is none or it isn't theirs. */
+export async function packageViewFor(listingId: string, ownerUid: string, now = new Date()): Promise<PackageView | null> {
+  const pkg = await readPackage(listingId);
+  if (!pkg || pkg.ownerId !== ownerUid) return null;
+  const state = coverState(pkg, now);
+  const words = coverWords(state, formatDate, pkg.item?.kind);
+  const name = pkg.item?.kind === "package" ? (listingPackages.find((p) => p.id === (pkg.item as { packageId: string }).packageId)?.name ?? "") : "";
+  return { item: pkg.item, name, status: pkg.status, label: words.label, next: words.next, endsAt: state.endsAt };
 }
 
 export type ListingCover = { covered: boolean; waitingFor: "payment" | "room" | null; scope: PlanScope };

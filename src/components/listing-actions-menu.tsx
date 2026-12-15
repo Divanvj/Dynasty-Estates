@@ -9,11 +9,10 @@ import { ChevronDownIcon, EllipsisIcon } from "@/components/icons";
 import { accountApi } from "@/lib/account-api";
 import { copyRefusal } from "@/lib/listing-copy";
 import { statusView } from "@/lib/listing-labels";
-import { MOVE_COPY, ownerMoves, WITHDRAW_BODY_NO_COPY, type OwnerMove } from "@/lib/listing-status";
+import { MOVE_COPY, ownerMoves, type MenuMove } from "@/lib/listing-status";
 import { saleWords } from "@/lib/sales";
 import { CLOSED_LISTING_STATUSES, type SellerListing } from "@/lib/seller-listings";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
-import { useIsDeveloperAccount, useUserRole } from "@/lib/use-user-role";
 
 /**
  * The "More" menu on a listing (lister console design 6.7), on the listing's
@@ -64,19 +63,15 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState<OwnerMove | null>(null);
+  const [confirming, setConfirming] = useState<MenuMove | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   // The 30-day rule is checked again by the server; the page's opening time is near enough here.
   const [now] = useState(() => new Date().toISOString());
 
-  const developer = useIsDeveloperAccount();
-  const { role } = useUserRole();
-  // Whoever may start a listing today may copy one (decision 14): agents and
-  // developer accounts. Copy isn't offered for a listing that wasn't approved.
-  const canCopy = developer || role === "Agent";
-  const showCopy = canCopy && copyRefusal(listing) === null;
+  // Any owner may copy their listing into a draft (lister console A3); not one that wasn't approved.
+  const showCopy = copyRefusal(listing) === null;
   const closed = CLOSED_LISTING_STATUSES.includes(listing.status);
   const isPublic = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(listing.status);
   const live = listing.status === "Published" || listing.status === "Under offer";
@@ -159,7 +154,7 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
     }
   }
 
-  async function apply(move: OwnerMove) {
+  async function apply(move: MenuMove) {
     setBusy(true);
     setError(null);
     try {
@@ -331,7 +326,7 @@ export function ListingActionsMenu({ listing, basePath, from, onChanged, onMarkS
       <ConfirmDialog
         open={confirming !== null}
         title={copyText?.title ?? ""}
-        body={confirming === "withdraw" && !canCopy ? WITHDRAW_BODY_NO_COPY : copyText?.body ?? ""}
+        body={copyText?.body ?? ""}
         confirmLabel={copyText?.confirm ?? ""}
         busy={busy}
         onConfirm={() => {

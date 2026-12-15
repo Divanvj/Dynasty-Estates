@@ -15,8 +15,32 @@ assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULA
 const { adminAuth, adminDb } = await import("../../src/lib/server/firebase-admin.ts");
 const P = await import("../../src/lib/server/payments.ts");
 const { planScopeFor, setAgentPlan } = await import("../../src/lib/server/agent-plans.ts");
+const { PUT } = await import("../../src/app/api/listings/[id]/status/route.ts");
+const { GET: PLAN } = await import("../../src/app/api/account/plan/route.ts");
 const auth = adminAuth();
 const db = adminDb();
+const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+
+async function signIn(email, password) {
+  const res = await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  const body = await res.json();
+  assert.ok(body.idToken, `signed in ${email}`);
+  return body.idToken;
+}
+async function move(token, id, body) {
+  const res = await PUT(
+    new Request(`http://localhost/api/listings/${id}/status`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+  return { status: res.status, body: await res.json() };
+}
 const DAY = 86_400_000;
 const BY = { uid: "admin1", email: "admin1@example.test" };
 
@@ -134,6 +158,62 @@ await rejects(() => setAgentPlan("agent1", "team", null, 2, BY), /1, 3, 6 or 12 
 await setAgentPlan("agent1", null, null, 1, BY);
 assert.equal((await planScopeFor("agent1")).planId, "discovery", "ended by an admin");
 assert.equal((await db.doc("agent_plans/agent1").get()).data().history.length, 3, "the history stays");
+
+// --- Send for review: on the server, with a package for a private lister.
+const ESSENTIALS = { title: "A home", price: "1 500 000", description: "Light and quiet", city: "Durban", province: "KwaZulu-Natal", type: "House", beds: 3, baths: 2, image: "https://example.test/p.jpg" };
+const privateToken = await signIn("private1@example.test", PW);
+await seed("S1", { ownerId: "private1", status: "Draft", title: "", image: "" });
+let r = await move(privateToken, "S1", { move: "submit" });
+assert.equal(r.status, 409);
+assert.match(r.body.error, /^Still needed: .*a headline.*a photo\.$/);
+await seed("S2", { ownerId: "private1", status: "Needs changes", moderationFeedback: "Brighter photos", ...ESSENTIALS });
+r = await move(privateToken, "S2", { move: "submit" });
+assert.equal(r.status, 400);
+assert.equal(r.body.error, "Choose a package to send it for review.");
+assert.equal((await get("S2")).status, "Needs changes", "nothing changed");
+r = await move(privateToken, "S2", { move: "submit", packageId: "rent-30" });
+assert.equal(r.status, 400, "a sale listing takes a sale package");
+r = await move(privateToken, "S2", { move: "submit", packageId: "sell-30" });
+assert.equal(r.status, 200);
+assert.equal(r.body.status, "Submitted");
+const s2 = await get("S2");
+assert.equal(s2.status, "Submitted");
+assert.ok(s2.submittedAt);
+assert.equal(s2.moderationFeedback, undefined, "reviewed on its own merits");
+assert.equal((await pkg("S2")).item.packageId, "sell-30");
+assert.equal((await audits("S2", "listing.submit")).length, 1);
+// Sent back again: the package is already chosen, so it isn't asked for twice.
+await db.doc("properties/S2").update({ status: "Needs changes" });
+assert.equal((await move(privateToken, "S2", { move: "submit" })).status, 200);
+// Agents on a plan and developers need no package.
+await seed("G7", { ownerId: "agent1", status: "Draft", ...ESSENTIALS });
+assert.equal((await move(await signIn("agent1@example.test", PW), "G7", { move: "submit" })).status, 200);
+assert.equal(await pkg("G7"), undefined);
+await seed("D2", { ownerId: "dev1", status: "Draft", ...ESSENTIALS });
+assert.equal((await move(await signIn("dev1@example.test", PW), "D2", { move: "submit" })).status, 200);
+// An agent awaiting verification lists privately, with a package.
+await seed("U2", { ownerId: "agent2", status: "Draft", ...ESSENTIALS });
+const unverified = await signIn("agent2@example.test", PW);
+assert.equal((await move(unverified, "U2", { move: "submit" })).status, 400);
+assert.equal((await move(unverified, "U2", { move: "submit", packageId: "sell-90" })).status, 200);
+// What the wizard asks: whether a package is needed, and the listing's package.
+const plan = async (token, query = "") => {
+  const res = await PLAN(new Request(`http://localhost/api/account/plan${query}`, { headers: { Authorization: `Bearer ${token}` } }));
+  return { status: res.status, body: await res.json() };
+};
+r = await plan(privateToken, "?listingId=S2");
+assert.equal(r.body.needsPackage, true);
+assert.deepEqual(r.body.package.item, { kind: "package", packageId: "sell-30", days: 30, amountZAR: 399 });
+assert.equal(r.body.package.name, "Sell 30");
+assert.equal(r.body.package.status, "not_paid");
+assert.equal(r.body.package.label, "Not paid yet");
+assert.equal((await plan(privateToken, "?listingId=G7")).body.package, null, "someone else's listing says nothing");
+assert.equal((await plan(privateToken)).body.package, null);
+assert.equal((await plan(await signIn("agent1@example.test", PW))).body.needsPackage, false);
+assert.equal((await plan(unverified)).body.needsPackage, true);
+
+// Only a draft or a listing sent back can be sent.
+assert.match((await move(privateToken, "S2", { move: "submit" })).body.error, /already waiting for review/);
 
 console.log("payments end to end: all assertions passed");
 process.exit(0);

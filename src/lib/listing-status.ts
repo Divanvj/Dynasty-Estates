@@ -24,7 +24,8 @@ import type { ListingLifecycleStatus } from "./types/domain";
 
 export const PUT_BACK_DAYS = 30;
 
-export const OWNER_MOVES = ["underOffer", "backOnMarket", "pause", "putBack", "withdraw"] as const;
+/** "submit" is sent by the wizard's "Send for review" (lister console A3), not the More menu. */
+export const OWNER_MOVES = ["submit", "underOffer", "backOnMarket", "pause", "putBack", "withdraw"] as const;
 export type OwnerMove = (typeof OWNER_MOVES)[number];
 
 export function isOwnerMove(value: unknown): value is OwnerMove {
@@ -62,9 +63,24 @@ function refuse(message: string): MovePlan {
   return { ok: false, message };
 }
 
+/** How a listing that can't be sent for review stands, in the lister's words. */
+const ALREADY: Record<string, string> = {
+  Submitted: "waiting for review",
+  Approved: "approved",
+  Published: "live",
+  "Under offer": "live",
+  Paused: "paused",
+  Sold: "sold",
+  Rented: "let",
+  Archived: "withdrawn",
+};
+
 export function planOwnerMove(listing: OwnerListingState, move: OwnerMove, nowIso: string): MovePlan {
   const status = listing.status;
   switch (move) {
+    case "submit":
+      if (status !== "Draft" && status !== "Needs changes") return refuse(`This listing is already ${ALREADY[status] ?? "sent"}.`);
+      return { ok: true, status: "Submitted", set: { submittedAt: nowIso }, clear: [], action: "listing.submit", checkPlan: false };
     case "underOffer":
       if (status !== "Published") return refuse("Only a live listing can be marked as under offer.");
       return { ok: true, status: "Under offer", set: {}, clear: [], action: "listing.underOffer", checkPlan: false };
@@ -114,15 +130,38 @@ export function planOwnerMove(listing: OwnerListingState, move: OwnerMove, nowIs
   }
 }
 
+export type MenuMove = Exclude<OwnerMove, "submit">;
+
+/**
+ * What a listing still needs before it can be sent for review, in the
+ * wizard's own words ("Still needed: a photo, the city."). The wizard checks
+ * it as the lister types; the server checks the stored listing again.
+ */
+export function missingEssentials(listing: Record<string, unknown>): string[] {
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
+  const answered = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+  return [
+    !text(listing.title) && "a headline",
+    !text(listing.price) && (listing.listingType === "rent" ? "the rent" : "the price"),
+    !text(listing.description) && "a description",
+    !text(listing.city) && "the city",
+    !text(listing.province) && "the province",
+    !text(listing.type) && "the property type",
+    !answered(listing.beds) && "the bedrooms",
+    !answered(listing.baths) && "the bathrooms",
+    !text(listing.image) && "a photo",
+  ].filter((item): item is string => Boolean(item));
+}
+
 /** The moves the menu offers: exactly those the planner accepts now. */
-export function ownerMoves(listing: OwnerListingState, nowIso: string): OwnerMove[] {
-  return OWNER_MOVES.filter((move) => planOwnerMove(listing, move, nowIso).ok);
+export function ownerMoves(listing: OwnerListingState, nowIso: string): MenuMove[] {
+  return OWNER_MOVES.filter((move): move is MenuMove => move !== "submit" && planOwnerMove(listing, move, nowIso).ok);
 }
 
 type MoveCopy = { button: string; title: string; body: string; confirm: string };
 
 /** What each move is called and what it does, in one place for both portals. */
-export const MOVE_COPY: Record<OwnerMove, MoveCopy> = {
+export const MOVE_COPY: Record<MenuMove, MoveCopy> = {
   underOffer: {
     button: "Mark as under offer",
     title: "Mark this listing as under offer?",
@@ -154,6 +193,3 @@ export const MOVE_COPY: Record<OwnerMove, MoveCopy> = {
     confirm: "Withdraw",
   },
 };
-
-/** For a lister who can't copy a listing yet (private sellers until A3). */
-export const WITHDRAW_BODY_NO_COPY = "It comes off Dynasty and can't be put back. Pause it instead if you may want it back.";
