@@ -15,6 +15,7 @@ import { deleteObject, ref } from "firebase/storage";
 
 import { db, isFirebaseConfigured, storage } from "./firebase";
 import { formatListingPrice } from "./formatters";
+import { listingScore, scoreInputFromDoc, type ScoreInput } from "./listing-score";
 import { addPhotoFingerprints, type ListingFloorPlan, type ListingPhoto } from "./photo-intake";
 import type { ListingLifecycleStatus } from "./types/domain";
 import { parseTourUrl } from "./virtual-tour";
@@ -50,12 +51,16 @@ export type SellerListing = {
   moderationFeedback?: string;
   city?: string;
   publishedAt?: string;
-  /** Listing-quality facts for the health checklist (Phase B). */
+  /** The listing score's facts (`lib/listing-score.ts`). */
   photoCount?: number;
   hasFloorPlan?: boolean;
   hasTour?: boolean;
   hasShowDay?: boolean;
   descriptionLength?: number;
+  /** Sale: the monthly rates are given. Rental: the deposit is. */
+  hasTrueCost?: boolean;
+  /** Solar, a battery inverter, a borehole or water tanks is ticked. */
+  hasBackup?: boolean;
   /** Agent compliance (PLAN.md F3): the mandate held and when the seller signed the disclosure form. */
   mandateType?: MandateType;
   /** "YYYY-MM-DD", self-attested by the agent; no document is stored. */
@@ -101,35 +106,41 @@ export type ListingFormData = {
   status?: ListingLifecycleStatus;
 };
 
-export function calculateListingQualityScore(data: Partial<ListingFormData>): {
-  score: number;
-  recommendations: string[];
-} {
-  let score = 0;
-  const recommendations: string[] = [];
+/** The listing score's facts from a listing as the console loads it. */
+export function scoreInputOf(listing: SellerListing): ScoreInput {
+  return {
+    photoCount: listing.photoCount ?? 0,
+    descriptionLength: listing.descriptionLength ?? 0,
+    floorSizeSqm: listing.floorSizeSqm ?? null,
+    hasFloorPlan: Boolean(listing.hasFloorPlan),
+    hasTour: Boolean(listing.hasTour),
+    hasShowDay: Boolean(listing.hasShowDay),
+    hasTrueCost: Boolean(listing.hasTrueCost),
+    hasBackup: Boolean(listing.hasBackup),
+  };
+}
 
-  if (data.title && data.title.length > 8) score += 15;
-  else recommendations.push("Add a headline");
-
-  if (data.location && data.location.length > 4) score += 15;
-  else recommendations.push("Add the suburb and city");
-
-  if (data.price) score += 15;
-  else recommendations.push("Add the price or rent");
-
-  if (data.beds != null && data.baths != null) score += 10;
-  else recommendations.push("Add the bedrooms and bathrooms");
-
-  if (data.description && data.description.length > 60) score += 20;
-  else recommendations.push("Write more than 60 characters about the home");
-
-  if (data.image && data.image.startsWith("http")) score += 15;
-  else recommendations.push("Add at least one photo");
-
-  if (data.features && data.features.length >= 3) score += 10;
-  else recommendations.push("Tick at least 3 features");
-
-  return { score: Math.min(score, 100), recommendations };
+/**
+ * The listing score of a wizard form, worked out from the fields exactly as
+ * they will be stored, so the wizard shows the number the listing gets.
+ */
+export function formScore(formData: Partial<ListingFormData>) {
+  const photos = formData.photos ?? [];
+  const image = photos[0]?.url ?? formData.image;
+  return listingScore(
+    scoreInputFromDoc({
+      gallery: photos.length > 0 ? photos.map((photo) => photo.url) : formData.gallery ?? (image ? [image] : []),
+      description: formData.description,
+      floorSizeSqm: formData.floorSizeSqm,
+      floorPlanUrl: formData.floorPlan?.url,
+      virtualTourUrl: parseTourUrl(formData.virtualTourUrl)?.url,
+      onShow: formData.onShow,
+      listingType: formData.listingType,
+      depositRequired: formData.depositRequired,
+      ratesAndTaxes: formData.ratesAndTaxes,
+      features: formData.features,
+    }),
+  );
 }
 
 export async function getSellerListings(ownerId: string): Promise<SellerListing[]> {
@@ -140,6 +151,9 @@ export async function getSellerListings(ownerId: string): Promise<SellerListing[
   const snapshot = await getDocs(query(collection(db, "properties"), where("ownerId", "==", ownerId)));
   return snapshot.docs.map((item) => {
     const data = item.data();
+    // Worked out afresh rather than read from `qualityScore`: listings saved
+    // before the one score (A2) still carry the old formula's number.
+    const score = scoreInputFromDoc(data);
     return {
       id: item.id,
       propertyId: data.propertyId ?? item.id,
@@ -158,7 +172,7 @@ export async function getSellerListings(ownerId: string): Promise<SellerListing[
       erfSizeSqm: data.erfSizeSqm ? Number(data.erfSizeSqm) : undefined,
       floorSizeSqm: data.floorSizeSqm ? Number(data.floorSizeSqm) : undefined,
       features: Array.isArray(data.features) ? data.features : [],
-      qualityScore: Number(data.qualityScore ?? 75),
+      qualityScore: listingScore(score).score,
       image: data.image ?? "",
       createdAt: data.createdAt?.toDate?.()?.toISOString(),
       moderationFeedback: typeof data.moderationFeedback === "string" && data.moderationFeedback ? data.moderationFeedback : undefined,
@@ -166,11 +180,13 @@ export async function getSellerListings(ownerId: string): Promise<SellerListing[
       numericPrice: Number(String(data.price ?? "").replace(/[^0-9]/g, "")) || undefined,
       city: typeof data.city === "string" ? data.city : undefined,
       publishedAt: data.publishedAt?.toDate?.()?.toISOString(),
-      photoCount: Array.isArray(data.gallery) ? data.gallery.length : data.image ? 1 : 0,
-      hasFloorPlan: typeof data.floorPlanUrl === "string" && data.floorPlanUrl.length > 0,
-      hasTour: typeof data.virtualTourUrl === "string" && data.virtualTourUrl.length > 0,
-      hasShowDay: Boolean(data.onShow?.isoDate),
-      descriptionLength: typeof data.description === "string" ? data.description.trim().length : 0,
+      photoCount: score.photoCount,
+      hasFloorPlan: score.hasFloorPlan,
+      hasTour: score.hasTour,
+      hasShowDay: score.hasShowDay,
+      descriptionLength: score.descriptionLength,
+      hasTrueCost: score.hasTrueCost,
+      hasBackup: score.hasBackup,
       mandateType: data.mandateType === "sole" || data.mandateType === "open" ? data.mandateType : undefined,
       disclosureSignedOn: typeof data.disclosureSignedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.disclosureSignedOn) ? data.disclosureSignedOn : undefined,
     };
@@ -210,7 +226,7 @@ function editableListingFields(formData: ListingFormData, status: ListingLifecyc
   const photos = formData.photos ?? [];
   const image = photos[0]?.url ?? formData.image;
   const gallery = photos.length > 0 ? photos.map((photo) => photo.url) : formData.gallery ?? (image ? [image] : []);
-  const { score: qualityScore } = calculateListingQualityScore({ ...formData, image });
+  const { score: qualityScore } = formScore(formData);
   return {
     title: formData.title,
     slug: slugify(formData.title),

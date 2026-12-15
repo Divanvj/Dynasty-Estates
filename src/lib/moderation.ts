@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 
 import { db, isFirebaseConfigured } from "./firebase";
+import { listingScore, scoreInputFromDoc } from "./listing-score";
 import { statusForDecision, type ModerationDecision } from "./moderation-decisions";
 import { type ListingLifecycleStatus } from "./types/domain";
 
@@ -132,7 +133,7 @@ export async function getPendingModerationQueue(): Promise<ModerationItem[]> {
         ownerId: typeof data.ownerId === "string" && data.ownerId ? data.ownerId : null,
         price: data.price ?? "On request",
         location: data.location ?? "",
-        qualityScore: Number(data.qualityScore ?? 80),
+        qualityScore: listingScore(scoreInputFromDoc(data)).score,
         status: (data.status as ListingLifecycleStatus) ?? "Submitted",
         submittedAt: data.createdAt?.toDate?.()?.toISOString() ?? new Date().toISOString(),
         fraudSignals: Array.isArray(data.fraudSignals) ? data.fraudSignals : [],

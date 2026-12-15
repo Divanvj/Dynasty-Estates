@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import ListingWizard from "@/components/listing-wizard";
 import RoleGuard from "@/components/role-guard";
-import { isHealthKey } from "@/lib/listing-insights";
+import { isScoreKey } from "@/lib/listing-score";
 import { CLOSED_LISTING_STATUSES, loadListingForEdit, type ListingForEdit } from "@/lib/seller-listings";
 
 // Pattern: Form (the listing wizard, opened on an existing listing). Any
@@ -32,9 +32,9 @@ function EditListing() {
   const params = useParams<{ id: string }>();
   const search = useSearchParams();
   const from = search?.get("from") ?? null;
-  // ?fix=<checklist key> opens the wizard at the field that fixes it.
+  // ?fix=<listing score key> opens the wizard at the field that fixes it.
   const fixParam = search?.get("fix") ?? null;
-  const fix = isHealthKey(fixParam) ? fixParam : undefined;
+  const fix = isScoreKey(fixParam) ? fixParam : undefined;
   const returnTo = returnPath(from, params.id);
   const { user, loading: authLoading } = useAuth();
   const [state, setState] = useState<State>({ kind: "loading" });

@@ -111,41 +111,6 @@ export function compareWithArea(listing: SellerListing, all: Comparable[]): Area
   };
 }
 
-/**
- * The wizard field that fixes each checklist item: the checklist links to
- * /seller/listings/[id]/edit?fix=<key>, which opens the wizard on `step` and
- * scrolls to the element with id `fix-<key>`.
- */
-export const HEALTH_FIX = {
-  photos: { step: 5, label: "Add photos" },
-  size: { step: 2, label: "Add the floor size" },
-  description: { step: 5, label: "Edit the description" },
-  floorplan: { step: 5, label: "Add a floor plan" },
-  tour: { step: 5, label: "Add a tour link" },
-  showday: { step: 5, label: "Set a show day" },
-} as const;
-
-export type HealthKey = keyof typeof HEALTH_FIX;
-
-export function isHealthKey(value: string | null | undefined): value is HealthKey {
-  return Boolean(value) && Object.prototype.hasOwnProperty.call(HEALTH_FIX, value as string);
-}
-
-export type HealthItem = { key: HealthKey; label: string; done: boolean; tip: string };
-
-/** What makes a listing stronger, from what it already has. */
-export function listingHealth(listing: SellerListing): HealthItem[] {
-  const photos = listing.photoCount ?? 0;
-  return [
-    { key: "photos", label: "At least 8 photos", done: photos >= 8, tip: `${photos} photo${photos === 1 ? "" : "s"} on the listing.` },
-    { key: "size", label: "Floor size given", done: (listing.floorSizeSqm ?? 0) > 0, tip: "Buyers compare homes per m²; without it the price comparison falls back to total price." },
-    { key: "description", label: "Description of 300+ characters", done: (listing.descriptionLength ?? 0) >= 300, tip: `${listing.descriptionLength ?? 0} characters now.` },
-    { key: "floorplan", label: "Floor plan", done: Boolean(listing.hasFloorPlan), tip: "Shown as its own tab on the listing." },
-    { key: "tour", label: "Video or 3D tour link", done: Boolean(listing.hasTour), tip: "Matterport, YouTube or Vimeo." },
-    { key: "showday", label: "Show day set", done: Boolean(listing.hasShowDay), tip: "The show day is shown on the listing page." },
-  ];
-}
-
 /** Whole days since the listing went live (or was filed, if never published). */
 export function daysOnMarket(listing: SellerListing, now: number = Date.now()): number | null {
   const from = listing.publishedAt ?? listing.createdAt;

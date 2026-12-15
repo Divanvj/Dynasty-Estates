@@ -17,15 +17,14 @@ import {
   compareWithArea,
   daysOnMarket,
   getLiveComparables,
-  HEALTH_FIX,
-  listingHealth,
   type AreaComparison,
 } from "@/lib/listing-insights";
+import { listingScore, SCORE_FIX } from "@/lib/listing-score";
 import { reviewWords } from "@/lib/listing-review";
 import { lastDays, seriesFor, sastDay, sumStats, weekChangeWords, weekOnWeek, type DayStats } from "@/lib/listing-stats";
 import { getListingStats } from "@/lib/listing-stats-client";
 import { asStage, medianReplyMs, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
-import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
+import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, scoreInputOf, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
 import { sastToday } from "@/lib/practitioner-compliance";
 import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
@@ -315,7 +314,7 @@ function Performance({
   }
   const totals = series ? sumStats(series) : null;
   const enquiries30 = days.reduce((sum, d) => sum + (enquiriesByDay.get(d) ?? 0), 0);
-  const health = listingHealth(listing);
+  const { score, items: scoreItems } = listingScore(scoreInputOf(listing));
   const canEdit = !CLOSED_LISTING_STATUSES.includes(listing.status);
   const countingNote = days[0] < COUNTING_SINCE ? `Views, saves and phone and WhatsApp taps are counted from ${formatDate(`${COUNTING_SINCE}T12:00:00Z`)}.` : null;
 
@@ -413,10 +412,16 @@ function Performance({
           <AreaComparisonView comparison={comparison} listing={listing} />
         </section>
         <section aria-labelledby="health-heading" className={panelClass}>
-          <h2 id="health-heading" className="mb-1 text-xl font-semibold text-slate-900 dark:text-white">Listing checklist</h2>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{health.filter((h) => h.done).length} of {health.length} done.</p>
+          <h2 id="health-heading" className="mb-1 flex items-baseline justify-between gap-3 text-xl font-semibold text-slate-900 dark:text-white">
+            Listing score{" "}
+            <span className="tabular-nums">
+              {score}
+              <span className="text-sm font-normal text-slate-500 dark:text-slate-400"> / 100</span>
+            </span>
+          </h2>
+          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">The same score shows in your listings and to Dynasty&rsquo;s moderators.</p>
           <ul className="space-y-2">
-            {health.map((item) => (
+            {scoreItems.map((item) => (
               <li key={item.key} className="flex items-start gap-3 text-sm">
                 <span
                   aria-hidden="true"
@@ -427,12 +432,13 @@ function Performance({
                   {item.done ? <CheckIcon className="h-3 w-3" /> : null}
                 </span>
                 <span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{item.label}</span>
-                  <span className="sr-only">{item.done ? " (done)" : " (to do)"}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{item.label}</span>{" "}
+                  <span className="tabular-nums text-slate-500 dark:text-slate-400">{item.done ? `${item.points}` : `+${item.points}`}</span>
+                  <span className="sr-only">{item.done ? " points (done)" : " points to gain (to do)"}</span>
                   {!item.done ? <span className="block text-slate-600 dark:text-slate-400">{item.tip}</span> : null}
                   {!item.done && canEdit ? (
                     <Link href={`/seller/listings/${listing.id}/edit?from=${from}&fix=${item.key}`} className={`${linkClass} mt-1 inline-block`}>
-                      {HEALTH_FIX[item.key].label}
+                      {SCORE_FIX[item.key].label}
                     </Link>
                   ) : null}
                 </span>

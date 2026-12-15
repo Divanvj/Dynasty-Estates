@@ -295,7 +295,7 @@ function ModerationQueue() {
                 <AgeChip label={selected.status} tone={listingStatusTone(selected.status)} />
                 <span className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <span className="w-20"><Meter value={selected.qualityScore} max={100} height={6} /></span>
-                  Quality {selected.qualityScore}%
+                  Listing score {selected.qualityScore}
                 </span>
               </div>
               <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{selected.title}</h2>

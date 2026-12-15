@@ -465,7 +465,7 @@ export default function AgentDashboard() {
                   <tr>
                     <th scope="col" className="px-3 pb-3">Listing</th>
                     <th scope="col" className="px-3 pb-3">Status</th>
-                    <th scope="col" className="px-3 pb-3">Health</th>
+                    <th scope="col" className="px-3 pb-3">Listing score</th>
                     <th scope="col" className="px-3 pb-3">Views · {WINDOW} d</th>
                     <th scope="col" className="px-3 pb-3 text-right">Enquiries</th>
                   </tr>
