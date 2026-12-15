@@ -491,5 +491,74 @@ const agent3Row = (await Pay.listPayments()).rows.find((r) => r.kind === "plan" 
 assert.equal(agent3Row.itemName, "Starter plan");
 assert.equal(typeof agent1View.plan.planName, "string");
 
+// ---- Fixes from the final review.
+for (const uid of ["agent5", "agent6", "agentP", "agentM", "private5"]) await auth.createUser({ uid, email: `${uid}@example.test`, password: PW });
+for (const uid of ["agent5", "agent6", "agentP", "agentM"]) {
+  await auth.setCustomUserClaims(uid, { role: "agent" });
+  await db.doc(`practitioners/${uid}`).set({ status: "verified", fullName: uid });
+}
+const planOf = async (uid) => (await planScopeFor(uid)).planId;
+
+// 1. A plan recorded before payments has no end date: billing it keeps it in force until paid.
+await db.doc("agent_plans/agent5").set({ planId: "solo", status: "active" });
+assert.equal(await planOf("agent5"), "solo");
+await Pay.billPlan("agent5", "team", 1, null, ADMIN);
+assert.equal(await planOf("agent5"), "solo", "billing an upgrade keeps the plan in force");
+await Pay.actOnPayment("plan", "agent5", { do: "status", to: "invoice_sent", note: "Invoice INV-1 sent" }, ADMIN);
+assert.equal(await planOf("agent5"), "solo", "an invoice out keeps the plan in force");
+await Pay.actOnPayment("plan", "agent5", { do: "item", planId: "solo", months: 3, note: "Renew Solo instead" }, ADMIN);
+assert.equal(await planOf("agent5"), "solo", "another item keeps it too");
+await Pay.actOnPayment("plan", "agent5", { do: "status", to: "paid", months: 3, note: "EFT seen" }, ADMIN);
+const a5 = (await db.doc("agent_plans/agent5").get()).data();
+assert.deepEqual([a5.status, a5.openEnded, typeof a5.endsAt, await planOf("agent5")], ["paid", false, "string", "solo"], "paid: a dated period");
+
+// 3. Setting a plan in the console keeps its proofs and puts listings waiting for room live; ending it ends a clearing allowance too.
+await P.setPlanAndPublish("agent6", "starter", null, 1, BY);
+for (const id of ["H1", "H2", "H3", "H4", "H5"]) await seed(id, { ownerId: "agent6", status: "Published", publishedAt: ago(10) });
+await seed("H6", { ownerId: "agent6", status: "Approved", waitingFor: "room", moderatedAt: ago(1) });
+const proof6 = { path: "payments/agent6/0f0e0d0c-0b0a-4090-8070-605040302010.pdf", name: "slip.pdf", contentType: "application/pdf", size: 10, at: new Date().toISOString(), by: "agent6" };
+await db.doc("agent_plans/agent6").update({ proofs: [proof6] });
+await P.setPlanAndPublish("agent6", "solo", null, 1, BY);
+assert.equal((await get("H6")).status, "Published", "a bigger plan puts a listing waiting for room live");
+assert.deepEqual((await db.doc("agent_plans/agent6").get()).get("proofs"), [proof6], "setting a plan keeps the proofs");
+await Pay.actOnPayment("plan", "agent6", { do: "item", planId: "team", months: 1, note: "Upgrade" }, ADMIN);
+await Pay.actOnPayment("plan", "agent6", { do: "status", to: "proof_uploaded", note: "Allowed while clearing" }, ADMIN);
+assert.equal(await planOf("agent6"), "team", "while clearing, the plan being paid for");
+await P.setPlanAndPublish("agent6", null, null, 1, BY);
+assert.equal(await planOf("agent6"), "discovery", "ending the plan ends the clearing allowance");
+
+// 4. An agency member's listing waiting for room goes live when the principal's plan grows.
+await db.doc("agencies/agentP").set({ name: "P Realty", principalUid: "agentP", ppraFirmNumber: "", createdAt: new Date() });
+await db.doc("agency_members/agentP_agentM").set({ principalUid: "agentP", memberUid: "agentM", name: "M", email: "agentM@example.test", joinedAt: new Date() });
+await P.setPlanAndPublish("agentP", "starter", null, 1, BY);
+for (const id of ["J1", "J2", "J3"]) await seed(id, { ownerId: "agentP", status: "Published", publishedAt: ago(10) });
+for (const id of ["J4", "J5"]) await seed(id, { ownerId: "agentM", status: "Published", publishedAt: ago(10) });
+await seed("J6", { ownerId: "agentM", status: "Approved", waitingFor: "room", moderatedAt: ago(1) });
+assert.equal((await P.listingCover({ id: "J6", ownerId: "agentM" })).waitingFor, "room", "the agency's 5 are live");
+await P.setPlanAndPublish("agentP", "solo", null, 1, BY);
+assert.equal((await get("J6")).status, "Published", "the member's listing goes live on the principal's bigger plan");
+
+// 5. An approved listing waiting for payment with no package: its lister chooses one on the listing page.
+const { POST: CHOOSE } = await import("../../src/app/api/account/payments/package/route.ts");
+const choose = async (token, body) => {
+  const res = await CHOOSE(new Request("http://localhost/api/account/payments/package", {
+    method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body),
+  }));
+  return { status: res.status, body: await res.json() };
+};
+await seed("Q1", { ownerId: "private5", status: "Approved", waitingFor: "payment", moderatedAt: ago(1), listingType: "rent" });
+const private5Token = await signIn("private5@example.test", PW);
+assert.equal((await choose("", { listingId: "Q1", packageId: "rent-30" })).status, 401);
+assert.equal((await choose(privateToken, { listingId: "Q1", packageId: "rent-30" })).status, 404, "someone else's listing");
+assert.equal((await choose(private5Token, { listingId: "Q1", packageId: "sell-90" })).status, 400, "a sale package for a rental");
+const chosen = await choose(private5Token, { listingId: "Q1", packageId: "rent-30" });
+assert.equal(chosen.status, 200);
+assert.deepEqual([(await pkg("Q1")).status, (await pkg("Q1")).item.packageId], ["not_paid", "rent-30"]);
+assert.equal((await myPayments(private5Token)).body.packages.find((x) => x.listingId === "Q1").itemName, "Rent 30");
+await db.doc("packages/Q1").update({ status: "paid" });
+assert.equal((await choose(private5Token, { listingId: "Q1", packageId: "rent-90" })).status, 409, "a paid package can't change");
+await seed("Q2", { ownerId: "agent6", status: "Approved", waitingFor: "room", moderatedAt: ago(1) });
+assert.equal((await choose(await signIn("agent6@example.test", PW), { listingId: "Q2", packageId: "sell-90" })).status, 409, "an agent on a plan doesn't buy packages");
+
 console.log("payments end to end: all assertions passed");
 process.exit(0);

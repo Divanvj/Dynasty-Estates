@@ -9,8 +9,9 @@ import { LISTING_ID_PATTERN } from "@/lib/listing-stats";
 import { formatDate } from "@/lib/formatters";
 import {
   addWorkingDays,
-  asCoverRecord,
+  billNewItem,
   CLEARING_WORKING_DAYS,
+  coverFromStored,
   coverState,
   coverWords,
   GRACE_DAYS,
@@ -103,14 +104,7 @@ export function asPaymentKind(value: unknown): PaymentKind | null {
 }
 
 /** A stored record as cover; a plan recorded before A3 ("active", no bill) reads as paid with no end. */
-function coverOf(data: FirebaseFirestore.DocumentData | undefined): CoverRecord | null {
-  if (!data) return null;
-  if (isBillStatus(data.status)) return asCoverRecord(data);
-  if (data.status === "active" && typeof data.planId === "string") {
-    return { status: "paid", item: null, planId: data.planId, startsAt: null, endsAt: null, graceDays: GRACE_DAYS, clearingUntil: null, history: [] };
-  }
-  return null;
-}
+const coverOf = (data: FirebaseFirestore.DocumentData | undefined): CoverRecord | null => coverFromStored(data);
 
 const itemName = billItemName;
 
@@ -289,17 +283,7 @@ export async function actOnPayment(rawKind: unknown, rawId: unknown, action: Pay
       if (record.status === "proof_uploaded") throw new PaymentActionError(PROOF_IN_CHECK, 409);
       const item = chosenItem(kind, action, String(listing?.get("listingType") ?? "sale"));
       // A different item is a new bill: the cover in force stays until it is paid.
-      const fresh = record.status === "paid" || record.status === "free";
-      const to: BillStatus = fresh ? "not_paid" : record.status;
-      result = {
-        ok: true,
-        record: {
-          ...record,
-          item,
-          status: to,
-          history: [...record.history, { at: now.toISOString(), by, from: record.status, to, note: `${action.note.trim()} (now billing ${itemName(item)})` }],
-        },
-      };
+      result = { ok: true, record: billNewItem(record, item, by, `${action.note.trim()} (now billing ${itemName(item)})`, now) };
     }
     if (!result.ok) throw new PaymentActionError(result.error);
     const next = result.record;
@@ -313,6 +297,7 @@ export async function actOnPayment(rawKind: unknown, rawId: unknown, action: Pay
         endsAt: next.endsAt,
         graceDays: next.graceDays,
         clearingUntil: next.clearingUntil,
+        openEnded: next.openEnded === true,
         history: next.history,
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: by,
@@ -383,19 +368,21 @@ export async function billPlan(uid: string, planId: string, months: number, live
       history: [],
     };
     if (record.status === "proof_uploaded") throw new PaymentActionError(PROOF_IN_CHECK, 409);
-    const to: BillStatus = record.status === "paid" || record.status === "free" ? "not_paid" : record.status;
+    // The plan in force stays until the bill is paid, one with no end date included.
+    const next = billNewItem(record, item, by, `Billed ${itemName(item)} from a plan request`, now);
     tx.set(
       ref,
       {
-        status: to,
+        status: next.status,
         item,
-        ...(record.planId ? { planId: record.planId } : {}),
-        startsAt: record.startsAt,
-        endsAt: record.endsAt,
-        graceDays: record.graceDays,
+        ...(next.planId ? { planId: next.planId } : {}),
+        startsAt: next.startsAt,
+        endsAt: next.endsAt,
+        graceDays: next.graceDays,
         clearingUntil: null,
+        openEnded: next.openEnded === true,
         ...(plan.liveListings === null ? { liveListings } : {}),
-        history: [...record.history, { at: now.toISOString(), by, from: record.status, to, note: `Billed ${itemName(item)} from a plan request` }],
+        history: next.history,
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: by,
       },

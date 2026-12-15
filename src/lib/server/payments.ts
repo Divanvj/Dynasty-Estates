@@ -7,10 +7,11 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import type { PlanScope } from "@/lib/agent-plans";
 import { asArchivedReason, asPausedBy, asWaitingFor, type ArchivedReason, type PausedBy, type WaitingFor } from "@/lib/listing-labels";
 import { formatDate } from "@/lib/formatters";
-import { asCoverRecord, coverState, coverWords, GRACE_DAYS, isBillStatus, packageBill, startCover, type BillItem, type BillStatus, type CoverRecord } from "@/lib/payments";
+import { LISTING_ID_PATTERN } from "@/lib/listing-stats";
+import { asCoverRecord, coverState, coverWords, GRACE_DAYS, isBillStatus, packageBill, settleCover, startCover, type BillItem, type BillStatus, type CoverRecord } from "@/lib/payments";
 import { agentPlans, listingPackages } from "@/lib/pricing";
 
-import { AGENT_PLANS, countedOwners, liveCountFor, planScopeFor, readPlanCover } from "./agent-plans";
+import { AGENT_PLANS, countedOwners, liveCountFor, planScopeFor, readPlanCover, setAgentPlan } from "./agent-plans";
 
 import { adminDb } from "./firebase-admin";
 
@@ -200,6 +201,23 @@ export async function listingCover(listing: { id: string; ownerId: string }, now
 }
 
 /**
+ * The lister chooses a package for a listing that has none: one approved
+ * before it was sent with a package (in review when payments began, or put
+ * back for review after a long pause). Only listers who pay per listing (a
+ * private seller, or an agent awaiting verification) choose one.
+ */
+export async function chooseOwnPackage(listingId: unknown, packageId: unknown, caller: Caller): Promise<void> {
+  if (typeof listingId !== "string" || !LISTING_ID_PATTERN.test(listingId)) throw new PaymentError("Choose a listing.");
+  if (typeof packageId !== "string" || !packageId) throw new PaymentError("Choose one of the packages.");
+  const listing = await adminDb().doc(`properties/${listingId}`).get();
+  if (!listing.exists || listing.get("ownerId") !== caller.uid) throw new PaymentError("That listing isn't one of yours, or it no longer exists.", 404);
+  if (CLOSED.includes(String(listing.get("status") ?? ""))) throw new PaymentError("This listing is closed, so it needs no package.", 409);
+  const scope = await planScopeFor(caller.uid);
+  if (scope.kind !== "private" && scope.kind !== "unverified") throw new PaymentError("Your plan covers your listings, so there's no package to choose.", 409);
+  await choosePackage(listingId, packageId, caller);
+}
+
+/**
  * The lister's package for a listing (the wizard's last step). A new choice
  * replaces one that isn't paid for yet; an invoice for the old package no
  * longer matches, so the bill goes back to "not paid".
@@ -263,6 +281,22 @@ function millis(value: unknown): number {
 }
 
 /**
+ * Sets or ends an agent's plan (console Users, /api/admin/agent-plans), then
+ * puts live what the plan now covers: a bigger plan or more months frees room.
+ */
+export async function setPlanAndPublish(
+  uid: string,
+  planId: string | null,
+  liveListings: number | null,
+  months: number,
+  by: Caller,
+): ReturnType<typeof setAgentPlan> {
+  const plan = await setAgentPlan(uid, planId, liveListings, months, by);
+  await publishCoveredAfter(uid, by);
+  return plan;
+}
+
+/**
  * publishCovered after a move that frees room (a pause, a withdrawal, a sale):
  * a failure is logged and never undoes the move. The next run catches up.
  */
@@ -285,7 +319,9 @@ export async function publishCoveredAfter(ownerUid: string, by: Caller): Promise
 export async function publishCovered(ownerUid: string, by: Caller, now = new Date()): Promise<number> {
   const db = adminDb();
   const scope = await planScopeFor(ownerUid);
-  const owners = await countedOwners(ownerUid, scope);
+  // A principal's plan also covers their agency's members: their listings waiting for room are checked too.
+  const [counted, members] = await Promise.all([countedOwners(ownerUid, scope), db.collection("agency_members").where("principalUid", "==", ownerUid).get()]);
+  const owners = [...new Set([...counted, ...members.docs.map((d) => String(d.get("memberUid") ?? "")).filter(Boolean)])];
   const snaps = await Promise.all(owners.map((o) => db.collection("properties").where("ownerId", "==", o).get()));
   const waiting = snaps
     .flatMap((s) => s.docs)
@@ -295,13 +331,15 @@ export async function publishCovered(ownerUid: string, by: Caller, now = new Dat
   let published = 0;
   for (const doc of waiting) {
     const ownerId = String(doc.get("ownerId"));
-    const cover = await listingCover({ id: doc.id, ownerId }, now);
+    const found = await listingCover({ id: doc.id, ownerId }, now);
     const wentLive = await db.runTransaction(async (tx) => {
       const pkgRef = db.doc(`${PACKAGES}/${doc.id}`);
       const [snap, pkgSnap] = await Promise.all([tx.get(doc.ref), tx.get(pkgRef)]);
       const status = String(snap.get("status") ?? "");
       const paymentPause = status === "Paused" && snap.get("pausedBy") === "payment";
       if (status !== "Approved" && !paymentPause) return false;
+      // A package's cover is decided from the package as read here, not before.
+      const cover = settleCover(found, { unlimited: found.scope.kind === "unlimited", pkg: pkgSnap.exists ? (pkgSnap.data() ?? {}) : null }, now);
       if (!cover.covered) {
         if (snap.get("waitingFor") !== cover.waitingFor) tx.update(doc.ref, { waitingFor: cover.waitingFor });
         return false;

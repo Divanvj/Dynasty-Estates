@@ -6,10 +6,10 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import type { WaitingFor } from "@/lib/listing-labels";
 import { auditActionForDecision, statusForDecision, type ModerationDecision } from "@/lib/moderation-decisions";
-import { asCoverRecord, startCover } from "@/lib/payments";
+import { asCoverRecord, settleCover, startCover } from "@/lib/payments";
 
 import { adminDb } from "./firebase-admin";
-import { listingCover, PACKAGES } from "./payments";
+import { listingCover, PACKAGES, type ListingCover } from "./payments";
 
 /**
  * A review decision on a submitted listing (item 1.3), shared by
@@ -47,23 +47,28 @@ export async function decideListing(
 
   const db = adminDb();
   const listingRef = db.doc(`properties/${listingId}`);
-  // Counting reads every listing of the owner (or their agency), more than a
-  // transaction should hold, so cover is checked just before it. If two
-  // approvals race past the plan's room, nothing is lost: the next
-  // publishCovered settles the order.
-  let waitingFor: WaitingFor | null = null;
+  // A plan's room counts every listing of the owner (or their agency), more
+  // than a transaction should hold, so it is checked just before it; two
+  // approvals at the same moment can pass the limit by one, and nothing takes
+  // a listing back down. A package's cover is decided inside the transaction,
+  // from the package as read there.
+  let found: ListingCover | null = null;
   if (decision === "Approved") {
     const before = await listingRef.get();
     if (!before.exists) throw new ListingDecisionError("That listing no longer exists.", 404);
     const ownerId = before.get("ownerId");
     if (typeof ownerId !== "string" || !ownerId) throw new ListingDecisionError("This listing has no owner, so it can't go live. Archive it instead.", 409);
-    waitingFor = (await listingCover({ id: listingId, ownerId })).waitingFor;
+    found = await listingCover({ id: listingId, ownerId });
   }
-  const targetStatus = decision === "Approved" && waitingFor ? "Approved" : statusForDecision(decision);
   const pkgRef = db.doc(`${PACKAGES}/${listingId}`);
 
-  await db.runTransaction(async (tx) => {
-    const [snap, pkgSnap] = await Promise.all([tx.get(listingRef), targetStatus === "Published" ? tx.get(pkgRef) : Promise.resolve(null)]);
+  const { targetStatus, waitingFor } = await db.runTransaction(async (tx) => {
+    const [snap, pkgSnap] = await Promise.all([tx.get(listingRef), found ? tx.get(pkgRef) : Promise.resolve(null)]);
+    const cover = found
+      ? settleCover(found, { unlimited: found.scope.kind === "unlimited", pkg: pkgSnap?.exists ? (pkgSnap.data() ?? {}) : null }, new Date())
+      : null;
+    const waitingFor: WaitingFor | null = cover?.waitingFor ?? null;
+    const targetStatus = decision === "Approved" && waitingFor ? "Approved" : statusForDecision(decision);
     if (!snap.exists) throw new ListingDecisionError("That listing no longer exists.", 404);
     const status = String(snap.get("status") ?? "");
     if (status !== "Submitted") {
@@ -90,7 +95,7 @@ export async function decideListing(
       ...(targetStatus === "Published" ? { publishedAt: FieldValue.serverTimestamp() } : {}),
     });
     // A package's days start on its first day live.
-    if (pkgSnap?.exists) {
+    if (targetStatus === "Published" && pkgSnap?.exists) {
       const record = asCoverRecord(pkgSnap.data() ?? {});
       const started = startCover(record, new Date().toISOString());
       if (started !== record) tx.update(pkgRef, { startsAt: started.startsAt, endsAt: started.endsAt, updatedAt: FieldValue.serverTimestamp() });
@@ -103,6 +108,7 @@ export async function decideListing(
       details: `Decision: ${decision}.${waitingFor ? ` Waiting for ${waitingFor === "room" ? "room on the plan" : "payment"}.` : ""} Feedback: ${feedback || "None"}`,
       createdAt: FieldValue.serverTimestamp(),
     });
+    return { targetStatus, waitingFor };
   });
 
   return { status: targetStatus, waitingFor };

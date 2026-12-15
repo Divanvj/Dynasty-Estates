@@ -6,6 +6,7 @@ import { AgeChip, errorBoxClass, primaryButtonClass, rowClass, secondaryButtonCl
 import { accountApi } from "@/lib/account-api";
 import { formatDate, formatZAR } from "@/lib/formatters";
 import { uploadPaymentProof } from "@/lib/payment-proof";
+import { packagesFor } from "@/lib/pricing";
 import type { AccountPayments, PaymentPanelData } from "@/lib/server/payments";
 
 /*
@@ -156,6 +157,87 @@ export function PaymentPanel({
       ) : null}
       {error ? (
         <p role="alert" className={`mt-3 ${errorBoxClass}`}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Choosing a package for an approved listing that has none (one in review
+ * before payments began, or put back for review after a long pause). The
+ * bill then shows in the panel above, with "Upload proof of payment".
+ */
+export function PackageChooser({ listingId, listingType, onChosen }: { listingId: string; listingType: "sale" | "rent"; onChosen: () => void }) {
+  const offered = packagesFor(listingType);
+  const [choice, setChoice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const reasonId = useId();
+
+  async function choose() {
+    if (!choice) {
+      setError("Choose a package first.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await accountApi("/api/account/payments/package", { method: "POST", body: { listingId, packageId: choice } });
+      onChosen();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The package couldn't be saved. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={rowClass}>
+      <fieldset>
+        <legend className="font-semibold text-slate-900 dark:text-white">Choose a package</legend>
+        <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+          Your listing is approved. Choose how long it stays live and we e-mail you an invoice. It goes live once it&rsquo;s paid.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {offered.map((p) => (
+            <label
+              key={p.id}
+              className={`flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors ${
+                choice === p.id
+                  ? "border-[var(--brand-teal-deep)] bg-emerald-50/80 dark:border-emerald-500/60 dark:bg-emerald-500/10"
+                  : "border-slate-200 bg-white/70 hover:border-slate-300 dark:border-white/10 dark:bg-surface-ink/60 dark:hover:border-white/20"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={`package-${listingId}`}
+                  value={p.id}
+                  checked={choice === p.id}
+                  onChange={() => {
+                    setChoice(p.id);
+                    setError(null);
+                  }}
+                  className="h-4 w-4 accent-[var(--brand-teal-deep)]"
+                />
+                <span className="font-semibold text-slate-900 dark:text-white">{p.name}</span>
+              </span>
+              <span className="text-slate-700 dark:text-slate-300">
+                {p.durationDays} days live · <span className="tabular-nums">{formatZAR(p.priceZAR)}</span>
+              </span>
+              <span className="text-xs text-slate-600 dark:text-slate-400">{p.note}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">Its days start when it goes live.</p>
+      </fieldset>
+      <button type="button" onClick={() => void choose()} disabled={busy} aria-describedby={error ? reasonId : undefined} className={`mt-4 ${primaryButtonClass}`}>
+        {busy ? "Saving…" : "Choose this package"}
+      </button>
+      {error ? (
+        <p id={reasonId} role="alert" className={`mt-3 ${errorBoxClass}`}>
           {error}
         </p>
       ) : null}

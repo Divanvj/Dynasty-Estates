@@ -5,7 +5,7 @@ import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 
 import { DEFAULT_PLAN_ID, isLive, resolvePlan, type PlanRecord, type PlanScope } from "@/lib/agent-plans";
-import { asCoverRecord, GRACE_DAYS, isBillStatus, planRecordFromCover, setBillStatus, setCoverDates, type BillItem, type CoverRecord } from "@/lib/payments";
+import { coverFromStored, GRACE_DAYS, planRecordFromCover, setBillStatus, setCoverDates, type BillItem, type CoverRecord } from "@/lib/payments";
 import { agentPlans } from "@/lib/pricing";
 
 import { actingRole, isDeveloperAccount } from "./claims";
@@ -75,20 +75,16 @@ export class PlanInputError extends Error {}
 
 /** An agent's plan as a cover record; one recorded before A3 reads as paid with no end. */
 export async function readPlanCover(uid: string): Promise<CoverRecord | null> {
-  const data = (await adminDb().collection(AGENT_PLANS).doc(uid).get()).data();
-  if (!data) return null;
-  if (isBillStatus(data.status)) return asCoverRecord(data);
-  if (data.status === "active" && typeof data.planId === "string") {
-    return { status: "paid", item: null, planId: data.planId, startsAt: null, endsAt: null, graceDays: GRACE_DAYS, clearingUntil: null, history: [] };
-  }
-  return null;
+  return coverFromStored((await adminDb().collection(AGENT_PLANS).doc(uid).get()).data());
 }
 
 /**
  * Records a paid plan for `months` (1, 3, 6 or 12), or with planId null ends
  * the plan now. The plan is a cover record (lib/payments.ts): another period
- * of the same plan runs on from the end of the one in force. Returns the plan
- * now in force.
+ * of the same plan runs on from the end of the one in force. Read and written
+ * in one transaction, merged, so its proofs and history stay. Returns the plan
+ * now in force; the caller then puts covered listings live
+ * (server/payments.ts setPlanAndPublish).
  */
 export async function setAgentPlan(
   uid: string,
@@ -106,30 +102,42 @@ export async function setAgentPlan(
   const ref = adminDb().collection(AGENT_PLANS).doc(uid);
   const now = new Date();
   const before = await readPlanRecord(uid, now);
-  const cover = await readPlanCover(uid);
   const who = by.email ?? by.uid;
-  let details: string;
-  if (planId === null || planId === DEFAULT_PLAN_ID) {
-    // Ending a paid plan returns the agent to Discovery; there is nothing to store for Discovery itself.
-    if (!cover) return planScopeFor(uid);
-    const ended = setCoverDates(cover, { endsAt: now.toISOString(), graceDays: 0 }, who, "Plan ended by an admin", now);
-    if (!ended.ok) throw new PlanInputError(ended.error);
-    await ref.set({ ...ended.record, endedAt: FieldValue.serverTimestamp(), updatedBy: who, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    details = `Plan: ${before?.status === "active" ? before.planId : DEFAULT_PLAN_ID} → ${DEFAULT_PLAN_ID}`;
-  } else {
+  const from = before?.status === "active" ? before.planId : DEFAULT_PLAN_ID;
+  const details = await adminDb().runTransaction(async (tx): Promise<string | null> => {
+    const cover = coverFromStored((await tx.get(ref)).data());
+    if (planId === null || planId === DEFAULT_PLAN_ID) {
+      // Ending a paid plan returns the agent to Discovery; there is nothing to store for Discovery itself.
+      if (!cover) return null;
+      const ended = setCoverDates(cover, { endsAt: now.toISOString(), graceDays: 0 }, who, "Plan ended by an admin", now);
+      if (!ended.ok) throw new PlanInputError(ended.error);
+      // Ended means ended: an allowance while a payment clears ends with it.
+      tx.set(
+        ref,
+        { ...ended.record, clearingUntil: null, openEnded: false, endedAt: FieldValue.serverTimestamp(), updatedBy: who, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true },
+      );
+      return `Plan: ${from} → ${DEFAULT_PLAN_ID}`;
+    }
     const item: BillItem = { kind: "plan", planId, months, amountZAR: plan!.monthlyZAR === null ? null : plan!.monthlyZAR * months };
     const base: CoverRecord = cover ?? { status: "not_paid", item: null, startsAt: null, endsAt: null, graceDays: GRACE_DAYS, clearingUntil: null, history: [] };
     const paid = setBillStatus({ ...base, item }, "paid", { by: who, note: `${plan!.name} plan for ${months} ${months === 1 ? "month" : "months"}, set by an admin`, months }, now);
     if (!paid.ok) throw new PlanInputError(paid.error);
-    await ref.set({
-      ...paid.record,
-      liveListings: plan!.liveListings === null ? liveListings : null,
-      since: FieldValue.serverTimestamp(),
-      updatedBy: who,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-    details = `Plan: ${before?.status === "active" ? before.planId : DEFAULT_PLAN_ID} → ${planId}, ${months} ${months === 1 ? "month" : "months"} to ${paid.record.endsAt?.slice(0, 10)}${liveListings ? ` (${liveListings} listings)` : ""}`;
-  }
+    tx.set(
+      ref,
+      {
+        ...paid.record,
+        openEnded: false,
+        liveListings: plan!.liveListings === null ? liveListings : null,
+        since: FieldValue.serverTimestamp(),
+        updatedBy: who,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+    return `Plan: ${from} → ${planId}, ${months} ${months === 1 ? "month" : "months"} to ${paid.record.endsAt?.slice(0, 10)}${liveListings ? ` (${liveListings} listings)` : ""}`;
+  });
+  if (details === null) return planScopeFor(uid);
   await adminDb().collection("audit_logs").add({
     actorId: by.uid,
     actorEmail: by.email ?? "unknown",

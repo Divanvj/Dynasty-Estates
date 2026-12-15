@@ -8,7 +8,7 @@ import { AgeChip, attentionBoxClass, emptyBoxClass, errorBoxClass, formatAge, li
 import { EnquiryList, useOwnerInquiries } from "@/components/enquiry-inbox";
 import { ListingActionsMenu } from "@/components/listing-actions-menu";
 import { ListingSale } from "@/components/listing-sale";
-import { PaymentPanel, useAccountPayments } from "@/components/payment-panel";
+import { PackageChooser, PaymentPanel, useAccountPayments } from "@/components/payment-panel";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import Sparkline from "@/components/sparkline";
 import { accountApi } from "@/lib/account-api";
@@ -102,6 +102,8 @@ export default function ListingDetail({
   // Waiting for payment, or paused for it: paying is the next step, so it goes first.
   const paymentDue = (listing.status === "Approved" && listing.waitingFor === "payment") || (listing.status === "Paused" && listing.pausedBy === "payment");
   const dueBill = paymentDue ? (pkg ?? plan?.bill ?? null) : null;
+  // Approved before it had a package: the lister chooses one here.
+  const choosePackage = paymentDue && !pkg && payments.data?.needsPackage === true;
   const tabs: { key: Tab; label: string }[] = [
     { key: "overview", label: "Overview" },
     { key: "performance", label: "Performance" },
@@ -163,6 +165,10 @@ export default function ListingDetail({
             {dueBill.kind === "package" ? "Package and payment" : "Your plan's payment"}
           </h2>
           <PaymentPanel data={dueBill} uid={uid} onChanged={() => { payments.reload(); listings.reload(); }} primary />
+        </section>
+      ) : choosePackage ? (
+        <section aria-label="Package and payment" className="mb-5">
+          <PackageChooser listingId={listing.id} listingType={listing.listingType === "rent" ? "rent" : "sale"} onChosen={() => { payments.reload(); listings.reload(); }} />
         </section>
       ) : null}
 

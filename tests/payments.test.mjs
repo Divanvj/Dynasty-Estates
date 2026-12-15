@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { addMonths, addWorkingDays, coverState, coverWords, packageBill, planRecordFromCover, setBillStatus, setCoverDates, startCover, stopClock } from "../src/lib/payments.ts";
+import { addMonths, addWorkingDays, billNewItem, coverState, coverWords, packageBill, planRecordFromCover, proofFileName, setBillStatus, setCoverDates, settleCover, startCover, stopClock } from "../src/lib/payments.ts";
 import { listingPackages } from "../src/lib/pricing.ts";
 
 const DAY = 86_400_000;
@@ -72,4 +72,47 @@ assert.equal(planRecordFromCover({ ...planDoc, endsAt: at(-8 * DAY) }, now).stat
 assert.equal(planRecordFromCover({ ...planDoc, planId: undefined, status: "invoice_sent", endsAt: null }, now), null, "a first plan not yet paid: Discovery");
 assert.equal(planRecordFromCover({ ...planDoc, planId: "solo", status: "proof_uploaded", clearingUntil: at(DAY) }, now).planId, "team", "while clearing, the plan being paid for");
 assert.equal(planRecordFromCover({ ...planDoc, liveListings: 40 }, now).liveListings, 40, "Enterprise's agreed number");
+// A plan with no end date (recorded before payments, or free with no end)
+// stays in force while a new bill is open, until it is paid (final review 1).
+const legacy = { status: "paid", item: null, planId: "solo", startsAt: null, endsAt: null, graceDays: 7, clearingUntil: null, history: [] };
+const sent = setBillStatus(legacy, "invoice_sent", { by: "a", note: "Renewal invoice" }, now).record;
+assert.equal(coverState(sent, now).covered, true, "an open-ended plan stays in force while its invoice is out");
+assert.deepEqual(planRecordFromCover(sent, now), { planId: "solo", status: "active", liveListings: null });
+assert.equal(coverState(setBillStatus(sent, "not_paid", { by: "a", note: "Back" }, now).record, now).covered, true, "and back to not paid");
+const upgrade = billNewItem(legacy, { kind: "plan", planId: "team", months: 1, amountZAR: 799 }, "a", "Upgrade to Team", now);
+assert.deepEqual([upgrade.status, coverState(upgrade, now).covered, planRecordFromCover(upgrade, now).planId], ["not_paid", true, "solo"], "a new item is a new bill");
+assert.equal(upgrade.history.at(-1).note, "Upgrade to Team");
+const upgradePaid = setBillStatus(upgrade, "paid", { by: "a", note: "EFT" }, now).record;
+assert.deepEqual([upgradePaid.openEnded, upgradePaid.endsAt, upgradePaid.planId], [undefined, addMonths(now.toISOString(), 1), "team"], "paid: the new plan runs from today");
+const freeOpen = { ...legacy, status: "free" };
+assert.equal(coverState(setBillStatus(freeOpen, "invoice_sent", { by: "a", note: "Trial over" }, now).record, now).covered, true, "free with no end too");
+assert.equal(setCoverDates(sent, { endsAt: at(-8 * DAY), graceDays: 0 }, "a", "Ended", now).record.openEnded, undefined, "an end date replaces it");
+assert.equal(coverState(setCoverDates(sent, { endsAt: at(-8 * DAY), graceDays: 0 }, "a", "Ended", now).record, now).covered, false);
+const firstPlan = billNewItem({ ...base, item: null }, { kind: "plan", planId: "solo", months: 1, amountZAR: 399 }, "a", "First plan", now);
+assert.equal(coverState(firstPlan, now).covered, false, "a first plan isn't in force before it is paid");
+const paidNotLive = billNewItem({ ...base, status: "paid" }, packageBill(listingPackages.find((p) => p.id === "sell-180")), "a", "Bigger package", now);
+assert.equal(coverState(paidNotLive, now).covered, false, "a package waiting to go live isn't open-ended cover");
+const planClearing = { ...base, item: { kind: "plan", planId: "solo", months: 1, amountZAR: 399 }, status: "proof_uploaded", clearingUntil: at(DAY) };
+assert.equal(coverState(setBillStatus(planClearing, "not_paid", { by: "a", note: "Bounced" }, now).record, now).covered, false, "clearing doesn't become open-ended");
+
+// "Mark paid" for a different period bills that period's amount.
+const monthly = { ...base, item: { kind: "plan", planId: "solo", months: 1, amountZAR: 399 }, planId: "solo" };
+assert.deepEqual(setBillStatus(monthly, "paid", { by: "a", note: "EFT", months: 3 }, now).record.item, { kind: "plan", planId: "solo", months: 3, amountZAR: 1197 });
+assert.equal(setBillStatus({ ...monthly, item: { ...monthly.item, amountZAR: null } }, "paid", { by: "a", note: "x", months: 3 }, now).record.item.amountZAR, null, "Enterprise stays quoted");
+
+// The name a proof is saved under on the admin's computer (final review 2).
+assert.equal(proofFileName("EFT confirmation.pdf", "application/pdf"), "EFT confirmation.pdf");
+assert.equal(proofFileName("slip.js", "application/pdf"), "slip.pdf", "the extension follows the real type");
+assert.equal(proofFileName("a.html.exe", "application/pdf"), "a html.pdf");
+assert.equal(proofFileName("../../evil.hta", "image/png"), "evil.png");
+assert.equal(proofFileName("", "image/jpeg"), "proof-of-payment.jpg");
+assert.equal(proofFileName("Stokvel deposit (1).JPG", "image/jpeg"), "Stokvel deposit (1).jpg");
+
+// Package cover is settled from the package read inside the transaction (final review 7).
+const before = { covered: true, waitingFor: null };
+assert.deepEqual(settleCover(before, { unlimited: false, pkg: null }, now), before, "no package: the plan's answer stands");
+assert.deepEqual(settleCover(before, { unlimited: false, pkg: { ...base, status: "not_paid" } }, now), { covered: false, waitingFor: "payment" }, "moved back to not paid since");
+assert.deepEqual(settleCover({ covered: false, waitingFor: "payment" }, { unlimited: false, pkg: { ...base, status: "paid" } }, now), { covered: true, waitingFor: null }, "paid since");
+assert.deepEqual(settleCover(before, { unlimited: true, pkg: { ...base, status: "not_paid" } }, now), before, "never billed");
+
 console.log("payments: all passed");

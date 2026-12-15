@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { agentPlans } from "@/lib/pricing";
 import { AdminAuthError, requireAdminCaller } from "@/lib/server/admin-auth";
-import { PlanInputError, liveCountFor, planScopeFor, setAgentPlan } from "@/lib/server/agent-plans";
+import { PlanInputError, liveCountFor, planScopeFor } from "@/lib/server/agent-plans";
+import { setPlanAndPublish } from "@/lib/server/payments";
 import { AdminUnavailableError, adminDb } from "@/lib/server/firebase-admin";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     if (uid === caller.uid) return NextResponse.json({ error: "Another admin has to set your own plan." }, { status: 403 });
     const liveListings = typeof body?.liveListings === "number" ? body.liveListings : null;
     const months = typeof body?.months === "number" ? body.months : 1;
-    const plan = await setAgentPlan(uid, planId, liveListings, months, caller);
+    const plan = await setPlanAndPublish(uid, planId, liveListings, months, caller);
     return NextResponse.json({ plan, live: plan.kind === "plan" ? await liveCountFor(uid, plan) : null });
   } catch (error) {
     return failure(error);

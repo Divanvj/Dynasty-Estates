@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { formatDate, formatZAR } from "@/lib/formatters";
-import { addWorkingDays, CLEARING_WORKING_DAYS, GRACE_DAYS, PLAN_MONTHS } from "@/lib/payments";
+import { addWorkingDays, CLEARING_WORKING_DAYS, GRACE_DAYS, PLAN_MONTHS, proofFileName } from "@/lib/payments";
 import { agentPlans, listingPackages } from "@/lib/pricing";
 
 import { ConsoleRequestError, consoleFetch, consoleJson, dateTime, useConsole } from "../_lib/console-client";
@@ -90,10 +90,12 @@ export function PaymentDrawer({ row, onClose, onChanged }: { row: PaymentRow; on
     setError(null);
     try {
       const response = await consoleFetch(user, `/api/console/payments/proof?path=${encodeURIComponent(path)}`);
-      const url = URL.createObjectURL(await response.blob());
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = name;
+      // Saved under the lister's name, cleaned, with the extension of what the file really is.
+      a.download = proofFileName(name, blob.type);
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

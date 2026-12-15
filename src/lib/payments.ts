@@ -60,6 +60,12 @@ export type CoverRecord = {
   graceDays: number;
   /** "Allow while clearing": live until this time while proof of payment clears. */
   clearingUntil: string | null;
+  /**
+   * The plan in force has no end date (recorded before payments, or free with
+   * no end) and stays in force while a new bill is open, until it is paid or
+   * the admin gives it an end date.
+   */
+  openEnded?: boolean;
   history: CoverChange[];
 };
 
@@ -124,7 +130,56 @@ export function coverState(r: CoverRecord, now: Date): CoverState {
     if (end - t <= ENDING_SOON_DAYS * DAY) return { phase: "ending_soon", covered: true, endsAt: r.endsAt, pauseAt: null };
     return { phase: r.status, covered: true, endsAt: r.endsAt, pauseAt: null };
   }
-  return { phase: r.status, covered: r.status === "paid" || r.status === "free", endsAt: null, pauseAt: null };
+  return { phase: r.status, covered: r.status === "paid" || r.status === "free" || r.openEnded === true, endsAt: null, pauseAt: null };
+}
+
+/**
+ * A plan in force with no end date. Only plans: a package with no end date
+ * is one paid for but not live yet, whose days start on its first day live.
+ */
+function openPlanInForce(r: CoverRecord): boolean {
+  return r.planId !== undefined && r.endsAt === null && (r.status === "paid" || r.status === "free" || r.openEnded === true);
+}
+
+/** Marks or clears open-ended cover on `next`, from what was in force in `r`. */
+function withOpenEnded(next: CoverRecord, keep: boolean): CoverRecord {
+  const { openEnded: _dropped, ...rest } = next;
+  void _dropped;
+  return keep ? { ...rest, openEnded: true } : rest;
+}
+
+/** A different item is a new bill: the cover in force stays until it is paid. */
+export function billNewItem(r: CoverRecord, item: BillItem, by: string, note: string, now: Date): CoverRecord {
+  const to: BillStatus = r.status === "paid" || r.status === "free" ? "not_paid" : r.status;
+  const next: CoverRecord = { ...r, item, status: to, history: [...r.history, { at: iso(now.getTime()), by, from: r.status, to, note: note.trim() }] };
+  return withOpenEnded(next, openPlanInForce(r));
+}
+
+/**
+ * Cover as the package read inside a transaction says (`before` is what was
+ * found just before it: a plan's room, or no package). Never billed: as found.
+ */
+export function settleCover(
+  before: { covered: boolean; waitingFor: "payment" | "room" | null },
+  opts: { unlimited: boolean; pkg: Record<string, unknown> | null },
+  now: Date,
+): { covered: boolean; waitingFor: "payment" | "room" | null } {
+  if (opts.unlimited || !opts.pkg) return before;
+  const covered = coverState(asCoverRecord(opts.pkg), now).covered;
+  return { covered, waitingFor: covered ? null : "payment" };
+}
+
+/** The name a proof is saved under on the admin's computer: the lister's name, cleaned, with its real type's extension. */
+export function proofFileName(name: string, contentType: string): string {
+  const ext = PROOF_TYPES[contentType] ?? "bin";
+  const base = name
+    .replace(/\.[^.]*$/, "")
+    .replace(/[^\p{L}\p{N} _()-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80)
+    .trim();
+  return `${base || "proof-of-payment"}.${ext}`;
 }
 
 /** The lister's words for a phase. `itemKind` is what the bill is for. */
@@ -174,7 +229,11 @@ export function setBillStatus(
   if (!note) return { ok: false, error: NOTE_NEEDED };
   const t = now.getTime();
   const nowIso = iso(t);
-  const next: CoverRecord = { ...r, status: to, clearingUntil: null, history: [...r.history, { at: nowIso, by: opts.by, from: r.status, to, note }] };
+  // Moving to an unpaid status keeps a plan in force that has no end date.
+  const next: CoverRecord = withOpenEnded(
+    { ...r, status: to, clearingUntil: null, history: [...r.history, { at: nowIso, by: opts.by, from: r.status, to, note }] },
+    to !== "paid" && to !== "free" && openPlanInForce(r),
+  );
 
   if (to === "paid") {
     const item = r.item;
@@ -184,7 +243,8 @@ export function setBillStatus(
       if (!(PLAN_MONTHS as readonly number[]).includes(months)) return { ok: false, error: "Choose 1, 3, 6 or 12 months." };
       const end = ms(r.endsAt);
       const from = end !== null && end > t && r.planId === item.planId ? (r.endsAt as string) : nowIso;
-      next.item = { ...item, months };
+      // Another period than the one billed: that period's amount.
+      next.item = { ...item, months, amountZAR: item.amountZAR === null ? null : Math.round((item.amountZAR / item.months) * months) };
       next.planId = item.planId;
       next.startsAt = r.startsAt ?? nowIso;
       next.endsAt = addMonths(from, months);
@@ -220,12 +280,16 @@ export function setCoverDates(
   if (dates.endsAt !== null && ms(dates.endsAt) === null) return { ok: false, error: "That end date isn't a date." };
   return {
     ok: true,
-    record: {
-      ...r,
-      endsAt: dates.endsAt,
-      graceDays: dates.graceDays,
-      history: [...r.history, { at: iso(now.getTime()), by, from: r.status, to: r.status, note: note.trim() }],
-    },
+    // An end date replaces open-ended cover.
+    record: withOpenEnded(
+      {
+        ...r,
+        endsAt: dates.endsAt,
+        graceDays: dates.graceDays,
+        history: [...r.history, { at: iso(now.getTime()), by, from: r.status, to: r.status, note: note.trim() }],
+      },
+      dates.endsAt === null && r.openEnded === true,
+    ),
   };
 }
 
@@ -287,8 +351,19 @@ export function asCoverRecord(doc: Record<string, unknown>): CoverRecord {
     endsAt: isoOrNull(doc.endsAt),
     graceDays: typeof doc.graceDays === "number" && doc.graceDays >= 0 ? Math.floor(doc.graceDays) : GRACE_DAYS,
     clearingUntil: isoOrNull(doc.clearingUntil),
+    ...(doc.openEnded === true ? { openEnded: true } : {}),
     history,
   };
+}
+
+/** A stored plan or package as cover; a plan recorded before A3 ("active", no bill) reads as paid with no end. */
+export function coverFromStored(doc: Record<string, unknown> | undefined): CoverRecord | null {
+  if (!doc) return null;
+  if (isBillStatus(doc.status)) return asCoverRecord(doc);
+  if (doc.status === "active" && typeof doc.planId === "string") {
+    return { status: "paid", item: null, planId: doc.planId, startsAt: null, endsAt: null, graceDays: GRACE_DAYS, clearingUntil: null, history: [] };
+  }
+  return null;
 }
 
 /**
