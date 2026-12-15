@@ -29,6 +29,12 @@ export const ENDING_SOON_DAYS = 7;
 export const CLEARING_WORKING_DAYS = 3;
 export const PLAN_MONTHS = [1, 3, 6, 12] as const;
 
+/** Proof of payment files: the types storage.rules accepts, by content type, and the size limit. */
+export const PROOF_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
+/** A proof's path: the owner's own folder and a random file name. */
+export const PROOF_PATH = /^payments\/([A-Za-z0-9_-]{1,128})\/[0-9a-f-]{36}\.(pdf|jpg|png|webp)$/;
+
 const DAY = 86_400_000;
 /** South Africa keeps UTC+2 all year. */
 const SAST = 2 * 3_600_000;

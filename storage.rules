@@ -48,6 +48,25 @@ service firebase.storage {
         && (request.auth.uid == ownerId || request.auth.token.role == 'admin');
     }
 
+    // Proof of payment (lister console A3): a lister's bank slip or EFT
+    // confirmation. Private: only its owner and admins read a file, by its
+    // address; nobody lists the folder. Admins open them through the
+    // developer console (/api/console/payments/proof), which records each
+    // opening. Never replaced or deleted: the payment history points at them.
+    match /payments/{ownerId}/{fileId} {
+      allow get: if request.auth != null
+        && (request.auth.uid == ownerId || request.auth.token.role == 'admin');
+      allow list: if false;
+      // resource == null: overwriting counts as a create (see listing photos).
+      allow create: if request.auth != null
+        && resource == null
+        && request.auth.uid == ownerId
+        && fileId.matches('[0-9a-f-]{36}\\.(pdf|jpg|png|webp)')
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+        && request.resource.size < 10 * 1024 * 1024;
+      allow update, delete: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

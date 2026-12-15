@@ -1,5 +1,8 @@
 // Runs the server-side end-to-end tests in tests/e2e/*.e2e.mjs against the
-// Auth and Firestore emulators: `npm run test:e2e`. Each test gets an empty
+// Auth, Firestore and Storage emulators (Storage for proof of payment, in
+// payments.e2e.mjs): `npm run test:e2e`. A second Storage emulator shares the
+// dev emulators' temp folder: with `npm run dev:emulators` running, recreate
+// %TEMP%\firebase\storage\blobs afterwards. Each test gets an empty
 // emulator (data cleared before it starts), real emulator ID tokens and a
 // throwaway admin key, so nothing touches the live project. Not part of CI
 // (CI has no emulators); run it before merging server changes.

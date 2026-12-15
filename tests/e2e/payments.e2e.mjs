@@ -1,5 +1,5 @@
-// End-to-end check of payment cover (lister console A3) against the Auth and
-// Firestore emulators: which listings a plan or package covers, choosing a
+// End-to-end check of payment cover (lister console A3) against the Auth,
+// Firestore and Storage emulators: which listings a plan or package covers, choosing a
 // package, and putting covered listings live. Nothing touches the live project.
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
@@ -381,6 +381,71 @@ assert.equal(b1row.live, 1);
 const firstClosed = list.rows.findIndex((r) => !r.open);
 assert.ok(list.rows.slice(firstClosed === -1 ? list.rows.length : firstClosed).every((r) => !r.open), "open bills come first");
 assert.equal(list.openCount, list.rows.filter((r) => r.open).length);
+
+// --- Proof of payment (Task 6). Needs the Storage emulator as well.
+assert.ok(process.env.FIREBASE_STORAGE_EMULATOR_HOST, "run with --only auth,firestore,storage");
+process.env.MAIL_ALERTS_TO = "ops@example.test";
+const { getStorage } = await import("firebase-admin/storage");
+const { bucketName } = await import("../../src/lib/server/storage-cleanup.ts");
+const { POST: PROOF } = await import("../../src/app/api/account/payments/proof/route.ts");
+const { GET: OPEN_PROOF } = await import("../../src/app/api/console/payments/proof/route.ts");
+const { adminApp } = await import("../../src/lib/server/firebase-admin.ts");
+const bucket = getStorage(adminApp()).bucket(bucketName());
+const proofPath = (uid, n, ext = "pdf") => `payments/${uid}/00000000-0000-4000-8000-${String(n).padStart(12, "0")}.${ext}`;
+const putFile = (path, contentType = "application/pdf") => bucket.file(path).save(Buffer.from("%PDF-1.4\n%%EOF\n"), { contentType });
+const sendProof = async (token, body) => {
+  const res = await PROOF(new Request("http://localhost/api/account/payments/proof", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+  return { status: res.status, body: await res.json() };
+};
+await seed("C1", { ownerId: "private1", status: "Approved", waitingFor: "payment", moderatedAt: ago(1), ...ESSENTIALS });
+await P.choosePackage("C1", "sell-90", BY);
+await putFile(proofPath("private1", 1));
+await putFile(proofPath("private1", 2), "image/png");
+await putFile(proofPath("private1", 3), "text/html");
+await putFile(proofPath("agent1", 4));
+const agent1Token = await signIn("agent1@example.test", PW);
+assert.equal((await sendProof("", { kind: "package", id: "C1", path: proofPath("private1", 1) })).status, 401);
+assert.equal((await sendProof(agent1Token, { kind: "package", id: "C1", path: proofPath("agent1", 4), name: "slip.pdf" })).status, 403, "someone else's package");
+assert.equal((await sendProof(privateToken, { kind: "plan", id: "agent4", path: proofPath("private1", 1), name: "slip.pdf" })).status, 403, "someone else's plan");
+assert.equal((await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("agent1", 4), name: "slip.pdf" })).status, 400, "a file outside the caller's folder");
+assert.equal((await sendProof(privateToken, { kind: "package", id: "C1", path: "listing-photos/private1/x.jpg", name: "x" })).status, 400);
+assert.match((await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("private1", 9), name: "x" })).body.error, /didn't finish uploading/);
+assert.equal((await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("private1", 3), name: "x" })).status, 400, "stored with another content type");
+assert.equal((await sendProof(privateToken, { kind: "package", id: "S1", path: proofPath("private1", 1), name: "x" })).status, 404, "no package chosen");
+r = await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("private1", 1), name: "EFT confirmation.pdf" });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+assert.equal(r.body.label, "Proof of payment received");
+let c1 = await pkg("C1");
+assert.equal(c1.status, "proof_uploaded");
+assert.equal(c1.clearingUntil, null, "nothing goes live until an admin acts");
+assert.deepEqual((({ path, name, contentType, by }) => ({ path, name, contentType, by }))(c1.proofs[0]), { path: proofPath("private1", 1), name: "EFT confirmation.pdf", contentType: "application/pdf", by: "private1@example.test" });
+assert.equal(c1.history.at(-1).to, "proof_uploaded");
+assert.equal(c1.history.at(-1).by, "private1@example.test");
+assert.equal((await get("C1")).status, "Approved", "still waiting for an admin");
+assert.equal((await payAudits("packages/C1", "payment.proof")).length, 1);
+assert.equal((await mails("payment_admin")).length, 1, "the admins are e-mailed");
+assert.equal((await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("private1", 1), name: "again" })).status, 409, "the same file twice");
+// A second file while it is being checked is added; the status stays.
+assert.equal((await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("private1", 2), name: "Slip.png" })).status, 200);
+c1 = await pkg("C1");
+assert.equal(c1.proofs.length, 2);
+assert.equal(c1.status, "proof_uploaded");
+// Paid: nothing more to send.
+await payAct("package", "C1", { do: "status", to: "paid", note: "Cleared" });
+await putFile(proofPath("private1", 5));
+assert.equal((await sendProof(privateToken, { kind: "package", id: "C1", path: proofPath("private1", 5), name: "x" })).status, 409);
+// The console opens it as a download, and records the opening.
+const devToken = await signIn("dev1@example.test", PW);
+const openProof = (token, path) => OPEN_PROOF(new Request(`http://localhost/api/console/payments/proof?path=${encodeURIComponent(path)}`, { headers: { Authorization: `Bearer ${token}` } }));
+const opened = await openProof(devToken, proofPath("private1", 1));
+assert.equal(opened.status, 200);
+assert.match(opened.headers.get("content-disposition"), /^attachment/);
+assert.equal(opened.headers.get("content-type"), "application/pdf");
+assert.match(Buffer.from(await opened.arrayBuffer()).toString(), /^%PDF/);
+assert.equal((await db.collection("console_events").where("action", "==", "payments.openProof").get()).size, 1);
+assert.equal((await openProof(devToken, "listing-photos/private1/x.jpg")).status, 400);
+assert.equal((await openProof(devToken, proofPath("private1", 8))).status, 404);
+assert.equal((await openProof(privateToken, proofPath("private1", 1))).status, 403, "only the console");
 
 console.log("payments end to end: all assertions passed");
 process.exit(0);

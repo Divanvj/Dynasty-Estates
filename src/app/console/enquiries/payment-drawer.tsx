@@ -6,7 +6,7 @@ import { formatDate, formatZAR } from "@/lib/formatters";
 import { addWorkingDays, CLEARING_WORKING_DAYS, GRACE_DAYS, PLAN_MONTHS } from "@/lib/payments";
 import { agentPlans, listingPackages } from "@/lib/pricing";
 
-import { ConsoleRequestError, consoleJson, dateTime, useConsole } from "../_lib/console-client";
+import { ConsoleRequestError, consoleFetch, consoleJson, dateTime, useConsole } from "../_lib/console-client";
 import { CloseIcon } from "../_components/console-icons";
 import { Button, ErrorNotice, Facts, Pill, cx } from "../_components/ui";
 import { phaseTone, type PaymentRow } from "./payments-panel";
@@ -84,6 +84,25 @@ export function PaymentDrawer({ row, onClose, onChanged }: { row: PaymentRow; on
     }
   }
 
+  /** Downloads a proof of payment through the console (each opening is recorded). */
+  async function download(path: string, name: string) {
+    setBusy(path);
+    setError(null);
+    try {
+      const response = await consoleFetch(user, `/api/console/payments/proof?path=${encodeURIComponent(path)}`);
+      const url = URL.createObjectURL(await response.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err as ConsoleRequestError);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const noNote = !note.trim();
   const plan = row.kind === "plan";
   const offered = plan ? agentPlans.filter((p) => p.id !== "discovery") : listingPackages.filter((p) => p.audience === audience);
@@ -140,8 +159,13 @@ export function PaymentDrawer({ row, onClose, onChanged }: { row: PaymentRow; on
               <ul className="space-y-1.5 text-xs">
                 {row.proofs.map((p) => (
                   <li key={p.path} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] px-3 py-2">
-                    <span className="min-w-0 break-words text-[var(--ink)]">{p.name}</span>
-                    <span className="text-[11px] text-[var(--ink-subtle)]">{dateTime(p.at)}</span>
+                    <span className="min-w-0 flex-1 break-words text-[var(--ink)]">
+                      {p.name}
+                      <span className="block text-[11px] text-[var(--ink-subtle)]">{dateTime(p.at)}</span>
+                    </span>
+                    <Button variant="ghost" loading={busy === p.path} onClick={() => void download(p.path, p.name)} aria-label={`Download ${p.name}`}>
+                      Download
+                    </Button>
                   </li>
                 ))}
               </ul>
