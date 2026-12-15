@@ -9,5 +9,5 @@ import SellerReport from "@/components/seller-report";
 // row is marked no-print.
 export default function AgentSellerReportPage() {
   const params = useParams<{ id: string }>();
-  return <SellerReport listingId={params.id} backHref={`/agent/listings/${params.id}`} />;
+  return <SellerReport listingId={params.id} backHref={`/agent/listings/${params.id}`} kind="agent" />;
 }

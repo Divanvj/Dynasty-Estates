@@ -46,6 +46,7 @@ import {
   stuckEnquiries,
   sum,
 } from "@/lib/dashboard-math";
+import { VIEW_NOTE } from "@/lib/console-figures";
 import { formatDate, formatNumber, formatZAR } from "@/lib/formatters";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
 import { complianceState } from "@/lib/practitioner-compliance";
@@ -278,7 +279,7 @@ export default function AgentDashboard() {
 
         <div className="lg:col-span-4">
           <RingCard
-            label="Speed to lead"
+            label="Reply time"
             sub={`Median first reply · last ${WINDOW} days`}
             ring={
               <Ring
@@ -318,7 +319,7 @@ export default function AgentDashboard() {
             [
               ["Views", "views"],
               ["Saves", "saves"],
-              ["Contact clicks", "contactClicks"],
+              ["Phone and WhatsApp taps", "contactClicks"],
             ] as const
           ).map(([label, key]) => {
             const valueNow = sum(dayNow.map((d) => d[key]));
@@ -393,7 +394,7 @@ export default function AgentDashboard() {
           aside={
             <span className="flex flex-wrap gap-3">
               <Swatch color="var(--dash-d3)" label="Views" />
-              <Swatch color="var(--dash-d1)" label="Contact clicks" />
+              <Swatch color="var(--dash-d1)" label="Phone and WhatsApp taps" />
               <Swatch color="var(--dash-accent)" label="Today" />
             </span>
           }
@@ -404,12 +405,13 @@ export default function AgentDashboard() {
               bars={dayNow.map((d) => d.views)}
               line={dayNow.map((d) => d.contactClicks)}
               barLabel="Views"
-              lineLabel="Contact clicks"
+              lineLabel="Phone and WhatsApp taps"
               formatDay={shortDay}
             />
           ) : (
             <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{stats.failed ? "Views couldn't be loaded. Refresh the page." : "Loading…"}</p>
           )}
+          <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">{VIEW_NOTE}</p>
         </DashCard>
 
         <DashCard

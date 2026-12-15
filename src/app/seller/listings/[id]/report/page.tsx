@@ -13,7 +13,7 @@ export default function SellerOwnReportPage() {
     <RoleGuard allowedRoles={["Seller", "Agent", "Admin"]} allowAnySignedIn featureName="Seller Portal">
       <main className="min-h-screen bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white print:p-0">
         <div className="mx-auto max-w-[1280px]">
-          <SellerReport listingId={params.id} backHref={`/seller/listings/${params.id}`} />
+          <SellerReport listingId={params.id} backHref={`/seller/listings/${params.id}`} kind="private" />
         </div>
       </main>
     </RoleGuard>

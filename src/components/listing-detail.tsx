@@ -27,7 +27,7 @@ import { getListingStats } from "@/lib/listing-stats-client";
 import { asStage, medianReplyMs, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
 import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
 import { sastToday } from "@/lib/practitioner-compliance";
-import { COUNTING_SINCE } from "@/lib/console-figures";
+import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 
@@ -112,9 +112,9 @@ export default function ListingDetail({
               Edit listing
             </Link>
           ) : null}
-          {/* Seller report (Phase C): a printable page for the home's owner. */}
+          {/* Seller report (Phase C): a printable page for the home's owner; a private seller's own is a listing report. */}
           <Link href={`${basePath}/${listing.id}/report`} className={secondaryButtonClass}>
-            Seller report
+            {pipeline ? "Seller report" : "Listing report"}
           </Link>
           {isPublic ? (
             <Link href={`/property/${listing.id}`} className={linkClass}>Open the public listing</Link>
@@ -317,12 +317,12 @@ function Performance({
   const enquiries30 = days.reduce((sum, d) => sum + (enquiriesByDay.get(d) ?? 0), 0);
   const health = listingHealth(listing);
   const canEdit = !CLOSED_LISTING_STATUSES.includes(listing.status);
-  const countingNote = days[0] < COUNTING_SINCE ? `Views, saves and contact clicks are counted from ${formatDate(`${COUNTING_SINCE}T12:00:00Z`)}.` : null;
+  const countingNote = days[0] < COUNTING_SINCE ? `Views, saves and phone and WhatsApp taps are counted from ${formatDate(`${COUNTING_SINCE}T12:00:00Z`)}.` : null;
 
   const tiles: { label: string; total: number | null; points: { day: string; value: number }[] | null }[] = [
     { label: "Views", total: totals?.views ?? null, points: series?.map((r) => ({ day: r.date, value: r.views })) ?? null },
     { label: "Saves", total: totals?.saves ?? null, points: series?.map((r) => ({ day: r.date, value: r.saves })) ?? null },
-    { label: "Contact clicks", total: totals?.contactClicks ?? null, points: series?.map((r) => ({ day: r.date, value: r.contactClicks })) ?? null },
+    { label: "Phone and WhatsApp taps", total: totals?.contactClicks ?? null, points: series?.map((r) => ({ day: r.date, value: r.contactClicks })) ?? null },
     {
       label: "Enquiries",
       total: enquiriesReady ? enquiries30 : null,
@@ -348,7 +348,7 @@ function Performance({
           </p>
         </div>
         {stats && "failed" in stats ? (
-          <p role="alert" className={`mb-4 ${errorBoxClass}`}>Views, saves and contact clicks couldn&rsquo;t be loaded. Check your connection and refresh the page.</p>
+          <p role="alert" className={`mb-4 ${errorBoxClass}`}>Views, saves and phone and WhatsApp taps couldn&rsquo;t be loaded. Check your connection and refresh the page.</p>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {tiles.map((tile) => (
@@ -370,7 +370,9 @@ function Performance({
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-400">
-          <span>{countingNote ?? "Counts are anonymous: who viewed is never recorded."}</span>
+          <span>
+            {countingNote ?? "Counts are anonymous: who viewed is never recorded."} {VIEW_NOTE}
+          </span>
           <button type="button" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)} className={`cursor-pointer ${linkClass}`}>
             {showTable ? "Hide daily figures" : "Show daily figures"}
           </button>
@@ -383,7 +385,7 @@ function Performance({
                   <th scope="col" className="px-3 py-2">Day</th>
                   <th scope="col" className="px-3 py-2 text-right">Views</th>
                   <th scope="col" className="px-3 py-2 text-right">Saves</th>
-                  <th scope="col" className="px-3 py-2 text-right">Contact clicks</th>
+                  <th scope="col" className="px-3 py-2 text-right">Phone and WhatsApp taps</th>
                   <th scope="col" className="px-3 py-2 text-right">Enquiries</th>
                 </tr>
               </thead>
