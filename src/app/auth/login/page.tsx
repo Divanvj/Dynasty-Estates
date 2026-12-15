@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
 import type { ConfirmationResult, RecaptchaVerifier } from "firebase/auth";
-import BrandLogo from "@/components/brand-logo";
+import AuthPhotoPanel from "@/components/auth-photo-panel";
+import PasswordInput from "@/components/password-input";
 import { usePlatformStatus } from "@/components/platform-status";
 import { authHref } from "@/lib/return-path";
 import { readNextPath, useNextPath } from "@/lib/use-return-path";
@@ -181,27 +182,16 @@ export default function LoginPage() {
     <main className="min-h-screen bg-[#dfeaf0] dark:bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white">
       <div className="mx-auto flex min-h-[calc(100vh-40px)] max-w-[1400px] items-center justify-center">
         <div className="grid w-full max-w-5xl overflow-hidden rounded-panel border border-white/45 bg-white/45 shadow-[0_20px_45px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:grid-cols-[1.1fr_0.9fr] dark:bg-surface-panel/90 dark:border-white/10 dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)]">
-          <div className="relative hidden min-h-[640px] bg-[linear-gradient(160deg,rgba(15,23,42,0.9),rgba(26,56,68,0.82))] p-8 text-white lg:flex lg:flex-col lg:justify-between dark:bg-[linear-gradient(160deg,#060d0e,#0c2327)]">
-            {/* The real mark, light-on-dark: this panel is dark in both themes. */}
-            <BrandLogo onDark showOnMobile />
-
-            <div>
-              <p className="text-xs uppercase tracking-[0.24em] text-emerald-200 dark:text-emerald-400">Your account</p>
-              <h1 className="mt-4 max-w-md text-4xl font-semibold leading-tight tracking-[-0.06em]">
-                Find homes that fit the way you live.
-              </h1>
-            </div>
-
-            {/* A "Recommended for you · R 8.9M · Morningside · 4.8 match" card
-                sat here: a made-up home shown to someone not yet signed in. */}
-            <p className="text-sm text-slate-300">Your saved homes, collections and enquiries in one place.</p>
-          </div>
+          {/* A photograph beside the form (owner, 15 Dec 2026). It replaced a
+              dark gradient with "Find homes that fit the way you live." The
+              page's <h1> is now the form's own "Sign in". */}
+          <AuthPhotoPanel />
 
           <div className="p-6 md:p-8 lg:p-10">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-400">Welcome back</p>
-                <h2 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-slate-900 dark:text-white">Sign in</h2>
+                <h1 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-slate-900 dark:text-white">Sign in</h1>
               </div>
               <Link href="/" className="text-sm text-slate-600 hover:text-slate-900 transition-colors dark:text-slate-300 dark:hover:text-emerald-400">Back home</Link>
             </div>
@@ -409,9 +399,8 @@ export default function LoginPage() {
                 <label htmlFor="password" className="mb-2 block text-xs font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">
                   Password
                 </label>
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
                   // "current-password" tells a password manager this is a sign-in
                   // rather than a new credential, so it offers the saved one
                   // instead of prompting to generate a replacement.
@@ -420,7 +409,7 @@ export default function LoginPage() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full rounded-control border border-slate-200 bg-[#f6f8f8] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:border-white/10 dark:bg-surface-ink/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
+                  className="w-full rounded-control border border-slate-200 bg-[#f6f8f8] py-3 pl-4 pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:border-white/10 dark:bg-surface-ink/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
                 />
               </div>
 

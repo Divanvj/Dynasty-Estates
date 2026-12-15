@@ -4,7 +4,8 @@ import GoogleLogo from "@/components/google-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import BrandLogo from "@/components/brand-logo";
+import AuthPhotoPanel from "@/components/auth-photo-panel";
+import PasswordInput from "@/components/password-input";
 import { authHref } from "@/lib/return-path";
 import { readNextPath, useNextPath } from "@/lib/use-return-path";
 
@@ -59,32 +60,26 @@ export default function SignupPage() {
     <main className="min-h-screen bg-[#dfeaf0] dark:bg-[var(--background)] px-4 py-5 text-slate-900 md:px-6 lg:px-8 dark:text-white">
       <div className="mx-auto flex min-h-[calc(100vh-40px)] max-w-[1400px] items-center justify-center">
         <div className="grid w-full max-w-5xl overflow-hidden rounded-panel border border-white/45 bg-white/45 shadow-[0_20px_45px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:grid-cols-[1.15fr_0.85fr] dark:bg-surface-panel/90 dark:border-white/10 dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)]">
-          <div className="relative hidden min-h-[660px] bg-[linear-gradient(160deg,rgba(15,23,42,0.92),rgba(11,92,94,0.8))] p-8 text-white lg:flex lg:flex-col lg:justify-between dark:bg-[linear-gradient(160deg,#060d0e,#0c2327)]">
-            {/* The real mark, light-on-dark: this panel is dark in both themes. */}
-            <BrandLogo onDark showOnMobile />
-
-            <div>
-              <p className="text-xs uppercase tracking-[0.24em] text-emerald-200 dark:text-emerald-400">Your next move</p>
-              <h1 className="mt-4 max-w-md text-4xl font-semibold leading-tight tracking-[-0.06em]">
-                Save homes, compare them, and hear first when new ones list.
-              </h1>
-            </div>
-
-            <div className="rounded-card border border-white/15 bg-white/5 p-5 backdrop-blur-sm dark:bg-surface-ink/80 dark:border-white/10 dark:shadow-lg">
-              <p className="text-sm text-slate-200 dark:text-slate-300">With a free account</p>
-              <div className="mt-4 space-y-3 text-sm text-slate-100 dark:text-slate-300">
+          {/* The same photograph as sign-in (owner, 15 Dec 2026), with what a
+              free account gives at the bottom. It replaced a dark gradient with
+              "Save homes, compare them, and hear first when new ones list.";
+              the page's <h1> is now the form's own "Create an account". */}
+          <AuthPhotoPanel>
+            <div className="rounded-card border border-white/15 bg-black/40 p-5 backdrop-blur-md">
+              <p className="text-sm text-slate-200">With a free account</p>
+              <div className="mt-4 space-y-3 text-sm text-slate-100">
                 <p>• Save homes and compare them side by side</p>
                 <p>• E-mail alerts for new homes and price drops</p>
                 <p>• Collections to sort your shortlist</p>
               </div>
             </div>
-          </div>
+          </AuthPhotoPanel>
 
           <div className="p-6 md:p-8 lg:p-10">
             <div className="mb-8 flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-400">New account</p>
-                <h2 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-slate-900 dark:text-white">Create an account</h2>
+                <h1 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-slate-900 dark:text-white">Create an account</h1>
               </div>
               <Link href="/" className="text-sm text-slate-600 hover:text-slate-900 transition-colors dark:text-slate-300 dark:hover:text-emerald-400">Home</Link>
             </div>
@@ -144,9 +139,8 @@ export default function SignupPage() {
                 <label htmlFor="signup-password" className="mb-2 block text-xs font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">
                   Password
                 </label>
-                <input
+                <PasswordInput
                   id="signup-password"
-                  type="password"
                   // "new-password" here, not "current-password": it prompts a
                   // password manager to generate and save a credential rather
                   // than autofilling an existing one into a registration form.
@@ -156,7 +150,7 @@ export default function SignupPage() {
                   placeholder="Create a password"
                   required
                   minLength={6}
-                  className="w-full rounded-control border border-slate-200 bg-[#f6f8f8] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:border-white/10 dark:bg-surface-ink/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
+                  className="w-full rounded-control border border-slate-200 bg-[#f6f8f8] py-3 pl-4 pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:border-white/10 dark:bg-surface-ink/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
                 />
               </div>
 
