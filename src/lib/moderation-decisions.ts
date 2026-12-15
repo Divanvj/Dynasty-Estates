@@ -1,3 +1,4 @@
+import type { WaitingFor } from "./listing-labels";
 import type { ListingLifecycleStatus } from "./types/domain";
 
 /**
@@ -11,10 +12,9 @@ export type ModerationDecision = "Approved" | "Needs changes" | "Rejected";
 export const MODERATION_DECISIONS: readonly ModerationDecision[] = ["Approved", "Needs changes", "Rejected"];
 
 /**
- * Approving a listing publishes it. It used to write "Approved", which is not in
- * the rules' public read list, so a moderator could approve a listing and it
- * would stay invisible to every visitor with nothing reporting a problem.
- * "Approved" remains in the vocabulary for a future two-step review flow.
+ * Approving a listing publishes it when a plan or package covers it. When
+ * nothing covers it yet, the server keeps it "Approved" with `waitingFor`
+ * (lister console A3, moderation-decision.ts) and says so: approvalMessage.
  */
 export function statusForDecision(decision: ModerationDecision): ListingLifecycleStatus {
   switch (decision) {
@@ -25,6 +25,13 @@ export function statusForDecision(decision: ModerationDecision): ListingLifecycl
     case "Rejected":
       return "Archived";
   }
+}
+
+/** What the moderator is told once a listing is approved. */
+export function approvalMessage(waitingFor: WaitingFor | null | undefined): string {
+  if (waitingFor === "payment") return "Approved: it goes live once it's paid for.";
+  if (waitingFor === "room") return "Approved: it goes live once their plan has room.";
+  return "Approved: the listing is live.";
 }
 
 /** The audit-trail action for a decision: "moderation.approved", "moderation.needs_changes", … */

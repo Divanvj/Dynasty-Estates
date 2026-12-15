@@ -15,6 +15,10 @@ assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULA
 const { adminAuth, adminDb } = await import("../../src/lib/server/firebase-admin.ts");
 const P = await import("../../src/lib/server/payments.ts");
 const { planScopeFor, setAgentPlan } = await import("../../src/lib/server/agent-plans.ts");
+const { decideListing } = await import("../../src/lib/server/moderation-decision.ts");
+const { recordSale } = await import("../../src/lib/server/sales.ts");
+const Console = await import("../../src/lib/server/console-listings.ts");
+const { setBillStatus, asCoverRecord } = await import("../../src/lib/payments.ts");
 const { PUT } = await import("../../src/app/api/listings/[id]/status/route.ts");
 const { GET: PLAN } = await import("../../src/app/api/account/plan/route.ts");
 const auth = adminAuth();
@@ -53,10 +57,13 @@ const rejects = async (fn, pattern) => {
 };
 
 const PW = "correct-horse-battery-1";
-for (const uid of ["dev1", "private1", "agent1", "agent2"]) await auth.createUser({ uid, email: `${uid}@example.test`, password: PW });
+for (const uid of ["dev1", "private1", "agent1", "agent2", "agent3", "admin1"]) await auth.createUser({ uid, email: `${uid}@example.test`, password: PW });
 await auth.setCustomUserClaims("dev1", { role: "developer", developer: true });
 await auth.setCustomUserClaims("agent1", { role: "agent" });
 await auth.setCustomUserClaims("agent2", { role: "agent" });
+await auth.setCustomUserClaims("agent3", { role: "agent" });
+await auth.setCustomUserClaims("admin1", { role: "admin" });
+await db.doc("practitioners/agent3").set({ status: "verified", fullName: "Agent Three" });
 await db.doc("practitioners/agent1").set({ status: "verified", fullName: "Agent One" });
 await db.doc("practitioners/agent2").set({ status: "pending", fullName: "Agent Two" });
 
@@ -214,6 +221,72 @@ assert.equal((await plan(unverified)).body.needsPackage, true);
 
 // Only a draft or a listing sent back can be sent.
 assert.match((await move(privateToken, "S2", { move: "submit" })).body.error, /already waiting for review/);
+
+// --- Approval waits for cover (Task 4).
+const MOD = { uid: "admin1", email: "admin1@example.test" };
+// 1-2. A private listing sent with a package: approved, it waits for payment and isn't public.
+assert.deepEqual(await decideListing("S2", "Approved", "", MOD), { status: "Approved", waitingFor: "payment" });
+let s2a = await get("S2");
+assert.equal(s2a.status, "Approved");
+assert.equal(s2a.waitingFor, "payment");
+assert.equal(s2a.publishedAt, undefined, "never live yet");
+// 3. Marked paid: it goes live, and the package's 30 days start today.
+const paid = setBillStatus(asCoverRecord(await pkg("S2")), "paid", { by: MOD.email, note: "EFT received" }, new Date());
+assert.ok(paid.ok);
+await db.doc("packages/S2").update({ status: paid.record.status, history: paid.record.history });
+assert.equal(await P.publishCovered("private1", MOD), 1);
+s2a = await get("S2");
+assert.equal(s2a.status, "Published");
+assert.ok(s2a.publishedAt);
+assert.equal(s2a.waitingFor, undefined);
+const s2pkg = await pkg("S2");
+assert.ok(Math.abs(Date.parse(s2pkg.startsAt) - Date.now()) < 60_000, "starts today");
+assert.equal(Date.parse(s2pkg.endsAt) - Date.parse(s2pkg.startsAt), 30 * DAY);
+// 4. An agent at the limit: approved, it waits for room; their own pause makes room at once.
+for (const id of ["H1", "H2", "H3"]) await seed(id, { ownerId: "agent3", status: "Published" });
+await seed("H4", { ownerId: "agent3", status: "Submitted", ...ESSENTIALS });
+assert.deepEqual(await decideListing("H4", "Approved", "", MOD), { status: "Approved", waitingFor: "room" });
+assert.equal((await get("H4")).waitingFor, "room");
+const agent3 = await signIn("agent3@example.test", PW);
+assert.equal((await move(agent3, "H1", { move: "pause" })).status, 200);
+assert.equal((await get("H4")).status, "Published", "live as soon as there is room");
+assert.equal((await get("H1")).status, "Paused");
+assert.equal((await get("H1")).pausedBy, "owner", "the owner's pause stays");
+// Withdrawing frees room too.
+await seed("H5", { ownerId: "agent3", status: "Submitted", ...ESSENTIALS });
+assert.equal((await decideListing("H5", "Approved", "", MOD)).waitingFor, "room");
+assert.equal((await move(agent3, "H2", { move: "withdraw" })).status, 200);
+assert.equal((await get("H5")).status, "Published");
+// Sold or let frees room too.
+await seed("H6", { ownerId: "agent3", status: "Submitted", ...ESSENTIALS });
+assert.equal((await decideListing("H6", "Approved", "", MOD)).waitingFor, "room");
+await recordSale({ uid: "agent3", admin: false, email: "agent3@example.test", role: "agent", developer: false }, "H3", { price: 1_400_000, soldOn: "2026-12-14", pricePublic: false });
+assert.equal((await get("H3")).status, "Sold");
+assert.equal((await get("H6")).status, "Published");
+// And so does a moderator taking one out of search.
+await seed("H7", { ownerId: "agent3", status: "Submitted", ...ESSENTIALS });
+assert.equal((await decideListing("H7", "Approved", "", MOD)).waitingFor, "room");
+const devCaller = { uid: "dev1", email: "dev1@example.test", role: "developer", testingAs: null, secondFactor: false, twoStepMissing: false };
+await Console.actOnListing("H4", "pause", "Photos show another home", devCaller);
+assert.equal((await get("H7")).status, "Published");
+assert.match(await Console.actOnListing("H8missing", "approve", "", devCaller).catch((e) => e.message), /not found|no longer exists/);
+
+// 5. A moderator's pause never comes back through publishCovered, even when paid.
+await seed("P5", { ownerId: "private1", status: "Paused", pausedBy: "moderator", pausedAt: ago(1).toISOString(), pausedFrom: "Published" });
+await db.doc("packages/P5").set({ ownerId: "private1", listingId: "P5", status: "paid", item: { kind: "package", packageId: "sell-30", days: 30, amountZAR: 399 }, startsAt: ago(5).toISOString(), endsAt: new Date(Date.now() + 25 * DAY).toISOString(), graceDays: 7, clearingUntil: null, history: [] });
+await P.publishCovered("private1", MOD);
+assert.equal((await get("P5")).status, "Paused");
+// 6. Proof of payment with a clearing deadline: live until the deadline, then not covered.
+await seed("P6", { ownerId: "private1", status: "Approved", waitingFor: "payment", moderatedAt: ago(1) });
+const clearingUntil = new Date(Date.now() + DAY).toISOString();
+await db.doc("packages/P6").set({ ownerId: "private1", listingId: "P6", status: "proof_uploaded", item: { kind: "package", packageId: "sell-30", days: 30, amountZAR: 399 }, startsAt: null, endsAt: null, graceDays: 7, clearingUntil, history: [] });
+await P.publishCovered("private1", MOD);
+assert.equal((await get("P6")).status, "Published", "allowed while clearing");
+assert.ok((await pkg("P6")).startsAt, "its days start on its first day live");
+assert.equal((await P.listingCover({ id: "P6", ownerId: "private1" }, new Date(Date.now() + 2 * DAY))).covered, false, "past the deadline");
+// 7. A developer's listing: approved straight to live, no package.
+assert.deepEqual(await decideListing("D2", "Approved", "", MOD), { status: "Published", waitingFor: null });
+assert.equal(await pkg("D2"), undefined);
 
 console.log("payments end to end: all assertions passed");
 process.exit(0);

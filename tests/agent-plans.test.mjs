@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 import { agentPlans } from "../src/lib/pricing.ts";
-import { LIVE_STATUSES, approvalRefusal, isLive, putBackRefusal, resolvePlan } from "../src/lib/agent-plans.ts";
+import { LIVE_STATUSES, isLive, putBackRefusal, resolvePlan } from "../src/lib/agent-plans.ts";
 
 const verifiedAgent = { developer: false, role: "agent", verifiedPractitioner: true };
 const active = (planId, extra = {}) => ({ planId, status: "active", ...extra });
@@ -44,14 +44,8 @@ assert.equal(resolvePlan(verifiedAgent, active("team"), agency, agentPlans).scop
 assert.equal(resolvePlan(verifiedAgent, null, { principalUid: "p1", plan: null }, agentPlans).planId, "discovery", "a principal without a plan: own Discovery");
 assert.equal(resolvePlan(verifiedAgent, null, { principalUid: "p1", plan: { planId: "agency", status: "ended" } }, agentPlans).planId, "discovery");
 
-// --- the approval check -----------------------------------------------------------------------
-assert.equal(approvalRefusal(discovery, 2), null, "room for a third");
-assert.match(approvalRefusal(discovery, 3), /Discovery.*3 live listings.*3 are live/);
-assert.match(approvalRefusal(member, 60), /agency's Agency plan/);
-assert.equal(approvalRefusal(resolvePlan(verifiedAgent, active("enterprise"), null, agentPlans), 10_000), null, "no limit set");
-assert.equal(approvalRefusal({ kind: "unlimited" }, 999), null);
-assert.equal(approvalRefusal({ kind: "private" }, 999), null);
-assert.match(approvalRefusal({ kind: "unverified" }, 0), /PPRA/);
+// Approval no longer asks the plan: an approved listing waits for room (lister console A3,
+// tests/e2e/payments.e2e.mjs).
 
 // --- putting a paused listing back: the same limit, in the lister's own words ----------------
 assert.equal(putBackRefusal(discovery, 2), null, "room for a third");

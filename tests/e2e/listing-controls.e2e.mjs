@@ -152,10 +152,12 @@ assert.equal((await move(seller, "S4", { move: "withdraw" })).status, 409, "a so
 assert.equal((await move(agent, "A5", { move: "withdraw" })).status, 200, "a moderator's pause can still be withdrawn");
 assert.equal((await get("A5")).pausedBy, undefined);
 
-// --- A review decision clears pause fields a listing still carries.
+// --- A review decision clears pause fields a listing still carries. A private
+// listing with no package waits for payment (lister console A3).
 await decideListing("S2", "Approved", "", { uid: "mod1", email: "mod1@example.test" });
 const s2 = await get("S2");
-assert.equal(s2.status, "Published");
+assert.equal(s2.status, "Approved");
+assert.equal(s2.waitingFor, "payment");
 for (const f of ["pausedBy", "pausedAt", "pausedFrom"]) assert.equal(s2[f], undefined, `${f} cleared on approval`);
 // A rejection is recorded as one.
 await seed("S5", { ownerId: "seller1", status: "Submitted" });

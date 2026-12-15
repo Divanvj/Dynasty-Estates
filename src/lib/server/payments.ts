@@ -158,6 +158,19 @@ function millis(value: unknown): number {
 }
 
 /**
+ * publishCovered after a move that frees room (a pause, a withdrawal, a sale):
+ * a failure is logged and never undoes the move. The next run catches up.
+ */
+export async function publishCoveredAfter(ownerUid: string, by: Caller): Promise<void> {
+  if (!ownerUid) return;
+  try {
+    await publishCovered(ownerUid, by);
+  } catch (error) {
+    console.error("[payments] publishCovered failed for", ownerUid, error);
+  }
+}
+
+/**
  * Puts live every waiting listing this owner's cover now covers: approved
  * listings, oldest approval first, and listings paused for payment (back to
  * where they were). Never an owner's or a moderator's pause. Each one is

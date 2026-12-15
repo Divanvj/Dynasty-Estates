@@ -5,6 +5,7 @@ import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 
 import { AdminUnavailableError, adminApp, adminAuth, adminDb } from "./firebase-admin";
+import { publishCoveredAfter } from "./payments";
 import {
   bandAmount,
   bandDays,
@@ -149,7 +150,7 @@ export async function recordSale(caller: Caller, listingId: string, body: unknow
   const kind: SaleKind = data.listingType === "rent" ? "rental" : "sale";
   const now = new Date().toISOString();
 
-  return adminDb().runTransaction(async (tx) => {
+  const record = await adminDb().runTransaction(async (tx) => {
     const [listing, existing] = await Promise.all([tx.get(ref), tx.get(saleRef)]);
     const status = String(listing.data()?.status ?? "");
     if (!existing.exists && !OPEN_STATUSES.includes(status)) {
@@ -192,6 +193,9 @@ export async function recordSale(caller: Caller, listingId: string, body: unknow
     });
     return toRecord(listingId, record);
   });
+  // Sold or let frees room on the owner's plan: a listing waiting for it goes live now.
+  await publishCoveredAfter(String(data.ownerId ?? ""), caller);
+  return record;
 }
 
 /** "Not sold after all": the listing goes back to the status it had, and the record is removed. */

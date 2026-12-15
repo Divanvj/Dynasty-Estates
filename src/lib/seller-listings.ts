@@ -15,7 +15,7 @@ import { deleteObject, ref } from "firebase/storage";
 
 import { db, isFirebaseConfigured, storage } from "./firebase";
 import { formatListingPrice } from "./formatters";
-import { asArchivedReason, asPausedBy, type ArchivedReason, type PausedBy } from "./listing-labels";
+import { asArchivedReason, asPausedBy, asWaitingFor, type ArchivedReason, type PausedBy, type WaitingFor } from "./listing-labels";
 import { listingScore, scoreInputFromDoc, type ScoreInput } from "./listing-score";
 import { storagePathFromDownloadUrl } from "./storage-urls";
 import { addPhotoFingerprints, type ListingFloorPlan, type ListingPhoto } from "./photo-intake";
@@ -66,6 +66,8 @@ export type SellerListing = {
   /** Why a `Paused` listing is paused, and since when (ISO). Written by the server only. */
   pausedBy?: PausedBy;
   pausedAt?: string;
+  /** What an `Approved` listing waits for before it goes live (lister console A3). Written by the server only. */
+  waitingFor?: WaitingFor;
   /** What "Put back on the market" restores. */
   pausedFrom?: "Published" | "Under offer";
   /** Why an `Archived` listing is archived. Written by the server only. */
@@ -206,6 +208,7 @@ export async function getSellerListings(ownerId: string): Promise<SellerListing[
       hasBackup: score.hasBackup,
       pausedBy: asPausedBy(data.pausedBy),
       pausedAt: isoOf(data.pausedAt),
+      waitingFor: asWaitingFor(data.waitingFor),
       pausedFrom: data.pausedFrom === "Published" || data.pausedFrom === "Under offer" ? data.pausedFrom : undefined,
       archivedReason: asArchivedReason(data.archivedReason),
       withdrawnAt: isoOf(data.withdrawnAt),
@@ -386,6 +389,8 @@ export type ListingForEdit = {
   /** When it was paused (ISO): a lister's own pause goes straight back within 30 days. */
   pausedAt?: string;
   archivedReason?: ArchivedReason;
+  /** What an approved listing waits for (lister console A3). */
+  waitingFor?: WaitingFor;
 };
 
 /**
@@ -443,6 +448,7 @@ export async function loadListingForEdit(listingId: string, uid: string): Promis
     pausedBy: asPausedBy(data.pausedBy),
     pausedAt: isoOf(data.pausedAt),
     archivedReason: asArchivedReason(data.archivedReason),
+    waitingFor: asWaitingFor(data.waitingFor),
     form: {
       ownerId: uid,
       title: data.title ?? "",

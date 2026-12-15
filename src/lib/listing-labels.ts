@@ -8,6 +8,8 @@
  * - `pausedBy`: the lister's own pause, a moderator's "take out of search",
  *   or the payment rules (A3);
  * - `archivedReason`: the lister withdrew it, or a moderator rejected it.
+ * An approved listing waits until a plan or package covers it (A3):
+ * `waitingFor` says whether for payment or for room on the agent's plan.
  * Listings paused or archived before these fields existed were all staff
  * decisions: no lister screen could set either status.
  *
@@ -18,11 +20,13 @@ import type { ListingLifecycleStatus } from "./types/domain";
 export type PausedBy = "owner" | "moderator" | "payment";
 export type ArchivedReason = "withdrawn" | "rejected";
 export type StatusTone = "late" | "soon" | "neutral" | "good";
+export type WaitingFor = "payment" | "room";
 
 export function statusView(listing: {
   status: ListingLifecycleStatus | string;
   pausedBy?: PausedBy | null;
   archivedReason?: ArchivedReason | null;
+  waitingFor?: WaitingFor | null;
 }): { label: string; tone: StatusTone } {
   switch (listing.status) {
     case "Published":
@@ -32,7 +36,7 @@ export function statusView(listing: {
     case "Needs changes":
       return { label: "Sent back", tone: "late" };
     case "Approved":
-      return { label: "Approved", tone: "soon" };
+      return { label: listing.waitingFor === "room" ? "Waiting for room on your plan" : "Waiting for payment", tone: "soon" };
     case "Under offer":
       return { label: "Under offer", tone: "soon" };
     case "Rented":
@@ -52,6 +56,10 @@ export function statusView(listing: {
 /** Reads the stored reason fields, ignoring anything else. */
 export function asPausedBy(value: unknown): PausedBy | undefined {
   return value === "owner" || value === "moderator" || value === "payment" ? value : undefined;
+}
+
+export function asWaitingFor(value: unknown): WaitingFor | undefined {
+  return value === "payment" || value === "room" ? value : undefined;
 }
 
 export function asArchivedReason(value: unknown): ArchivedReason | undefined {

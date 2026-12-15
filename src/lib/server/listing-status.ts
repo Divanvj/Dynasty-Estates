@@ -11,7 +11,7 @@ import type { ListingLifecycleStatus } from "@/lib/types/domain";
 
 import { liveCountFor, planScopeFor } from "./agent-plans";
 import { adminDb } from "./firebase-admin";
-import { choosePackage, PaymentError, readPackage } from "./payments";
+import { choosePackage, PaymentError, publishCoveredAfter, readPackage } from "./payments";
 import { type Caller, ownListing, SaleError } from "./sales";
 
 /**
@@ -99,9 +99,21 @@ async function readyForReview(caller: Caller, listingId: string, listing: Fireba
 }
 
 export async function applyOwnerMove(caller: Caller, listingId: string, body: unknown): Promise<{ status: ListingLifecycleStatus }> {
+  const result = await applyMove(caller, listingId, body);
+  // A pause or a withdrawal frees room on the owner's plan: a listing waiting for it goes live now.
+  if (result.freedRoom) await publishCoveredAfter(result.ownerId, caller);
+  return { status: result.status };
+}
+
+async function applyMove(
+  caller: Caller,
+  listingId: string,
+  body: unknown,
+): Promise<{ status: ListingLifecycleStatus; freedRoom: boolean; ownerId: string }> {
   const move = wantedMove(body);
   const { ref, data: first } = await ownListing(caller, listingId, FORBIDDEN);
-  if (alreadyDone(move, first)) return { status: first.status as ListingLifecycleStatus };
+  const ownerId = String(first.ownerId ?? "");
+  if (alreadyDone(move, first)) return { status: first.status as ListingLifecycleStatus, freedRoom: false, ownerId };
   const now = new Date().toISOString();
 
   // Going live must fit the owner's plan. Counting reads every listing of the
@@ -110,7 +122,6 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
   const firstPlan = planOwnerMove(stateOf(first), move, now);
   if (move === "submit" && firstPlan.ok) await readyForReview(caller, listingId, first, body);
   if (firstPlan.ok && firstPlan.checkPlan) {
-    const ownerId = String(first.ownerId ?? "");
     const plan = await planScopeFor(ownerId);
     const refusal = putBackRefusal(plan, await liveCountFor(ownerId, plan, listingId));
     if (refusal) throw new SaleError(refusal, 409);
@@ -122,7 +133,7 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
     if (!snap.exists) throw new SaleError("This listing no longer exists.", 404);
     const data = snap.data();
     // A second tap that raced the first finds it done: the same quiet success.
-    if (alreadyDone(move, data)) return { status: data?.status as ListingLifecycleStatus };
+    if (alreadyDone(move, data)) return { status: data?.status as ListingLifecycleStatus, freedRoom: false, ownerId };
     const plan = planOwnerMove(stateOf(data), move, now);
     if (!plan.ok) throw new SaleError(plan.message, 409);
     // The plan was checked for the listing as it was a moment ago; if it changed
@@ -147,6 +158,6 @@ export async function applyOwnerMove(caller: Caller, listingId: string, body: un
       details: `${from} → ${plan.status}. ${DETAILS[plan.action] ?? ""}`.trim(),
       createdAt: FieldValue.serverTimestamp(),
     });
-    return { status: plan.status };
+    return { status: plan.status, freedRoom: (move === "pause" || move === "withdraw") && (from === "Published" || from === "Under offer"), ownerId };
   });
 }

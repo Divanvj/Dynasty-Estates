@@ -10,7 +10,8 @@ import { PLAN_MONTHS } from "@/lib/payments";
 /*
   An agent's plan (tracker 2.15): which plan is in force, how many listings are
   live against it, and a control to change it once the invoice is paid.
-  Approving a listing beyond the plan is refused in /api/admin/moderation.
+  A listing approved beyond the plan waits for room and goes live by itself
+  once there is room (lister console A3).
 */
 
 export type PlanRow = { uid: string; plan: PlanScope; live: number | null };
@@ -88,7 +89,7 @@ export function PlanControl({ user, uid, row, plans, onSaved }: { user: User; ui
       <p className="text-slate-700 dark:text-slate-300">
         <span className="text-xs text-slate-600 dark:text-slate-400">Plan</span>{" "}
         <span className={`font-semibold ${full ? "text-[var(--dash-down)]" : "text-slate-900 dark:text-white"}`}>{planSummary(row)}</span>
-        {full ? <span className="text-[var(--dash-down)]"> · full: new listings can&rsquo;t be approved</span> : null}
+        {full ? <span className="text-[var(--dash-down)]"> · full: approved listings wait for room</span> : null}
       </p>
       {row?.plan.kind === "plan" && row.plan.scope === "agency" ? (
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Shares the agency principal&rsquo;s plan. Set a plan here only if this agent pays separately.</p>

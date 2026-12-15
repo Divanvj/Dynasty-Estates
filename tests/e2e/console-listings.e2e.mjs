@@ -30,9 +30,10 @@ assert.equal(list.total, 5);
 assert.equal(list.rows[0].id, "sub1", "waiting listings first");
 assert.equal(list.rows[0].ownerEmail, "agent@example.test");
 
-// Discovery allows 3 live listings: approving a 4th is refused and nothing changes.
-await assert.rejects(L.actOnListing("sub1", "approve", "", caller), /Discovery plan allows 3 live listings and 3 are live/);
-assert.equal((await db.doc("properties/sub1").get()).get("status"), "Submitted");
+// Discovery allows 3 live listings: a 4th approved waits for room (lister console A3).
+assert.equal(await L.actOnListing("sub1", "approve", "", caller), "Approved: it goes live once their plan has room.");
+assert.equal((await db.doc("properties/sub1").get()).get("status"), "Approved");
+assert.equal((await db.doc("properties/sub1").get()).get("waitingFor"), "room");
 
 // Notes are required where the owner must be told why.
 await assert.rejects(L.actOnListing("live1", "pause", "", caller), /Write a note/);
@@ -41,11 +42,11 @@ const live1 = (await db.doc("properties/live1").get()).data();
 assert.equal(live1.status, "Paused");
 assert.equal(live1.moderationFeedback, "Photos show another home");
 
-// Now there is room: approve publishes and stamps publishedAt.
-assert.match(await L.actOnListing("sub1", "approve", "", caller), /live/);
+// Taking live1 out made room: the waiting listing went live by itself, with publishedAt.
 const sub1 = (await db.doc("properties/sub1").get()).data();
 assert.equal(sub1.status, "Published");
 assert.ok(sub1.publishedAt, "publishedAt stamped");
+assert.equal(sub1.waitingFor, undefined);
 
 // Actions a status doesn't allow are refused.
 await assert.rejects(L.actOnListing("arch1", "pause", "x", caller), /can't be changed that way/);

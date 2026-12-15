@@ -32,6 +32,8 @@ import {
   type ModerationDecision,
   type ModerationItem,
 } from "@/lib/moderation";
+import type { WaitingFor } from "@/lib/listing-labels";
+import { approvalMessage } from "@/lib/moderation-decisions";
 
 // Pattern 8 — Split Pane (docs/dashboards/PLAN.md, Phase A). Triage submitted
 // listings without leaving the page: compact list on the left, the selected
@@ -41,8 +43,7 @@ import {
 
 type Show = "all" | "fraud";
 
-const DONE_LABEL: Record<ModerationDecision, string> = {
-  Approved: "Published",
+const DONE_LABEL: Record<Exclude<ModerationDecision, "Approved">, string> = {
   "Needs changes": "Sent back for changes",
   Rejected: "Rejected",
 };
@@ -133,8 +134,9 @@ function ModerationQueue() {
     if (!user) return;
     setBusy(true);
     setActionError(null);
+    let waitingFor: WaitingFor | null = null;
     try {
-      await executeModerationDecision(user, item.id, decision, feedback);
+      ({ waitingFor } = await executeModerationDecision(user, item.id, decision, feedback));
     } catch (error) {
       setActionError(error instanceof Error ? error.message : `Could not apply the "${decision}" decision.`);
       setBusy(false);
@@ -148,7 +150,7 @@ function ModerationQueue() {
     setSelectedId(next?.id ?? null);
     setBusy(false);
     setConfirmReject(false);
-    setNotice(`${DONE_LABEL[decision]}: “${item.title}”.`);
+    setNotice(decision === "Approved" ? `${approvalMessage(waitingFor)} “${item.title}”` : `${DONE_LABEL[decision]}: “${item.title}”.`);
   }
 
   const listHidden = mobileDetail ? "hidden lg:block" : "";

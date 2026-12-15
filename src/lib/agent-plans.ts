@@ -3,8 +3,9 @@ import type { AgentPlan } from "./pricing";
 /**
  * Agent plan limits (tracker 2.15). Pure, tested in CI
  * (tests/agent-plans.test.mjs); the server (src/lib/server/agent-plans.ts)
- * gathers the facts and the moderation route asks `approvalRefusal` before a
- * listing goes live.
+ * gathers the facts. Whether a listing may go live is decided by its cover
+ * (src/lib/server/payments.ts listingCover, lister console A3): an approved
+ * listing waits for room instead of being refused.
  *
  * - Developers, admins and moderators are not plan-limited.
  * - Private sellers and landlords are not on a plan: they pay per listing.
@@ -97,8 +98,8 @@ export function resolvePlan(
 }
 
 /**
- * The same check as approvalRefusal, in the lister's own words, for putting
- * their paused listing back on the market (lister console A2).
+ * The plan's limit, in the lister's own words, for putting their paused
+ * listing back on the market (lister console A2).
  */
 export function putBackRefusal(plan: PlanScope, liveCount: number): string | null {
   if (plan.kind === "unverified") {
@@ -109,12 +110,3 @@ export function putBackRefusal(plan: PlanScope, liveCount: number): string | nul
   return `${whose} allows ${plan.limit} live listings and ${liveCount} are live. Pause or withdraw one first, or move to a bigger plan.`;
 }
 
-/** Why a listing may not go live under this plan, or null when it may. `liveCount` excludes the listing itself. */
-export function approvalRefusal(plan: PlanScope, liveCount: number): string | null {
-  if (plan.kind === "unverified") {
-    return "This agent's PPRA registration hasn't been checked yet. Verify it in /admin/agents first.";
-  }
-  if (plan.kind !== "plan" || plan.limit === null || liveCount < plan.limit) return null;
-  const whose = plan.scope === "agency" ? `The agency's ${plan.name} plan` : `This agent's ${plan.name} plan`;
-  return `${whose} allows ${plan.limit} live listings and ${liveCount} are live. Ask them to pause or archive one, or move them to a bigger plan in /admin/agents, then approve.`;
-}
