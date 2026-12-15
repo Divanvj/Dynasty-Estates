@@ -175,7 +175,7 @@ export default function AgencyOverviewPage() {
               <KpiCard
                 label="Listing views"
                 value={sum(views.map((v) => v.views)).toLocaleString("en-ZA")}
-                delta={<Delta now={sum(views.map((v) => v.views))} before={sum(viewsBefore.map((v) => v.views))} />}
+                delta={<Delta now={sum(views.map((v) => v.views))} before={sum(viewsBefore.map((v) => v.views))} since={range.since} />}
                 trend={<TrendLine values={views.map((v) => v.views)} />}
                 detail={`Won this period: ${won(recent)}`}
               />

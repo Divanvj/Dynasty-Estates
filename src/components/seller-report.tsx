@@ -18,7 +18,7 @@ import { getListingStats } from "@/lib/listing-stats-client";
 import { absoluteUrl } from "@/lib/site-url";
 import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 
-import { COUNTING_SINCE } from "./listing-detail";
+import { COUNTING_SINCE } from "@/lib/console-figures";
 
 // Seller report (docs/dashboards/PLAN.md, Phase C). A one-page A4 summary an
 // agent (or a private seller) prints or saves as PDF and sends to the home's

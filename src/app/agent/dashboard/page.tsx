@@ -328,7 +328,7 @@ export default function AgentDashboard() {
                 key={key}
                 label={label}
                 value={statsReady ? valueNow.toLocaleString("en-ZA") : stats.failed ? "Error" : null}
-                delta={statsReady ? <Delta now={valueNow} before={valueBefore} /> : null}
+                delta={statsReady ? <Delta now={valueNow} before={valueBefore} since={range.since} /> : null}
                 trend={statsReady ? <TrendLine values={dayNow.map((d) => d[key])} /> : null}
                 detail={`All listings · last ${WINDOW} days`}
               />

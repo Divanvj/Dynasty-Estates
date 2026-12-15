@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { comparePeriods } from "@/lib/console-figures";
+
 /**
  * Shared pieces for the agent console and the admin pages: the section tab
  * row, page heading, stat tile, panel frame and a named confirmation dialog.
@@ -118,15 +120,22 @@ export function StatTile({ label, value, detail }: { label: string; value: strin
   );
 }
 
-/** "▲ 18%" / "▼ 6%" against the previous period. The only place green and red appear. */
-export function Delta({ now, before, unit = "%" }: { now: number; before: number; unit?: "%" | "count" }) {
-  if (before === 0 && now === 0) return null;
-  const diff = now - before;
-  if (diff === 0) {
-    return <span className="rounded-full bg-[var(--dash-track)] px-2 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">No change</span>;
+/**
+ * "▲ 18%" / "▼ 6%" against the previous period. The only place green and red appear.
+ * `since` is the previous period's first day (YYYY-MM-DD); pass it for figures
+ * from `listing_stats`, so a period that began before counting did says so.
+ */
+export function Delta({ now, before, unit = "%", since }: { now: number; before: number; unit?: "%" | "count"; since?: string }) {
+  const change = comparePeriods(now, before, { unit, beforeStart: since });
+  if (change.kind === "none") return null;
+  if (change.kind === "same" || change.kind === "counting") {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-[var(--dash-track)] px-2 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        {change.kind === "same" ? "No change" : change.label}
+      </span>
+    );
   }
-  const up = diff > 0;
-  const text = unit === "count" || before === 0 ? `${up ? "+" : "−"}${Math.abs(diff)}` : `${Math.round((Math.abs(diff) / before) * 100)}%`;
+  const { up, text } = change;
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${

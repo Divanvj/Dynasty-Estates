@@ -27,6 +27,7 @@ import { getListingStats } from "@/lib/listing-stats-client";
 import { asStage, medianReplyMs, REACHED_OFFER, REACHED_VIEWING, type SellerInquiry } from "@/lib/seller-inquiries";
 import { CLOSED_LISTING_STATUSES, MANDATE_LABEL, setListingMandate, type MandateType, type SellerListing } from "@/lib/seller-listings";
 import { sastToday } from "@/lib/practitioner-compliance";
+import { COUNTING_SINCE } from "@/lib/console-figures";
 import { PUBLIC_LISTING_STATUSES } from "@/lib/types/domain";
 import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 
@@ -35,8 +36,6 @@ import { useAccountUid, useOwnerListings } from "@/lib/use-owner-listings";
 // /agent/listings/[id] and /seller/listings/[id]. The seller report (Phase C)
 // is its own print page, linked from the header.
 
-/** Counting started with Phase B; days before it read as zero, not as "no views". */
-export const COUNTING_SINCE = "2026-11-11";
 const DAYS = 30;
 
 type Tab = "overview" | "performance" | "enquiries";
