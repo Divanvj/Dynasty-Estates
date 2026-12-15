@@ -10,6 +10,7 @@ lines keep its own merges trivial.
 | Machine | Branch | Area / files | Since |
 | ------- | ------ | ------------ | ----- |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
+| DESKTOP-1794DH9 | `DESKTOP-1794DH9/lister-console-*` | Lister console upgrade (design in `docs/superpowers/specs/2026-12-15-lister-console-design.md`): `/agent/*`, `/seller/*`, `/agency`, `dashboard-ui.tsx`, `seller-listings.ts`, `listing-insights.ts` | 2026-12-15 |
 
 ## Recently merged
 
