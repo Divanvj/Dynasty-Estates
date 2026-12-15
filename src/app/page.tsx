@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import HeroHeadline from "@/components/hero-headline";
 import HomeHeroPhoto from "@/components/home-hero-photo";
 import HomeHeroSearch from "@/components/home-hero-search";
 import HomeTrendingListings from "@/components/home-trending-listings";
@@ -27,77 +26,47 @@ export default async function Home() {
   return (
     <main className="min-h-screen bg-transparent px-3 py-4 text-slate-900 dark:text-slate-100 md:px-6 lg:px-8">
         {/*
-          Full-width photo hero (owner, 25 Nov 2026). Was a frosted panel with
-          no picture, which read as plain. Now the hero runs edge to edge over
-          our own render of a coastal home (HomeHeroPhoto), with the page
-          colour fading up from the bottom behind the headline and search.
+          Full-width picture hero. The 25 Nov version was one daylight render
+          with a scroll-driven camera move and a rotating headline. Since
+          15 Dec (owner) it is a slideshow of four evening photographs
+          (HomeHeroPhoto), shorter, with only the For Sale / To Rent switch and
+          the search bar on it. The rotating headline (HeroHeadline) is off for
+          now; the page keeps its <h1> for screen readers and search engines.
 
           It sits outside the 1500px container, and the negative margins undo
-          <main>'s padding so the photo reaches both edges. From `lg` the
+          <main>'s padding so the pictures reach both edges. From `lg` the
           floating SiteHeader (z-[60], 98px tall with its top gap) sits over
-          the photo: -mt (98px + main's 16px top padding) pulls the hero up under it, and the top padding
-          keeps the content clear of it. Below `lg` the phone bar is sticky and
-          solid, so the photo starts under it.
+          the pictures: -mt (98px + main's 16px top padding) pulls the hero up
+          under it. Below `lg` the phone bar is sticky and solid, so the
+          pictures start under it.
 
           z-40, the same layer the hero always had: under the header and its
-          menus (z-[60]/61), over the sections below. No transform or filter
-          on this section: the search panel's full-screen dialog is `fixed`,
-          and either would trap it inside the hero.
-
-          The scroll-driven camera move (HomeHeroScene, inside HomeHeroPhoto):
-          from `lg`, when motion is allowed, the section is 70vh taller than
-          its stage and the stage is sticky, so the hero holds still while the
-          camera moves through the house; the search stays in place and usable
-          the whole time. Phones and reduced motion get no hold. `sticky` does
-          not trap the fixed filters dialog (only transform/filter would).
+          menus (z-[60]/61), over the sections below except the Spotlight,
+          which overlaps its bottom edge (z-[41]). The bottom padding keeps the
+          search clear of that overlap. No transform or filter on this section:
+          the search panel's full-screen dialog is `fixed`, and either would
+          trap it inside the hero.
         */}
         <section
           id="discover"
-          className="relative z-40 -mx-3 -mt-4 md:-mx-6 lg:-mx-8 lg:-mt-[114px] motion-safe:lg:h-[calc(min(860px,94vh)+70vh)]"
+          className="relative z-40 -mx-3 -mt-4 md:-mx-6 lg:-mx-8 lg:-mt-[114px]"
         >
-          <div className="relative isolate flex min-h-[580px] flex-col justify-end sm:min-h-[640px] lg:h-[min(860px,94vh)] lg:min-h-0 motion-safe:lg:sticky motion-safe:lg:top-0">
-          <HomeHeroPhoto />
-          <div className="mx-auto w-full max-w-[1440px] px-3 pb-8 pt-40 sm:px-6 sm:pb-12 md:px-8 lg:px-10 lg:pb-16">
-            {/*
-              <AmbientCursorHue heroScoped /> was mounted here: an animated
-              aurora field with cursor parallax, running a canvas and a
-              requestAnimationFrame loop behind the headline.
+          <div className="relative isolate flex h-[clamp(440px,64svh,560px)] flex-col justify-end sm:h-[clamp(500px,66vh,620px)] lg:h-[clamp(600px,78vh,800px)]">
+            <HomeHeroPhoto />
+            <div className="mx-auto w-full max-w-[1440px] px-3 pb-20 sm:px-6 sm:pb-24 md:px-8 lg:px-10 lg:pb-36">
+              <h1 className="sr-only">Property for sale and to rent in South Africa</h1>
 
-              Removed for two reasons. It is the most recognisable
-              "AI-generated landing page" signature of this era, and neither
-              Property24 nor Private Property animates anything behind their
-              search — both open on a photograph or a flat colour. And the home
-              page measures 9.5s LCP with 650ms of blocking on throttled
-              mobile, where the cost is main-thread work rather than bytes;
-              this was main-thread work for decoration.
+              {/* Interactive Search Component */}
+              <HomeHeroSearch />
 
-              The component still exists and is still used elsewhere. Only the
-              hero stops mounting it.
-            */}
-
-            {/*
-              max-w-5xl, not 3xl. This wrapper holds only the headline, and the
-              approved hero copy includes four deliberate two-line couplets. At
-              768px each half of a couplet wrapped on its own, so a two-line
-              couplet rendered as four rows and the hero's height swung as the
-              copy rotated. At 1024px the halves fit their own lines, which is
-              what the couplets were written to do.
-            */}
-            <div className="relative z-10 mx-auto max-w-5xl text-center">
-              <HeroHeadline />
+              {/*
+                Two hero tiles stood here: "20 Active" and "100% Solar". Both were
+                hardcoded — the first a fabricated count that would have read as
+                thin at launch and odd at scale, the second a claim the catalogue
+                does not substantiate. Counts belong on the results page, where
+                they describe a real query. Removed per the Improvement Notes.
+              */}
             </div>
-
-            {/* Interactive Search Component */}
-            <HomeHeroSearch />
-
-            {/*
-              Two hero tiles stood here: "20 Active" and "100% Solar". Both were
-              hardcoded — the first a fabricated count that would have read as
-              thin at launch and odd at scale, the second a claim the catalogue
-              does not substantiate. Counts belong on the results page, where
-              they describe a real query. Removed per the Improvement Notes.
-            */}
-          </div>
           </div>
         </section>
 
@@ -105,7 +74,7 @@ export default async function Home() {
         {/* Spotlight — led by the viewer's own recent views, falling back to the
             catalogue's best for a first-time visitor. Was a single hardcoded
             Camps Bay listing with a stock photograph, shown to everyone. */}
-        <HomeSpotlight properties={properties} />
+        <HomeSpotlight properties={properties} overlapHero />
 
         <HomeTrendingListings properties={properties} />
 

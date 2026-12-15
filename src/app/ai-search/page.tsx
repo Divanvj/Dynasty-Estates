@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import PropertyGridCard from "@/components/property-grid-card";
 import { PageHeading, secondaryButtonClass } from "@/components/dashboard-ui";
 import {
@@ -24,16 +24,50 @@ import {
   type ParsedSearchIntent,
 } from "@/lib/ai-concierge";
 
+/** The address bar's query string, read in the browser ("" on the server). */
+function useQueryString(): string {
+  return useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("popstate", onChange);
+      return () => window.removeEventListener("popstate", onChange);
+    },
+    () => window.location.search,
+    () => "",
+  );
+}
+
+/**
+ * A search sent here from the home hero's AI Search mode:
+ * `?q=<the visitor's words>&intent=buy|rent`. The For Sale / To Rent choice
+ * applies only when the words themselves do not say which.
+ */
+function intentFromAddress(search: string): { text: string; intent: ParsedSearchIntent } | null {
+  const params = new URLSearchParams(search);
+  const text = params.get("q")?.trim().slice(0, 300);
+  if (!text) return null;
+  const intent = parseNaturalLanguageQuery(text);
+  const wanted = params.get("intent");
+  if (!intent.intent && (wanted === "buy" || wanted === "rent")) intent.intent = wanted;
+  return { text, intent };
+}
+
 export default function AISearchPage() {
+  const queryString = useQueryString();
+  const fromAddress = useMemo(() => intentFromAddress(queryString), [queryString]);
+
   // Empty, with the placeholder carrying the instruction. It used to open with
   // a full example query already typed into the field, so the first thing
   // anyone had to do was select all and delete before they could ask for
-  // anything of their own.
-  const [queryText, setQueryText] = useState("");
+  // anything of their own. null = not typed in yet, so a search sent from the
+  // home page shows in the field.
+  const [typedText, setQueryText] = useState<string | null>(null);
+  const queryText = typedText ?? fromAddress?.text ?? "";
   // null until a search has actually run. Every "has the visitor searched yet"
   // decision on this page keys off this rather than off the recommendation
-  // count, because a search that matches nothing is still a search.
-  const [activeIntent, setActiveIntent] = useState<ParsedSearchIntent | null>(null);
+  // count, because a search that matches nothing is still a search. A search
+  // sent from the home page counts.
+  const [searchedIntent, setActiveIntent] = useState<ParsedSearchIntent | null>(null);
+  const activeIntent = searchedIntent ?? fromAddress?.intent ?? null;
 
   /**
    * The same catalogue every other surface searches.
