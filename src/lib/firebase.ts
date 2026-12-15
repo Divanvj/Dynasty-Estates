@@ -2,13 +2,14 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import {
   browserLocalPersistence,
   browserSessionPersistence,
+  connectAuthEmulator,
   getAuth,
   indexedDBLocalPersistence,
   initializeAuth,
   type Auth,
 } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase/firestore";
+import { connectStorageEmulator, getStorage, type FirebaseStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -54,5 +55,24 @@ function createAuth(firebaseApp: FirebaseApp): Auth {
 export const auth = app ? createAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
 export const storage = app ? getStorage(app) : null;
+
+/**
+ * Local development on the Firebase emulators (tracker 2.1, decision 4):
+ * `npm run dev:emulators` sets NEXT_PUBLIC_USE_EMULATORS=1 and a demo- project,
+ * so the site talks to Auth, Firestore and Storage on this machine and never
+ * to the live project. Connected once per page load (hot reload re-runs this
+ * module with the same, already connected, instances).
+ */
+const emulated = globalThis as typeof globalThis & { __dynastyEmulators?: boolean };
+if (process.env.NEXT_PUBLIC_USE_EMULATORS === "1" && auth && db && storage && !emulated.__dynastyEmulators) {
+  emulated.__dynastyEmulators = true;
+  connectToEmulators(auth, db, storage);
+}
+
+function connectToEmulators(a: Auth, d: Firestore, s: FirebaseStorage) {
+  connectAuthEmulator(a, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(d, "127.0.0.1", 8080);
+  connectStorageEmulator(s, "127.0.0.1", 9199);
+}
 
 export default app;

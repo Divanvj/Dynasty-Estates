@@ -55,6 +55,13 @@ export function adminApp(): App | null {
       return cached;
     }
     const key = source ? readServiceAccount() : null;
+    // On the local emulators only a throwaway demo- key may be used, so no
+    // server call can reach the live project (tracker 2.1; scripts/dev-emulators.mjs makes the key).
+    if (key && process.env.NEXT_PUBLIC_USE_EMULATORS === "1" && !String(key.project_id ?? "").startsWith("demo-")) {
+      configError = "Running on the emulators with a live key: start with npm run dev:emulators, which supplies a demo- key.";
+      cached = null;
+      return null;
+    }
     if (!key) {
       configError = process.env.FIREBASE_SERVICE_ACCOUNT_PATH
         ? "FIREBASE_SERVICE_ACCOUNT_PATH is no longer read. Put the key itself in FIREBASE_SERVICE_ACCOUNT (node scripts/key-to-env.mjs <key.json> prints the line)."
