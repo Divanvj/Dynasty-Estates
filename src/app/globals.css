@@ -29,6 +29,17 @@
   cursor: crosshair !important;
 }
 
+/* While a tool is armed the finger draws, so the map keeps every touch.
+   Arming a tool turns Leaflet's dragging off, which removes its
+   `.leaflet-touch-drag` class and leaves `touch-action: pan-x pan-y`. The
+   phone then took the first finger movement as a page pan and sent
+   `pointercancel`, which cleared the shape: Radius and Draw did nothing on
+   phones (15 Dec 2026). */
+.leaflet-container[data-drawing="true"],
+.leaflet-container[data-drawing="true"] * {
+  touch-action: none !important;
+}
+
 /* Price pins are absolutely placed by Leaflet; centre them on their point. */
 .dyn-pin-wrap,
 .dyn-cluster-wrap {

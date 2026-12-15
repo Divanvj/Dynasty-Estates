@@ -686,8 +686,11 @@ export default function DynastyPropertyMap({
           "Clear" appears — while `max-w-[60%]` let this bar run to 220px, so
           the two overlapped by 30-96px. The tools come later in the DOM and
           therefore took the taps, which left the metro chips under them dead
-          with nothing on screen to explain why. */}
-      <div className="pointer-events-auto absolute left-3 top-3 z-[500] flex max-w-[calc(100%-15rem)] items-center gap-1 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] rounded-full border border-white/70 bg-white/90 dark:border-white/10 dark:bg-surface-panel/90 p-1 shadow-lg backdrop-blur-xl">
+          with nothing on screen to explain why.
+          With "Clear" showing the tools grew to 277px and still covered these
+          chips on a phone, so while an area is drawn the chips step aside
+          there: they jump to a city, which a drawn area has already chosen. */}
+      <div className={`pointer-events-auto absolute left-3 top-3 z-[500] ${areaActive ? "max-sm:hidden" : ""} flex max-w-[calc(100%-15rem)] items-center gap-1 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] rounded-full border border-white/70 bg-white/90 dark:border-white/10 dark:bg-surface-panel/90 p-1 shadow-lg backdrop-blur-xl`}>
         {METRO_VIEWS.map((v) => (
           <button
             key={v.label}
@@ -795,10 +798,13 @@ export default function DynastyPropertyMap({
         )}
       </div>
 
+      {/* A note, not a cover. This used to blur the whole map and take every
+          touch, so after an empty area nobody could see their shape, pan or
+          draw again. */}
       {shown.length === 0 && (
-        <div className="absolute inset-0 z-[400] flex items-center justify-center rounded-card bg-white/70 dark:bg-[#08171a]/80 backdrop-blur-sm">
-          <p className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow dark:bg-surface-panel dark:border dark:border-white/10 dark:text-slate-200">
-            No residences in this area.
+        <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
+          <p role="status" className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow dark:bg-surface-panel dark:border dark:border-white/10 dark:text-slate-200">
+            No homes in this area.
           </p>
         </div>
       )}
