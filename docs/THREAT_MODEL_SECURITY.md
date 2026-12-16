@@ -40,7 +40,7 @@
 - a `Permissions-Policy`;
 - `Cross-Origin-Opener-Policy: same-origin-allow-popups`;
 - JSON-LD escaped everywhere (1.2);
-- a Content-Security-Policy in **report-only** mode.
+- a Content-Security-Policy in **report-only** mode. The change that enforces it, adds `Strict-Transport-Security: max-age=31536000`, removes the Vercel hosts and publishes `/.well-known/security.txt` is written and checked on a local production build, waiting for the owner to merge it (1.2, 3.12). Anything the enforced policy blocks is reported to `/console/errors` as a `ContentSecurityPolicy` error.
 
 **Open:**
 - **CSP not enforced.** Enforce it on or after 11 Dec (1.2). At the same time, remove the retired Vercel hosts (`vercel.live`, `vercel.com`) it still allows.
@@ -80,7 +80,7 @@
 | --- | --- | --- |
 | Password-only developer accounts can become admin | High | 1.4 (require two-step), 2.1 (test accounts off live) |
 | Listing fields not allow-listed in the rules (fixed in code; rules not yet deployed) | High | 2.7 |
-| CSP report-only; no HSTS | Medium | 1.2, 3.12 |
+| CSP report-only; no HSTS (fixed in code; waiting to merge) | Medium | 1.2, 3.12 |
 | Per-instance rate limiting, no App Check | Medium | 2.9 |
 | Upload metadata not checked on the server | Medium | 2.6 |
 | No dependency alerts; no security contact | Medium | 3.12 |
