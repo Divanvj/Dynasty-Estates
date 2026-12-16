@@ -164,11 +164,10 @@ function revealFix(key: ScoreKey) {
 export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { edit?: ListingWizardEdit; doneHref?: string }) {
   const agentDone = doneHref.startsWith("/agent");
   const router = useRouter();
-  // Use the shared auth context rather than a private listener: it resolves the
-  // Firebase user and the demo session, and does not silently give up when
-  // Firebase is unconfigured.
-  const { user: firebaseUser, demoUser, loading: authLoading } = useAuth();
-  const user = firebaseUser ?? demoUser;
+  // Use the shared auth context rather than a private listener: it does not
+  // silently give up when Firebase is unconfigured.
+  const { user: firebaseUser, loading: authLoading } = useAuth();
+  const user = firebaseUser;
   const draftKey = autosaveKey(user?.uid);
 
   // The old browser-wide draft belonged to whoever used this device last.

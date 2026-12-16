@@ -53,6 +53,9 @@ jobs:
       - name: Run listing-insight tests (demand counts, review words, week on week)
         run: node tests/listing-insights.test.mjs
 
+      - name: Run agent directory tests (who is listed, web addresses, areas)
+        run: node tests/agent-directory.test.mjs
+
       - name: Run automated duplicate detection test suite
         run: node tests/duplicate-detector.test.mjs
 

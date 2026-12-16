@@ -1,5 +1,5 @@
 import { MetadataRoute } from "next";
-import { verifiedPractitioners } from "@/lib/agents-data";
+import { listDirectoryAgents } from "@/lib/server/agent-directory";
 import { pathSlug } from "@/lib/area-pages";
 import { getPropertyList, matchProvinceName } from "@/lib/property-data";
 import { SITE_URL } from "@/lib/site-url";
@@ -141,7 +141,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  const agentRoutes: MetadataRoute.Sitemap = verifiedPractitioners.map((agent) => ({
+  // Real agents only (tracker 2.2); without the Admin SDK (a build with no
+  // credentials) the sitemap simply leaves them out.
+  const agents = await listDirectoryAgents().catch(() => []);
+  const agentRoutes: MetadataRoute.Sitemap = agents.map((agent) => ({
     url: `${baseUrl}/agents/${agent.slug}`,
     lastModified: now,
     changeFrequency: "weekly",

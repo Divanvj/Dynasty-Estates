@@ -87,8 +87,7 @@ export default function MobileNav() {
   const pathname = usePathname();
   // The top bar's name pill is gone on phones (18 Nov), so the Account tab
   // carries the signed-in cue: the account's initial instead of the icon.
-  const { user: firebaseUser, demoUser, profile } = useAuth();
-  const account = firebaseUser || demoUser;
+  const { user: account, profile } = useAuth();
   const accountName = profile?.displayName || account?.displayName || account?.email?.split("@")[0] || "";
   const initial = isMounted && account ? accountName.charAt(0).toUpperCase() : "";
 

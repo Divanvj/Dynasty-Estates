@@ -14,15 +14,12 @@ import {
   getUserProfile,
   resolveAccount,
   signOutUser,
-  useDemoSession,
-  type DemoSessionUser,
   type UserProfile,
 } from "@/lib/auth";
 import { setActiveUserRole, setDeveloperAccount, useUserRole } from "@/lib/use-user-role";
 
 interface AuthContextType {
   user: User | null;
-  demoUser: DemoSessionUser | null;
   profile: UserProfile | null;
   loading: boolean;
   isFirebaseConfigured: boolean;
@@ -33,7 +30,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
-  demoUser: null,
   profile: null,
   loading: false,
   isFirebaseConfigured: false,
@@ -46,7 +42,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(() => Boolean(auth));
-  const demoUser = useDemoSession();
   const { role: activeRole } = useUserRole();
 
   const syncProfile = useCallback(async (currentUser: User) => {
@@ -85,13 +80,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // earlier session on this device.
   useEffect(() => {
     if (loading) return;
-    if (demoUser?.role) {
-      setActiveUserRole(demoUser.role);
-    } else if (!firebaseUser) {
+    if (!firebaseUser) {
       setActiveUserRole("Buyer");
       setDeveloperAccount(false);
     }
-  }, [loading, demoUser, firebaseUser]);
+  }, [loading, firebaseUser]);
 
   const handleSignOut = useCallback(async () => {
     await signOutUser();
@@ -108,7 +101,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       user: firebaseUser,
-      demoUser,
       profile,
       loading,
       isFirebaseConfigured,
@@ -118,7 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       firebaseUser,
-      demoUser,
       profile,
       loading,
       activeRole,

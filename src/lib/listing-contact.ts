@@ -1,6 +1,8 @@
 import type { PropertyRecord } from "@/lib/property-data";
-import { authoritativeAgencies, authoritativeAgents } from "@/lib/property-service";
 import { absoluteUrl } from "@/lib/site-url";
+
+/** Who answers a call or WhatsApp about a listing. */
+export type ContactPerson = { name: string; agencyName: string | null; phone: string; isVerified: boolean };
 
 export type ListingContact = {
   name: string;
@@ -32,22 +34,17 @@ function toTelHref(phone: string): string {
 }
 
 /**
- * The practitioner to contact about a listing, or null when nobody is assigned.
+ * Call and WhatsApp links for a listing, or null when there is nobody to phone.
  *
- * Reads the listing's own `agentId`. An earlier version guessed by matching the
- * property's suburb against each agency's `areasServed` and fell back to the
- * first agent in the list — which meant a listing with no practitioner showed a
- * real, unrelated person's mobile number. Returning null instead hides the
- * direct-contact channels and leaves the enquiry form, which is the honest
- * outcome: a seller listing has no agent to phone.
+ * The person is passed in. It used to be looked up among four made-up sample
+ * agents by the listing's `agentId` (removed with them, tracker 2.2). An earlier
+ * version still guessed by suburb and fell back to the first agent in the list,
+ * which showed a real, unrelated person's mobile number. Null hides the
+ * direct-contact channels and leaves the enquiry form, the honest outcome: a
+ * practitioner's phone is shown only once they have agreed to it.
  */
-export function getListingContact(property: PropertyRecord): ListingContact | null {
-  if (!property.agentId) return null;
-
-  const agent = authoritativeAgents.find((candidate) => candidate.id === property.agentId) ?? null;
+export function getListingContact(property: PropertyRecord, agent: ContactPerson | null): ListingContact | null {
   if (!agent?.phone) return null;
-
-  const agency = authoritativeAgencies.find((candidate) => candidate.id === agent.agencyId) ?? null;
 
   const waDigits = toWhatsAppDigits(agent.phone);
   const listingUrl = absoluteUrl(`/property/${property.slug}`);
@@ -62,7 +59,7 @@ export function getListingContact(property: PropertyRecord): ListingContact | nu
 
   return {
     name: agent.name,
-    agencyName: agency?.name ?? null,
+    agencyName: agent.agencyName,
     phoneDisplay: agent.phone,
     telHref: toTelHref(agent.phone),
     whatsappHref: waDigits
