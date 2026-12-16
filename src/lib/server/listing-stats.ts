@@ -36,12 +36,23 @@ async function ownerOf(listingId: string): Promise<string | null> {
 }
 
 export async function recordListingEvent(listingId: string, event: ListingEvent): Promise<RecordResult> {
-  const ownerId = await ownerOf(listingId);
-  if (!ownerId) return "unknown-listing";
+  return (await recordListingEvents([listingId], event)) === 1 ? "counted" : "unknown-listing";
+}
+
+/**
+ * Counts one event on each listing, in one batched write: impressions arrive
+ * as the cards a visitor scrolled past (tracker 2.19). Listings that aren't
+ * public, or don't exist, are skipped. Returns how many were counted.
+ */
+export async function recordListingEvents(listingIds: string[], event: ListingEvent): Promise<number> {
+  const owners = await Promise.all(listingIds.map(async (listingId) => ({ listingId, ownerId: await ownerOf(listingId) })));
+  const counted = owners.filter((o): o is { listingId: string; ownerId: string } => Boolean(o.ownerId));
+  if (!counted.length) return 0;
   const date = sastDay();
-  await adminDb()
-    .doc(`listing_stats/${statsDocId(listingId, date)}`)
-    .set(
+  const batch = adminDb().batch();
+  for (const { listingId, ownerId } of counted) {
+    batch.set(
+      adminDb().doc(`listing_stats/${statsDocId(listingId, date)}`),
       {
         listingId,
         ownerId,
@@ -51,7 +62,9 @@ export async function recordListingEvent(listingId: string, event: ListingEvent)
       },
       { merge: true },
     );
-  return "counted";
+  }
+  await batch.commit();
+  return counted.length;
 }
 
 /** Daily stats are kept this long (docs/dashboards/PLAN.md, open decision 3). */

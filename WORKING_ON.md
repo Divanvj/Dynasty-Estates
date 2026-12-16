@@ -17,6 +17,8 @@ lines keep its own merges trivial.
 Leave a line here when you merge something the other agent should know about
 before they start, then delete it after a few days.
 
+- 2026-12-16 — `DESKTOP-1794DH9/listing-funnel` merged (tracker 2.19). Listing cards in search, map and home lists carry `data-listing-id`/`data-listing-owner`; `components/listing-impressions.tsx` (root layout) counts a card half on screen as an impression and its link as a click, via `/api/track` (impressions in batches). New `listing_stats` fields `impressions`, `clicks`; counting began 16 Dec (`FUNNEL_COUNTING_SINCE`). Agent dashboard: "How buyers find your homes" (shown → opened → enquiries → viewings, all homes or one). `Funnel` chart now caps a bar at 100% and hides a "moved on" above 100%. **A new list of listings needs the two attributes on its card** or it isn't counted.
+
 - 2026-12-16 — `DESKTOP-1794DH9/e2e-in-ci` merged (tracker 2.13). CI now runs the end-to-end tests (`npm run test:e2e`, after the rules tests; Java was already set up). `npm test` runs every unit test file (`tests/run-unit.mjs`, which finds them, so a new `tests/*.test.mjs` is picked up without a package.json change; still add its CI step). `npm run test:all` runs unit, rules and end-to-end tests.
 - 2026-12-16 — `DESKTOP-1794DH9/emulator-connect` merged (local development only). `src/lib/firebase.ts` connected only the first Firestore instance to the emulators (one global flag). A production build has several server bundles, each with its own instance, so the others called the live service with the demo project and failed: listing pages 404'd on `next start` and sometimes on `next dev`. Each instance is now connected once (a WeakSet). Never on live: `NEXT_PUBLIC_USE_EMULATORS` is unset there.
 

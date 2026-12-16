@@ -58,7 +58,8 @@ export default function PropertyGridCard({
   const Heading = headingLevel;
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/70 shadow-md backdrop-blur-xl transition-all hover:-translate-y-1 hover:shadow-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
+    // data-listing-*: counted when shown and opened (tracker 2.19, lib/track-client.ts).
+    <article data-listing-id={property.id} data-listing-owner={property.ownerId} className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/70 shadow-md backdrop-blur-xl transition-all hover:-translate-y-1 hover:shadow-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
       {/*
         Image Showcase.
 

@@ -9,6 +9,7 @@ import SiteChrome from "@/components/site-chrome";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import VerifyEmailBanner from "@/components/verify-email-banner";
+import ListingImpressions from "@/components/listing-impressions";
 import TelemetryReporter from "@/components/telemetry-reporter";
 import TestRoleDock from "@/components/test-role-switcher";
 import { ChevronDownIcon } from "@/components/icons";
@@ -171,6 +172,7 @@ export default function RootLayout({
                 Below `lg` only. From `lg` up, SiteHeader is the one header
                 on every page (UX Phase 3). */}
             <TelemetryReporter />
+            <ListingImpressions />
             <MaintenanceBanner />
             {/* Signed-in accounts that haven't confirmed their e-mail (S1-6). */}
             <VerifyEmailBanner />

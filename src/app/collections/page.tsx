@@ -324,6 +324,8 @@ export default function CollectionsPage() {
                 return (
                   <article
                     key={prop.id}
+                    data-listing-id={prop.id}
+                    data-listing-owner={prop.ownerId}
                     className="overflow-hidden rounded-panel border border-white/80 bg-white/55 shadow-[0_14px_34px_rgba(36,48,50,0.08)] backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]"
                   >
                     <div

@@ -19,6 +19,8 @@ function toDay(data: Record<string, unknown>): DayStats {
     views: Number(data.views ?? 0),
     saves: Number(data.saves ?? 0),
     contactClicks: Number(data.contactClicks ?? 0),
+    impressions: Number(data.impressions ?? 0),
+    clicks: Number(data.clicks ?? 0),
   };
 }
 
