@@ -22,14 +22,15 @@
 - #69 Funnel tracking (2.19):
   - listing cards in search, map and home lists are counted when shown and when opened;
   - the agent dashboard has "How buyers find your homes", showing shown, opened, enquiries and viewings.
+- #66 Security headers (1.2, 3.12), merged on the owner's OK (live `7111cf9`):
+  - the CSP is enforced, HSTS is on (`max-age=31536000`), the Vercel hosts are gone and `/.well-known/security.txt` is published;
+  - checked on live, signed out: home, for-sale, map (tiles load), a listing page (photos, Street View) and the sign-in page (Google's scripts and sign-in frame load). Nothing was blocked.
+- **The 2.7 listing rules are deployed** (16 Dec, from `main` `7111cf9`, on the owner's OK). The rule tests passed 366 of 366 just before. Afterwards the map, search and listing pages still read listings on live.
 
-**Waiting for the owner:**
-1. **Deploy the 2.7 rules:** `npm run firebase:deploy:rules -- --skip-tests`. The code is live and the rule tests passed 366 of 366. Until then the live rules still accept the old, looser listing writes. The site works either way.
-2. **Merge #66** (1.2, 3.12):
-   - it enforces the CSP, adds HSTS (`max-age=31536000`), removes the Vercel hosts and publishes `/.well-known/security.txt`;
-   - it was checked on a local production build;
-   - after merging, try Google sign-in live and watch `/console/errors` for `ContentSecurityPolicy` entries;
-   - `main` was merged into it on 16 Dec, so it's up to date and mergeable.
+**For the owner to check, signed in on live:**
+1. Google sign-in. The browser pane blocks the pop-up, so it couldn't be tried here. Then look at `/console/errors` for `ContentSecurityPolicy` entries.
+2. Edit a listing and save it, to see the new listing rules accept the wizard's writes on live.
+3. The agent dashboard's "How buyers find your homes" card.
 
 **Rulings made on the owner's behalf:**
 - **No Call or WhatsApp buttons for agents** until an agent chooses to show their number. The certificate record's phone is private.
