@@ -17,6 +17,7 @@ lines keep its own merges trivial.
 Leave a line here when you merge something the other agent should know about
 before they start, then delete it after a few days.
 
+- 2026-12-16 — `DESKTOP-1794DH9/e2e-in-ci` merged (tracker 2.13). CI now runs the end-to-end tests (`npm run test:e2e`, after the rules tests; Java was already set up). `npm test` runs every unit test file (`tests/run-unit.mjs`, which finds them, so a new `tests/*.test.mjs` is picked up without a package.json change; still add its CI step). `npm run test:all` runs unit, rules and end-to-end tests.
 - 2026-12-16 — `DESKTOP-1794DH9/emulator-connect` merged (local development only). `src/lib/firebase.ts` connected only the first Firestore instance to the emulators (one global flag). A production build has several server bundles, each with its own instance, so the others called the live service with the demo project and failed: listing pages 404'd on `next start` and sometimes on `next dev`. Each instance is now connected once (a WeakSet). Never on live: `NEXT_PUBLIC_USE_EMULATORS` is unset there.
 
 - 2026-12-16 — `DESKTOP-1794DH9/directory-test-accounts` merged (tracker 2.2 follow-up). A verified practitioner record on a **developer account** is test data: it is left out of `/agents`, its profile 404s, and `listerOf()` gives it no profile link (`testAccountIds()` in `server/agent-directory.ts`, one batched Auth lookup). Dynasty's example homes (`example: true`) no longer count as any agent's homes. Live had shown "TEST Claude Desktop Agent" as the one listed agent.

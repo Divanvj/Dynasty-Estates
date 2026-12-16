@@ -55,4 +55,11 @@ Route handlers and server functions are tested end to end on the emulators
 from plain Node, with real emulator ID tokens: `npm run test:e2e` runs every
 `tests/e2e/*.e2e.mjs` on an empty emulator (`E2E_ONLY=<name>` runs one).
 `tests/e2e/loader.mjs` maps the `@/`, `server-only` and `next/server` imports.
-Not part of CI; run it before merging server changes.
+CI runs them on every pull request (tracker 2.13).
+
+`npm test` runs every unit test file (`tests/*.test.mjs`) in plain Node, with
+no emulators. `npm run test:all` runs those, the Firestore and Storage rules
+tests and the end-to-end tests: everything CI runs except lint, the type check
+and the build. The emulator suites use the default ports, so stop
+`npm run dev:emulators` first, or use the alternate ports in
+`.firebase-e2e-ports.json`.
