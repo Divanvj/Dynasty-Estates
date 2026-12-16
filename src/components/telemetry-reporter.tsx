@@ -38,8 +38,9 @@ function onMetric(metric: Metric) {
 }
 
 /**
- * Sends uncaught browser errors and real-user page speed to the developer
- * console (/console/errors, /console/performance). Renders nothing.
+ * Sends uncaught browser errors, anything the Content-Security-Policy blocks,
+ * and real-user page speed to the developer console (/console/errors,
+ * /console/performance). Renders nothing.
  */
 export default function TelemetryReporter() {
   useReportWebVitals(onMetric);
@@ -51,16 +52,27 @@ export default function TelemetryReporter() {
       reportClientError({ error: event.error ?? event.message });
     };
     const onRejection = (event: PromiseRejectionEvent) => reportClientError({ error: event.reason });
+    // Something the Content-Security-Policy blocked (next.config.ts): a
+    // source the policy is missing, or an injected script. The address loses
+    // its query, which can hold a token.
+    const onBlocked = (event: SecurityPolicyViolationEvent) => {
+      const blocked = event.blockedURI ? event.blockedURI.split("?")[0] : "inline code";
+      const error = new Error(`${event.effectiveDirective} blocked ${blocked}`);
+      error.name = "ContentSecurityPolicy";
+      reportClientError({ error });
+    };
     const onHide = () => {
       if (document.visibilityState === "hidden") flush();
     };
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
+    document.addEventListener("securitypolicyviolation", onBlocked);
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", flush);
     return () => {
       window.removeEventListener("error", onError);
       window.removeEventListener("unhandledrejection", onRejection);
+      document.removeEventListener("securitypolicyviolation", onBlocked);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", flush);
     };
