@@ -115,6 +115,7 @@ export function AgentPhoneSettings({ uid }: { uid: string | null | undefined }) 
               value={phone}
               onChange={(e) => {
                 setPhone(e.target.value);
+                setPrefilled(false);
                 setSaved(false);
                 if (fieldError) setFieldError("");
               }}

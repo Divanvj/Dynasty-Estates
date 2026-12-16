@@ -625,7 +625,10 @@ export default async function PropertyPage({
                   Book a viewing
                 </PropertyInquiryButton>
 
-                <div className={`grid gap-2.5 ${contact ? (contact.whatsappHref ? "lg:grid-cols-3" : "lg:grid-cols-2") : ""}`}>
+                {/* Three across from xl. Between lg and xl the column is too
+                    narrow for three labelled buttons, so WhatsApp and Call
+                    share a row and Message takes the next. */}
+                <div className={`grid gap-2.5 ${contact ? (contact.whatsappHref ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-2") : ""}`}>
                   {contact && (
                     <>
                       {contact.whatsappHref ? (
@@ -658,7 +661,7 @@ export default async function PropertyPage({
                     propertyTitle={property.title}
                     ownerId={property.ownerId}
                     kind="message"
-                    className="pill-lg w-full border border-slate-300 bg-white/80 font-bold text-slate-800 hover:bg-white transition-all cursor-pointer dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10"
+                    className={`pill-lg w-full ${contact?.whatsappHref ? "lg:col-span-2 xl:col-span-1" : ""} border border-slate-300 bg-white/80 font-bold text-slate-800 hover:bg-white transition-all cursor-pointer dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10`}
                   >
                     Message
                   </PropertyInquiryButton>

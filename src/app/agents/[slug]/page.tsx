@@ -139,7 +139,7 @@ export default async function AgentProfilePage({ params }: { params: Promise<{ s
                 {whatsapp ? (
                   <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
                     <WhatsAppIcon className="h-4 w-4 text-[#128C7E] dark:text-[#25D366]" />
-                    WhatsApp<span className="sr-only"> {firstName} (opens WhatsApp)</span>
+                    WhatsApp<span className="sr-only"> {firstName} (opens in a new tab)</span>
                   </a>
                 ) : null}
                 {phone ? (
