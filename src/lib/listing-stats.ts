@@ -44,6 +44,19 @@ export const LISTING_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 /** Impressions come in batches: the cards a visitor scrolled past, sent together. */
 export const MAX_IMPRESSION_BATCH = 30;
 
+const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse|pingdom|curl|wget|python|node-fetch|axios/i;
+
+/**
+ * Known bots, link previews and automated browsers aren't visitors. The server
+ * checks the request's user agent, and the browser checks its own before
+ * sending: on live, App Hosting's front end gives the server a user agent of
+ * its own (found 16 Dec), so only the browser's check stops crawlers that run
+ * the page, such as Googlebot.
+ */
+export function isBotVisitor(client: { userAgent: string; webdriver?: boolean }): boolean {
+  return !client.userAgent || BOT_UA.test(client.userAgent) || client.webdriver === true;
+}
+
 /**
  * The body /api/track accepts: `{ listingId, event }`, or for impressions
  * `{ event: "impression", listingIds: [...] }` (each listing once, at most

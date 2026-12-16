@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { parseTrackBody, type ListingEvent } from "@/lib/listing-stats";
+import { isBotVisitor, parseTrackBody, type ListingEvent } from "@/lib/listing-stats";
 import { AdminUnavailableError } from "@/lib/server/firebase-admin";
 import { recordListingEvents } from "@/lib/server/listing-stats";
 import { allowRequest, clientKey } from "@/lib/server/telemetry";
@@ -18,9 +18,13 @@ import { allowRequest, clientKey } from "@/lib/server/telemetry";
  * requests a minute overall.
  * This is per server instance, so it blunts casual inflation, not a determined
  * attack — the counts are a guide, not an audited figure.
+ *
+ * Bots: on live, App Hosting's front end gives this route a user agent of its
+ * own, so the check below only works locally and in tests. The browser runs
+ * the same check on its own user agent before sending (lib/track-client.ts),
+ * which is what keeps out crawlers that run the page, such as Googlebot.
  */
 
-const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse|pingdom|curl|wget|python|node-fetch|axios/i;
 const REPEAT_WINDOW_MS: Record<ListingEvent, number> = {
   view: 30 * 60 * 1000,
   save: 60 * 1000,
@@ -30,8 +34,7 @@ const REPEAT_WINDOW_MS: Record<ListingEvent, number> = {
 };
 
 export async function POST(request: Request) {
-  const ua = request.headers.get("user-agent") ?? "";
-  if (!ua || BOT_UA.test(ua)) return new NextResponse(null, { status: 204 });
+  if (isBotVisitor({ userAgent: request.headers.get("user-agent") ?? "" })) return new NextResponse(null, { status: 204 });
 
   const text = await request.text();
   // A batch of 30 impressions is under 2,000 characters.

@@ -1,4 +1,4 @@
-import { MAX_IMPRESSION_BATCH, type ListingEvent } from "./listing-stats";
+import { isBotVisitor, MAX_IMPRESSION_BATCH, type ListingEvent } from "./listing-stats";
 
 /**
  * Browser side of listing statistics: tells /api/track that a listing was
@@ -29,7 +29,13 @@ function firstThisSession(event: ListingEvent, listingId: string): boolean {
   return true;
 }
 
+/** Crawlers that run the page (Googlebot renders it) and automated browsers. */
+function isBot(): boolean {
+  return isBotVisitor({ userAgent: navigator.userAgent ?? "", webdriver: navigator.webdriver });
+}
+
 function send(body: string): void {
+  if (isBot()) return;
   try {
     // sendBeacon survives the page unloading (a contact link opens WhatsApp).
     const sent = navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }));

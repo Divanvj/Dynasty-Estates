@@ -38,12 +38,16 @@
 - **Whole-document rule checks cover only fields the wizard always rewrites.** Older fields (createdAt, propertyId, slug) are checked only when they change.
 - **The rules budget:** the costliest listing write leaves 100 to 200 expressions to spare. A new listing field needs a re-run of the rule tests.
 - **Funnel counting:** each listing counts once per session per visitor, and once per address per 30 minutes. The owner's own cards aren't counted. Counting began 16 Dec.
+- **Bots are now checked in the browser (#71).** On live, App Hosting's front end gives the server a user agent of its own, so the server's bot check never fired there. Every bot that called `/api/track` was counted, views included, since the move to App Hosting. Crawlers that run the page (Googlebot, headless browsers) now send nothing. Bots that post to `/api/track` directly are still counted on live; the repeat limit per address still applies to them. Locally and in tests, the server check works as before.
+
+**Local development:** a `npm run dev:emulators` server started before #67 shows a 500 (`connected.has is not a function`) once it reloads the new `src/lib/firebase.ts`. Restart it.
 
 **Follow-ups:**
 - Agents choose whether to show a phone number, so Call and WhatsApp can come back on their listings (2.2).
 - Developer test accounts off the live project (2.1, owner's OK). One has a verified agent record.
 - Dependabot alerts and security updates (3.12, Divan).
 - Payments: the gateway starts in the last week of December (owner).
+- Find out what user agent App Hosting passes on (a sample in `/console/issues` shows it), and whether the original reaches the server in another header. Then the server can turn away bots that post directly.
 
 ---
 

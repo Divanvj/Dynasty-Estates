@@ -68,7 +68,8 @@ Mobile: the bottom tab bar (`mobile-nav.tsx`) for Agent gains Enquiries; admin s
   fields `listingId, ownerId, agencyId?, date, views, saves, contactClicks`.
 - Written **only by the server** (`/api/track` route, Admin SDK, `FieldValue.increment`) — Cloud Functions need
   Blaze, a Next route does not. Rules: read if `ownerId == auth.uid` or admin; client writes denied.
-- Events: `view` (listing page, once per listing per browser session, bots skipped by user agent), `save`
+- Events: `view` (listing page, once per listing per browser session, bots skipped by user agent: in the browser
+  before sending, since on live the server sees App Hosting's own user agent; found 16 Dec), `save`
   (from the save button), `contact` (Call / WhatsApp / email reveals on the listing page). Enquiry counts come
   from `inquiries`, not from here. No user id, IP or cookie is stored.
 - Funnel events (tracker 2.19, from 16 Dec 2026): `impression` (a listing card at least half on screen in a
