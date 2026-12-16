@@ -22,6 +22,7 @@ const Pay = await import("../../src/lib/server/console-payments.ts");
 const { actOnEnquiry } = await import("../../src/lib/server/console-enquiries.ts");
 const { setBillStatus, asCoverRecord } = await import("../../src/lib/payments.ts");
 const { PUT } = await import("../../src/app/api/listings/[id]/status/route.ts");
+const { listingScore, scoreInputFromDoc } = await import("../../src/lib/listing-score.ts");
 const { GET: PLAN } = await import("../../src/app/api/account/plan/route.ts");
 const auth = adminAuth();
 const db = adminDb();
@@ -191,6 +192,8 @@ const s2 = await get("S2");
 assert.equal(s2.status, "Submitted");
 assert.ok(s2.submittedAt);
 assert.equal(s2.moderationFeedback, undefined, "reviewed on its own merits");
+// The score is the server's (item 2.7): the browser may no longer write it.
+assert.equal(s2.qualityScore, listingScore(scoreInputFromDoc(s2)).score, "the server records the listing score");
 assert.equal((await pkg("S2")).item.packageId, "sell-30");
 assert.equal((await audits("S2", "listing.submit")).length, 1);
 // Sent back again: the package is already chosen, so it isn't asked for twice.
