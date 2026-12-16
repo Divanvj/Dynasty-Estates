@@ -71,6 +71,14 @@ Mobile: the bottom tab bar (`mobile-nav.tsx`) for Agent gains Enquiries; admin s
 - Events: `view` (listing page, once per listing per browser session, bots skipped by user agent), `save`
   (from the save button), `contact` (Call / WhatsApp / email reveals on the listing page). Enquiry counts come
   from `inquiries`, not from here. No user id, IP or cookie is stored.
+- Funnel events (tracker 2.19, from 16 Dec 2026): `impression` (a listing card at least half on screen in a
+  search, map or home list; sent in batches of up to 30, `{ event: "impression", listingIds }`) and `click` (the
+  card's link to the listing). Fields `impressions` and `clicks`. Each counts once per listing per browser session
+  and once per address per 30 minutes on the server; the owner's own cards are skipped. Cards carry
+  `data-listing-id` and `data-listing-owner`; one tracker in the root layout (`components/listing-impressions.tsx`,
+  `startListTracking` in `lib/track-client.ts`) watches them. The agent dashboard's "How buyers find your homes"
+  card shows shown → opened → enquiries → viewings (`lib/listing-funnel.ts`). Write budget: one write per listing
+  per batch, in one batched commit.
 - Write budget: one write per counted event. Spark allows 20k writes/day; fine at launch. If it grows, batch in
   memory per instance and flush every few seconds.
 - Retention: keep daily docs 13 months (for "same month last year" later). Decided 2026-11-12 (owner left it to us); the nightly job deletes older days (`deleteOldStats` in `lib/server/listing-stats.ts`).

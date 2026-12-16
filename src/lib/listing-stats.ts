@@ -1,21 +1,28 @@
 /**
  * Listing statistics (docs/dashboards/PLAN.md, F1). One document per listing
  * per day in `listing_stats`, id `{listingId}_{YYYYMMDD}`, counting views,
- * saves and contact clicks. Written only by the server (/api/track, Admin
+ * saves and contact clicks, and (tracker 2.19) how often the listing was shown
+ * in a search, map or home list and opened from one. Written only by the server (/api/track, Admin
  * SDK); the listing's owner and admins may read them (firestore.rules).
  * No user id, IP address or cookie is stored — only the counts.
  *
  * Shared by the browser and the server, so nothing here imports Firebase.
  */
 
-export const LISTING_EVENTS = ["view", "save", "contact"] as const;
+/**
+ * `impression`: the listing's card was shown in a search, map or home list.
+ * `click`: someone opened the listing from one of those cards.
+ */
+export const LISTING_EVENTS = ["view", "save", "contact", "impression", "click"] as const;
 export type ListingEvent = (typeof LISTING_EVENTS)[number];
 
 /** The counter field each event increments. */
-export const EVENT_FIELD: Record<ListingEvent, "views" | "saves" | "contactClicks"> = {
+export const EVENT_FIELD: Record<ListingEvent, "views" | "saves" | "contactClicks" | "impressions" | "clicks"> = {
   view: "views",
   save: "saves",
   contact: "contactClicks",
+  impression: "impressions",
+  click: "clicks",
 };
 
 export type DayStats = {
@@ -25,10 +32,43 @@ export type DayStats = {
   views: number;
   saves: number;
   contactClicks: number;
+  /** Shown in a search, map or home list (counted from 16 Dec 2026). */
+  impressions: number;
+  /** Opened from one of those lists. */
+  clicks: number;
 };
 
 /** Listing ids are Firestore document ids; reject anything else before a lookup. */
 export const LISTING_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+/** Impressions come in batches: the cards a visitor scrolled past, sent together. */
+export const MAX_IMPRESSION_BATCH = 30;
+
+/**
+ * The body /api/track accepts: `{ listingId, event }`, or for impressions
+ * `{ event: "impression", listingIds: [...] }` (each listing once, at most
+ * MAX_IMPRESSION_BATCH). Null for anything else.
+ */
+export function parseTrackBody(text: string): { event: ListingEvent; listingIds: string[] } | null {
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const { event, listingId, listingIds } = body as Record<string, unknown>;
+  if (!(LISTING_EVENTS as readonly unknown[]).includes(event)) return null;
+  const known = event as ListingEvent;
+  if (listingIds !== undefined) {
+    if (known !== "impression" || !Array.isArray(listingIds)) return null;
+    if (listingIds.length === 0 || listingIds.length > MAX_IMPRESSION_BATCH) return null;
+    if (!listingIds.every((id) => typeof id === "string" && LISTING_ID_PATTERN.test(id))) return null;
+    return { event: known, listingIds: [...new Set(listingIds as string[])] };
+  }
+  if (typeof listingId !== "string" || !LISTING_ID_PATTERN.test(listingId)) return null;
+  return { event: known, listingIds: [listingId] };
+}
 
 const SAST_OFFSET_MS = 2 * 60 * 60 * 1000; // South Africa is UTC+2 all year.
 
@@ -52,13 +92,19 @@ export function statsDocId(listingId: string, day: string): string {
 export function seriesFor(rows: DayStats[], days: string[]): DayStats[] {
   const byDay = new Map(rows.map((row) => [row.date, row]));
   const listingId = rows[0]?.listingId ?? "";
-  return days.map((date) => byDay.get(date) ?? { date, listingId, views: 0, saves: 0, contactClicks: 0 });
+  return days.map((date) => byDay.get(date) ?? { date, listingId, views: 0, saves: 0, contactClicks: 0, impressions: 0, clicks: 0 });
 }
 
 export function sumStats(rows: DayStats[]) {
   return rows.reduce(
-    (acc, row) => ({ views: acc.views + row.views, saves: acc.saves + row.saves, contactClicks: acc.contactClicks + row.contactClicks }),
-    { views: 0, saves: 0, contactClicks: 0 },
+    (acc, row) => ({
+      views: acc.views + row.views,
+      saves: acc.saves + row.saves,
+      contactClicks: acc.contactClicks + row.contactClicks,
+      impressions: acc.impressions + row.impressions,
+      clicks: acc.clicks + row.clicks,
+    }),
+    { views: 0, saves: 0, contactClicks: 0, impressions: 0, clicks: 0 },
   );
 }
 

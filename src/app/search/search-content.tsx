@@ -654,6 +654,8 @@ export default function SearchContent({ initialProperties }: { initialProperties
                 {filteredProperties.map((property, i) => (
                   <article
                     key={property.id}
+                    data-listing-id={property.id}
+                    data-listing-owner={property.ownerId}
                     // `relative` anchors the .card-link overlay on the title
                     // below, which makes the whole card open the listing.
                     className="group relative overflow-hidden rounded-panel border border-white/80 dark:border-white/10 bg-white/60 dark:bg-surface-panel/75 shadow-[0_16px_36px_rgba(36,48,50,0.08)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all hover:-translate-y-1 hover:shadow-2xl"

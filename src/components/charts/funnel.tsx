@@ -9,9 +9,11 @@ export function Funnel({ steps, label }: { steps: { label: string; count: number
   return (
     <ol aria-label={label} className="flex flex-col gap-2.5">
       {steps.map((step, i) => {
-        const share = step.count / top;
+        // Stages counted apart (the listing funnel) can outnumber the first
+        // or the one before: a full bar, and no "moved on" above 100%.
+        const share = Math.min(1, step.count / top);
         const next = steps[i + 1];
-        const conversion = next && step.count > 0 ? Math.round((next.count / step.count) * 100) : null;
+        const conversion = next && step.count > 0 && next.count <= step.count ? Math.round((next.count / step.count) * 100) : null;
         // White text on the two darker fills; ink beside a short bar.
         const inside = share >= 0.3;
         const onDark = i < 3;

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAgencyInvites } from "@/components/agency-membership";
 import { AgentPlanNotice } from "@/components/agent-plan-notice";
 import { useAuth } from "@/components/auth-provider";
+import CustomSelect from "@/components/custom-select";
 import { DailyBars } from "@/components/charts/daily-bars";
 import { Funnel } from "@/components/charts/funnel";
 import { Meter } from "@/components/charts/meter";
@@ -48,6 +49,7 @@ import {
 } from "@/lib/dashboard-math";
 import { COUNTING_SINCE, VIEW_NOTE } from "@/lib/console-figures";
 import { formatDate, formatNumber, formatZAR } from "@/lib/formatters";
+import { listingFunnel } from "@/lib/listing-funnel";
 import { useOwnerStats, viewsByListing } from "@/lib/listing-stats-client";
 import { complianceState } from "@/lib/practitioner-compliance";
 import { statusView } from "@/lib/listing-labels";
@@ -78,6 +80,7 @@ export default function AgentDashboard() {
   const [now] = useState(() => Date.now());
   const [range] = useState(() => periods(WINDOW, now));
   const stats = useOwnerStats(uid, range.since);
+  const [funnelPick, setFunnelPick] = useState("");
   const practitioner = usePractitioner(uid);
   const { user } = useAuth();
   const { invites } = useAgencyInvites(user?.email);
@@ -189,6 +192,10 @@ export default function AgentDashboard() {
   ];
 
   const funnel = funnelCounts(inbox.items);
+
+  // ---- how buyers find the homes (tracker 2.19)
+  const funnelListing = activeListings.some((l) => l.id === funnelPick) ? funnelPick : "";
+  const found = listingFunnel(stats.rows ?? [], inbox.items, { since: range.current[0], listingId: funnelListing || null });
   const [medianFigure, medianUnit] = reply ? splitAge(formatAge(new Date(0), reply.ms)) : ["–", ""];
   const ffcDays = compliance && (compliance.kind === "verified" || compliance.kind === "expiring") ? compliance.daysLeft : null;
 
@@ -449,6 +456,52 @@ export default function AgentDashboard() {
               {noMandate.length} {noMandate.length === 1 ? "listing still needs its" : "listings still need their"} mandate recorded.
             </p>
           ) : null}
+        </DashCard>
+
+        <DashCard
+          title="How buyers find your homes"
+          className="lg:col-span-12"
+          aside={listingsReady && activeListings.length > 1 ? (
+            <CustomSelect
+              ariaLabel="Show the funnel for"
+              value={funnelListing}
+              onChange={setFunnelPick}
+              className="w-64"
+              options={[{ value: "", label: "All your homes" }, ...activeListings.map((l) => ({ value: l.id, label: l.title }))]}
+            />
+          ) : undefined}
+        >
+          {!statsReady || !inboxReady ? (
+            <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{stats.failed ? "These figures couldn't be loaded. Refresh the page." : "Loading…"}</p>
+          ) : found.shown === 0 && found.enquiries === 0 ? (
+            <p className={emptyBoxClass}>
+              Nothing counted yet. Once your homes appear in search, on the map and on the home page, this shows how often they were shown, opened, enquired about and taken to a viewing.
+            </p>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Funnel
+                label={`How buyers found ${funnelListing ? "this home" : "your homes"} since ${shortDay(found.since)}`}
+                steps={[
+                  { label: "Shown in lists", count: found.shown },
+                  { label: "Opened", count: found.opened },
+                  { label: "Enquiries", count: found.enquiries },
+                  { label: "Viewings", count: found.viewings },
+                ]}
+              />
+              <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                <p>
+                  Since {shortDay(found.since)}, {funnelListing ? "this home was" : "your homes were"} shown {formatNumber(found.shown)} {found.shown === 1 ? "time" : "times"} in search, on the map and on the home page
+                  {found.openRate !== null ? <>, and opened from there {formatNumber(found.opened)} {found.opened === 1 ? "time" : "times"} ({found.openRate}%)</> : null}.
+                </p>
+                <p>
+                  {found.enquiries === 0 ? "No enquiries since then" : `${found.enquiries} ${found.enquiries === 1 ? "enquiry" : "enquiries"}, and ${found.viewings} reached a viewing`}. All told, {funnelListing ? "the listing page had" : "your listing pages had"} {formatNumber(found.views)} {found.views === 1 ? "view" : "views"}, including links people shared and searches outside Dynasty.
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Shown means at least half the listing&rsquo;s card was on screen. Each visitor counts once per home every 30 minutes, and known bots aren&rsquo;t counted.
+                </p>
+              </div>
+            </div>
+          )}
         </DashCard>
 
         <DashCard title="Your listings" className="lg:col-span-12" aside={<Link href="/agent/listings" className={linkClass}>Manage listings</Link>}>

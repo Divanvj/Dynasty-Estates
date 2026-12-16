@@ -177,6 +177,8 @@ export default function PropertySplitMapView({ properties }: PropertySplitMapVie
           return (
             <div
               key={property.id}
+              data-listing-id={property.id}
+              data-listing-owner={property.ownerId}
               ref={(el) => {
                 cardRefs.current[property.id] = el;
               }}

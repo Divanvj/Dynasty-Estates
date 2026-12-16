@@ -194,7 +194,7 @@ function popupHtml(p: PropertyRecord, stats: PriceStats) {
         }</p>`;
 
   return `
-    <a href="/property/${p.slug || p.id}" class="block w-[230px] overflow-hidden rounded-2xl no-underline">
+    <a href="/property/${p.slug || p.id}" data-listing-id="${p.id}" data-listing-owner="${p.ownerId ?? ""}" class="block w-[230px] overflow-hidden rounded-2xl no-underline">
       <div class="h-28 w-full bg-cover bg-center" style="background-image:url('${p.image}')"></div>
       <div class="p-2.5">
         <p class="text-xs font-extrabold text-slate-950">${p.price}</p>

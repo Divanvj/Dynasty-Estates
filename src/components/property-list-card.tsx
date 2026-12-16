@@ -39,6 +39,9 @@ export default function PropertyListCard({
 
   return (
     <article
+      // Counted when shown and opened (tracker 2.19, lib/track-client.ts).
+      data-listing-id={property.id}
+      data-listing-owner={property.ownerId}
       onMouseEnter={() => onHover?.(property.id)}
       onMouseLeave={() => onHover?.(null)}
       // `relative` anchors the .card-link overlay on the title below, which is
