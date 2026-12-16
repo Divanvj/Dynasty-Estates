@@ -56,6 +56,9 @@ jobs:
       - name: Run agent directory tests (who is listed, web addresses, areas)
         run: node tests/agent-directory.test.mjs
 
+      - name: Run agent phone tests (South African numbers, shown only when turned on, Call and WhatsApp links)
+        run: node tests/agent-phone.test.mjs
+
       - name: Run security header tests (enforced CSP, HSTS, no Vercel hosts)
         run: node tests/security-headers.test.mjs
 

@@ -547,6 +547,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // An agent's public phone (tracker 2.2, src/lib/agent-phone.ts): the number
+    // buyers may call or WhatsApp, and whether the agent shows it. Written only
+    // by the server (PUT /api/account/phone checks the number and that the agent
+    // is verified). Buyers see it only through the server, and only when it is
+    // on; the certificate record's phone stays private.
+    match /agent_contact/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
     match /practitioners/{uid} {
       function ownerFields() {
         return ['fullName', 'email', 'phone', 'ffcNumber', 'ffcExpiry', 'agencyName', 'status', 'submittedAt'];

@@ -138,14 +138,17 @@ export default async function PropertyPage({
   // "Listed 3 days ago" (tracker 2.25); a sold or let home says so instead.
   const freshness = concluded ? null : listingFreshness(property);
 
-  // Call and WhatsApp wait until a practitioner agrees to show their phone
-  // (tracker 2.2); until then the enquiry form is the way to reach them.
-  const contact = getListingContact(property, null);
-
   // Who the card names (tracker 2.21): a verified practitioner, linked to
   // their page in the agent directory, or the owner themselves.
   const lister = property.ownerId ? await listerOf(property.ownerId) : null;
   const agentHref = lister?.kind === "agent" && lister.slug ? `/agents/${lister.slug}` : null;
+  // Call and WhatsApp only for an agent who chose to show buyers a number in
+  // their profile (tracker 2.2), never the certificate record's phone; WhatsApp
+  // for a mobile only. Otherwise the enquiry form is the way to reach them.
+  const contact =
+    lister?.kind === "agent" && lister.phone
+      ? getListingContact(property, { name: lister.name, agencyName: lister.agency, phone: lister.phone, isVerified: true })
+      : null;
   const card =
     lister?.kind === "agent"
       ? { heading: "Listing agent", name: lister.name, line: lister.agency ?? "Property practitioner" }
@@ -585,6 +588,15 @@ export default async function PropertyPage({
                   <p className={`text-xs text-slate-600 dark:text-slate-400 ${lister?.kind === "private" || lister?.kind === "unknown" ? "" : "truncate"}`}>
                     {card.line}
                   </p>
+                  {/* The number itself, for a buyer on a computer, where a
+                      Call button has nothing to dial with. */}
+                  {contact ? (
+                    <p className="mt-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200">
+                      <TrackedContactLink listingId={property.id} href={contact.telHref} className="hover:text-emerald-700 dark:hover:text-emerald-400">
+                        {contact.phoneDisplay}
+                      </TrackedContactLink>
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
@@ -613,9 +625,13 @@ export default async function PropertyPage({
                   Book a viewing
                 </PropertyInquiryButton>
 
-                <div className={`grid gap-2.5 ${contact ? "lg:grid-cols-3" : ""}`}>
+                {/* Three across from xl. Between lg and xl the column is too
+                    narrow for three labelled buttons, so WhatsApp and Call
+                    share a row and Message takes the next. */}
+                <div className={`grid gap-2.5 ${contact ? (contact.whatsappHref ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-2") : ""}`}>
                   {contact && (
                     <>
+                      {contact.whatsappHref ? (
                       <TrackedContactLink
                         listingId={property.id}
                         href={contact.whatsappHref}
@@ -628,9 +644,11 @@ export default async function PropertyPage({
                         <WhatsAppIcon className="h-4 w-4 text-[#128C7E] dark:text-[#25D366]" />
                         WhatsApp
                       </TrackedContactLink>
+                      ) : null}
                       <TrackedContactLink
                         listingId={property.id}
                         href={contact.telHref}
+                        aria-label={`Call ${contact.name} on ${contact.phoneDisplay}`}
                         className="pill-lg hidden w-full border border-slate-300 bg-white/80 font-bold text-slate-800 transition-all hover:bg-white lg:inline-flex dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10"
                       >
                         <PhoneIcon className="h-4 w-4" />
@@ -643,7 +661,7 @@ export default async function PropertyPage({
                     propertyTitle={property.title}
                     ownerId={property.ownerId}
                     kind="message"
-                    className="pill-lg w-full border border-slate-300 bg-white/80 font-bold text-slate-800 hover:bg-white transition-all cursor-pointer dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10"
+                    className={`pill-lg w-full ${contact?.whatsappHref ? "lg:col-span-2 xl:col-span-1" : ""} border border-slate-300 bg-white/80 font-bold text-slate-800 hover:bg-white transition-all cursor-pointer dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10`}
                   >
                     Message
                   </PropertyInquiryButton>
@@ -760,6 +778,7 @@ export default async function PropertyPage({
         <div className="flex shrink-0 items-center gap-2">
           {contact && (
             <>
+              {contact.whatsappHref ? (
               <TrackedContactLink
                 listingId={property.id}
                 href={contact.whatsappHref}
@@ -770,6 +789,7 @@ export default async function PropertyPage({
               >
                 <WhatsAppIcon className="h-5 w-5" />
               </TrackedContactLink>
+              ) : null}
               <TrackedContactLink
                 listingId={property.id}
                 href={contact.telHref}

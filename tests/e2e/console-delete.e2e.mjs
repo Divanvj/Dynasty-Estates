@@ -37,6 +37,7 @@ await seed("collections/c1", { ownerId: "target1", name: "Faves" });
 await seed("collections/c1/items/i", { a: 1 });
 await seed("email_prefs/target1", { weeklyReport: true });
 await seed("notify_quota/target1", { n: 1 });
+await seed("agent_contact/target1", { phone: "+27821234567", showPhone: true });
 await seed("agency_members/p5_target1", { principalUid: "p5", memberUid: "target1" });
 await seed("agency_invites/inv1", { principalUid: "p5", email: "target@example.test" });
 
@@ -51,7 +52,7 @@ console.log("summary", JSON.stringify(summary));
 
 const gone = async (p) => assert.equal((await db.doc(p).get()).exists, false, `${p} deleted`);
 await assert.rejects(auth.getUser("target1"), "sign-in account deleted");
-for (const p of ["users/target1", "users/target1/savedProperties/x1", "saved_searches/ss1", "collections/c1", "collections/c1/items/i", "email_prefs/target1", "notify_quota/target1", "agency_members/p5_target1", "agency_invites/inv1"]) await gone(p);
+for (const p of ["users/target1", "users/target1/savedProperties/x1", "saved_searches/ss1", "collections/c1", "collections/c1/items/i", "email_prefs/target1", "notify_quota/target1", "agent_contact/target1", "agency_members/p5_target1", "agency_invites/inv1"]) await gone(p);
 
 assert.equal((await db.doc("properties/p1").get()).get("status"), "Archived", "live listing withdrawn");
 assert.equal((await db.doc("properties/p3").get()).get("status"), "Archived", "draft withdrawn");

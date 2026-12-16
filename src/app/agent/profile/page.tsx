@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AgencyMembership } from "@/components/agency-membership";
+import { AgentPhoneSettings } from "@/components/agent-phone-settings";
 import { errorBoxClass, linkClass, PageHeading, panelClass } from "@/components/dashboard-ui";
 import { PaymentPanel, useAccountPayments } from "@/components/payment-panel";
 import { PractitionerProfile } from "@/components/practitioner-profile";
@@ -11,7 +12,8 @@ import { useAccountUid } from "@/lib/use-owner-listings";
 // Pattern 5 — Settings (docs/dashboards/PLAN.md, Phase F). The agent's
 // compliance record: FFC number and expiry, checked by an admin against the
 // PPRA register. A warning shows here and on the dashboard 60 days before expiry.
-// Lister console A3 adds the plan and its payment.
+// Lister console A3 adds the plan and its payment; tracker 2.2 the phone buyers
+// may call or WhatsApp, shown only when the agent turns it on.
 
 export default function AgentProfilePage() {
   const uid = useAccountUid();
@@ -19,9 +21,10 @@ export default function AgentProfilePage() {
     <>
       <PageHeading
         title="Profile"
-        description="Your practitioner details, your plan and your agency. Dynasty checks your Fidelity Fund Certificate against the PPRA register and reminds you before it expires."
+        description="Your practitioner details, the phone buyers can reach you on, your plan and your agency. Dynasty checks your Fidelity Fund Certificate against the PPRA register and reminds you before it expires."
       />
       <PractitionerProfile uid={uid} />
+      <AgentPhoneSettings uid={uid} />
       <PlanAndPayments uid={uid} />
       <AgencyMembership uid={uid} />
     </>

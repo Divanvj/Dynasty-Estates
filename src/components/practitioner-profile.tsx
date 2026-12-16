@@ -26,9 +26,9 @@ import { setActiveUserRole, setDeveloperAccount } from "@/lib/use-user-role";
  * (existing agents) and /join/agent (accounts applying for agent access).
  */
 
-const inputClass =
+export const inputClass =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[var(--dash-d1)] focus:outline-none aria-[invalid=true]:border-rose-500 dark:border-white/10 dark:bg-surface-ink dark:text-white";
-const labelClass = "mb-1.5 block text-sm font-semibold text-slate-800 dark:text-slate-200";
+export const labelClass = "mb-1.5 block text-sm font-semibold text-slate-800 dark:text-slate-200";
 
 export type PractitionerLoad = { state: "loading" } | { state: "error" } | { state: "ready"; record: Practitioner | null };
 
