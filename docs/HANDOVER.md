@@ -1,3 +1,52 @@
+# Handover — 16 Dec 2026 (DESKTOP-1794DH9)
+
+**Merged and live.** Each change had its checks run locally and passed CI before it merged.
+- #54, #55 The owner's UI brief: home hero slideshow, AI Search in the search bar, sign-in photo, show password.
+- #56, #57 Lister console design and A1 (the refined Geist look).
+- #58 Map: Radius and Draw work on phones.
+- #59, #60 A2: listing controls (More menu, pause, withdraw, copy) and one listing score.
+- #61, #62 A3 plan and A3a, pay to go live. Its rules are deployed.
+- #63 Real agents (2.2):
+  - `/agents` and `/agents/<name>` come from verified practitioner records;
+  - a message from the directory reaches the agent's enquiries and is e-mailed to them;
+  - the made-up agents, the demo session and the fake moderation data are gone.
+- #65 Developer test accounts and example homes are left out of the agent directory. Live now says "No agents are listed yet", which is right before launch.
+- #64 Listing fields in the Firestore rules (2.7):
+  - an allow-list with types and sizes;
+  - photos only from the owner's folder;
+  - scores and ratings set only by the server;
+  - a sold or let listing can't be reopened;
+  - limits on property records.
+- #67 Local development: every Firestore copy connects to the emulators. Listing pages had 404'd on a local `next start`.
+- #68 CI runs the end-to-end tests. `npm test` runs every unit test file; `npm run test:all` runs everything.
+- #69 Funnel tracking (2.19):
+  - listing cards in search, map and home lists are counted when shown and when opened;
+  - the agent dashboard has "How buyers find your homes", showing shown, opened, enquiries and viewings.
+
+**Waiting for the owner:**
+1. **Deploy the 2.7 rules:** `npm run firebase:deploy:rules -- --skip-tests`. The code is live and the rule tests passed 366 of 366. Until then the live rules still accept the old, looser listing writes. The site works either way.
+2. **Merge #66** (1.2, 3.12):
+   - it enforces the CSP, adds HSTS (`max-age=31536000`), removes the Vercel hosts and publishes `/.well-known/security.txt`;
+   - it was checked on a local production build;
+   - after merging, try Google sign-in live and watch `/console/errors` for `ContentSecurityPolicy` entries;
+   - `main` was merged into it on 16 Dec, so it's up to date and mergeable.
+
+**Rulings made on the owner's behalf:**
+- **No Call or WhatsApp buttons for agents** until an agent chooses to show their number. The certificate record's phone is private.
+- **`rating` and `qualityScore` are set by the server only.** New listings sort as 4.8 in the home spotlight until rated.
+- **Photo checks stay written by the browser.** Their type and size are limited, and nothing trusts them.
+- **Whole-document rule checks cover only fields the wizard always rewrites.** Older fields (createdAt, propertyId, slug) are checked only when they change.
+- **The rules budget:** the costliest listing write leaves 100 to 200 expressions to spare. A new listing field needs a re-run of the rule tests.
+- **Funnel counting:** each listing counts once per session per visitor, and once per address per 30 minutes. The owner's own cards aren't counted. Counting began 16 Dec.
+
+**Follow-ups:**
+- Agents choose whether to show a phone number, so Call and WhatsApp can come back on their listings (2.2).
+- Developer test accounts off the live project (2.1, owner's OK). One has a verified agent record.
+- Dependabot alerts and security updates (3.12, Divan).
+- Payments: the gateway starts in the last week of December (owner).
+
+---
+
 # Handover — 15 Dec 2026 (LEADEPC346, moving to a new device and account)
 
 **All work is on `main` and live.** Nothing from LEADEPC346 is left unpushed, and no branch or claim is open.
