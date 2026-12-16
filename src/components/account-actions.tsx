@@ -50,7 +50,8 @@ export default function AccountActions({
 } = {}) {
   // Sign-in returns to this page (S1-7).
   const signInHref = useAuthHref();
-  const { user: firebaseUser, demoUser, profile, signOut } = useAuth();
+  const { user: firebaseUser, profile, signOut } = useAuth();
+  const user = firebaseUser;
   const { role: activeRole } = useUserRole();
   const developerAccount = useIsDeveloperAccount();
 
@@ -128,7 +129,6 @@ export default function AccountActions({
     panelItems()[0]?.focus();
   }, [isOpen]);
 
-  const user = firebaseUser || demoUser;
   const userDisplayName =
     profile?.displayName ||
     user?.displayName ||
@@ -140,7 +140,7 @@ export default function AccountActions({
   const can = (capability: Parameters<typeof accountCan>[0]) =>
     accountCan(capability, { role: activeRole, signedIn: Boolean(user), developer: developerAccount });
 
-  const userEmail = user?.email || (demoUser ? `${demoUser.email}` : "Guest Explorer");
+  const userEmail = user?.email || "Guest Explorer";
   const roleBadge = ROLE_BADGES[activeRole];
   const RoleBadgeIcon = roleBadge.icon;
 

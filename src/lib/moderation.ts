@@ -13,7 +13,7 @@ import {
 import { db, isFirebaseConfigured } from "./firebase";
 import { asArchivedReason, asPausedBy, asWaitingFor, statusView, type WaitingFor } from "./listing-labels";
 import { listingScore, scoreInputFromDoc } from "./listing-score";
-import { statusForDecision, type ModerationDecision } from "./moderation-decisions";
+import type { ModerationDecision } from "./moderation-decisions";
 import { type ListingLifecycleStatus } from "./types/domain";
 
 import {
@@ -59,56 +59,10 @@ export type AuditLogEntry = {
   timestamp: string;
 };
 
-const fallbackModerationQueue: ModerationItem[] = [
-  {
-    id: "mod-1",
-    propertyId: "prop-bryanston-1",
-    title: "Bryanston Contemporary Villa with Solar",
-    ownerId: null,
-    price: "R 7,500,000",
-    location: "Bryanston, Johannesburg, Gauteng",
-    qualityScore: 92,
-    status: "Submitted",
-    submittedAt: "2026-09-03T18:30:00Z",
-    fraudSignals: [],
-  },
-  {
-    id: "mod-2",
-    propertyId: "prop-campsbay-2",
-    title: "Camps Bay Luxury Ocean View Villa",
-    ownerId: null,
-    price: "R 24,000,000",
-    location: "Camps Bay, Cape Town, Western Cape",
-    qualityScore: 86,
-    status: "Submitted",
-    submittedAt: "2026-09-03T19:15:00Z",
-    fraudSignals: ["Near-duplicate hero image detected", "Agent PPRA FFC pending verification"],
-  },
-];
-
-const fallbackAuditLogs: AuditLogEntry[] = [
-  {
-    id: "log-1",
-    actorId: "admin-1",
-    actorEmail: "compliance@dynastyestates.co.za",
-    action: "listing.approve",
-    resource: "properties/juniper-ridge",
-    details: "Listing verified and approved for public publication.",
-    timestamp: "2026-09-02T14:20:00Z",
-  },
-  {
-    id: "log-2",
-    actorId: "system",
-    action: "fraud.flag_raised",
-    resource: "properties/prop-campsbay-2",
-    details: "Perceptual hash match (similarity 98%) with existing archived listing.",
-    timestamp: "2026-09-03T19:15:05Z",
-  },
-];
-
 export async function getPendingModerationQueue(): Promise<ModerationItem[]> {
+  // No Firebase, no queue: the made-up submissions shown here are gone (tracker 2.2).
   if (!isFirebaseConfigured || !db) {
-    return fallbackModerationQueue;
+    return [];
   }
 
   try {
@@ -185,10 +139,7 @@ export async function executeModerationDecision(
   feedback: string,
 ): Promise<{ waitingFor: WaitingFor | null }> {
   if (!isFirebaseConfigured || !db) {
-    // Demo mode: no Firebase, so only the sample queue changes.
-    const item = fallbackModerationQueue.find((i) => i.id === listingId);
-    if (item) item.status = statusForDecision(decision);
-    return { waitingFor: null };
+    throw new Error("Moderation needs Firebase, which isn't set up here.");
   }
 
   const token = await user.getIdToken();
@@ -208,7 +159,7 @@ export async function executeModerationDecision(
 
 export async function getAuditLogs(max = 25): Promise<AuditLogEntry[]> {
   if (!isFirebaseConfigured || !db) {
-    return fallbackAuditLogs;
+    return [];
   }
 
   try {

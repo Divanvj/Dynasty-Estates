@@ -28,8 +28,7 @@ export default function TenantApplicationModal({
   monthlyRentZAR,
   depositZAR,
 }: TenantApplicationModalProps) {
-  const { user, demoUser } = useAuth();
-  const signedInUser = user ?? demoUser;
+  const { user: signedInUser } = useAuth();
   const deposit = depositZAR || Math.round(monthlyRentZAR * 1.5);
   const leaseFee = 1500;
   const keyDeposit = 750;

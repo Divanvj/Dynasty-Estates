@@ -41,7 +41,6 @@ import { formatDate, formatNumber } from "@/lib/formatters";
 import { freshnessLabel } from "@/lib/listing-freshness";
 import { getListingContact } from "@/lib/listing-contact";
 import { listerOf } from "@/lib/server/listing-lister";
-import { getAgentByIdOrSlug } from "@/lib/agents-data";
 import { getPropertyBySlug } from "@/lib/property-data";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -139,13 +138,14 @@ export default async function PropertyPage({
   // "Listed 3 days ago" (tracker 2.25); a sold or let home says so instead.
   const freshness = concluded ? null : listingFreshness(property);
 
-  const contact = getListingContact(property);
-  const agentProfile = property.agentId ? getAgentByIdOrSlug(property.agentId) : null;
+  // Call and WhatsApp wait until a practitioner agrees to show their phone
+  // (tracker 2.2); until then the enquiry form is the way to reach them.
+  const contact = getListingContact(property, null);
 
-  // Who the card names (tracker 2.21). A stored listing (it has an owner) is
-  // either a verified practitioner's or the owner's own; only the old sample
-  // catalogue still resolves to the sample agents (item 2.2 removes those).
-  const lister = property.ownerId && !contact && !agentProfile ? await listerOf(property.ownerId) : null;
+  // Who the card names (tracker 2.21): a verified practitioner, linked to
+  // their page in the agent directory, or the owner themselves.
+  const lister = property.ownerId ? await listerOf(property.ownerId) : null;
+  const agentHref = lister?.kind === "agent" && lister.slug ? `/agents/${lister.slug}` : null;
   const card =
     lister?.kind === "agent"
       ? { heading: "Listing agent", name: lister.name, line: lister.agency ?? "Property practitioner" }
@@ -157,11 +157,8 @@ export default async function PropertyPage({
           }
         : lister?.kind === "unknown"
           ? { heading: "Contact", name: "Enquiries", line: "Your enquiry goes to whoever listed this home." }
-          : {
-              heading: "Listing agent",
-              name: contact?.name ?? agentProfile?.name ?? "Dynasty Estates",
-              line: contact?.agencyName ?? agentProfile?.agency ?? "Property Practitioner",
-            };
+          : // No owner on record: the enquiry reaches Dynasty's team.
+            { heading: "Contact", name: "Dynasty Estates", line: "Your enquiry goes to Dynasty's team." };
 
   // The body already pads --dyn-mobile-nav-h + safe-area for the tab bar, so
   // this only has to clear the action bar stacked above it. 63 + 76 = 139px
@@ -574,12 +571,12 @@ export default async function PropertyPage({
                 </div>
                 <div className="min-w-0">
                   <p className="font-bold text-slate-900 dark:text-white">
-                    {agentProfile ? (
+                    {agentHref ? (
                       <Link
-                        href={`/agents/${agentProfile.slug}`}
+                        href={agentHref}
                         className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                       >
-                        {contact?.name ?? agentProfile.name}
+                        {card.name}
                       </Link>
                     ) : (
                       card.name

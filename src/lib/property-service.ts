@@ -1,6 +1,4 @@
 import {
-  Agency,
-  Agent,
   EnrichedListing,
   type ListingLifecycleStatus,
   PhysicalProperty,
@@ -30,76 +28,6 @@ export function normalizeAddress(rawAddress: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-
-/**
- * Standard agencies operating in Dynasty Estates
- */
-export const authoritativeAgencies: Agency[] = [
-  {
-    id: "agency-prestige",
-    name: "Dynasty Prestige Mandates",
-    slug: "dynasty-prestige-mandates",
-    registrationNumber: "2018/149201/07",
-    ffcNumber: "PPRA-F-110294",
-    logoUrl: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=200&q=80",
-    phone: "+27 12 460 8000",
-    email: "prestige@dynastyestates.co.za",
-    isVerified: true,
-    areasServed: ["Waterkloof", "Pretoria East", "Sandton", "Bryanston"],
-  },
-  {
-    id: "agency-coastal",
-    name: "Dynasty Atlantic Seaboard & Coastal",
-    slug: "dynasty-atlantic-seaboard",
-    registrationNumber: "2020/284910/07",
-    ffcNumber: "PPRA-F-229401",
-    logoUrl: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=200&q=80",
-    phone: "+27 21 438 1200",
-    email: "coastal@dynastyestates.co.za",
-    isVerified: true,
-    areasServed: ["Camps Bay", "Clifton", "Bantry Bay", "V&A Waterfront", "Franschhoek"],
-  },
-  {
-    id: "agency-commercial",
-    name: "Dynasty Commercial & Developments",
-    slug: "dynasty-commercial-developments",
-    registrationNumber: "2019/339481/07",
-    ffcNumber: "PPRA-F-338201",
-    logoUrl: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=200&q=80",
-    phone: "+27 11 884 9000",
-    email: "commercial@dynastyestates.co.za",
-    isVerified: true,
-    areasServed: ["Sandton CBD", "Rosebank", "Waterfall City", "Umhlanga"],
-  },
-];
-
-/**
- * Standard verified agents
- */
-export const authoritativeAgents: Agent[] = [
-  {
-    id: "agent-sherry",
-    agencyId: "agency-prestige",
-    name: "Sherry Gallagher",
-    email: "sherry.g@dynastyestates.co.za",
-    phone: "+27 82 890 1234",
-    ffcNumber: "PPRA-2026-781920",
-    avatarUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
-    bio: "Specializing in prime Pretoria East and diplomatic estates with 14 years experience.",
-    isVerified: true,
-  },
-  {
-    id: "agent-marcus",
-    agencyId: "agency-coastal",
-    name: "Marcus van der Merwe",
-    email: "marcus.v@dynastyestates.co.za",
-    phone: "+27 83 456 7890",
-    ffcNumber: "PPRA-2026-554219",
-    avatarUrl: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=600&q=80",
-    bio: "Head of prime Atlantic Seaboard transactions across Camps Bay and Clifton.",
-    isVerified: true,
-  },
-];
 
 /**
  * Converts a legacy PropertyRecord into the authoritative relational domain model:
@@ -160,13 +88,11 @@ export function decomposePropertyRecord(record: PropertyRecord): {
     updatedAt: "2026-09-10T12:00:00Z",
   };
 
-  const agencyId = record.isDevelopment
-    ? "agency-commercial"
-    : province === "Western Cape"
-      ? "agency-coastal"
-      : "agency-prestige";
-
-  const agentId = province === "Western Cape" ? "agent-marcus" : "agent-sherry";
+  // Who listed it is the listing's owner (server/listing-lister.ts). The
+  // made-up agencies and agents this used to assign by province are gone
+  // (tracker 2.2).
+  const agencyId = "";
+  const agentId = record.agentId ?? "";
 
   const propertyListing: PropertyListing = {
     id: record.id,
@@ -218,14 +144,7 @@ export function assembleEnrichedListing(
   listing: PropertyListing,
   property: PhysicalProperty
 ): EnrichedListing {
-  const agency = authoritativeAgencies.find((a) => a.id === listing.agencyId);
-  const agent = authoritativeAgents.find((a) => a.id === listing.agentId);
-  return {
-    ...listing,
-    property,
-    agency,
-    agent,
-  };
+  return { ...listing, property };
 }
 
 /**

@@ -4,6 +4,9 @@ import "server-only";
 
 import { cache } from "react";
 
+import { agentSlug, listedInDirectory } from "@/lib/agent-directory";
+import { sastToday } from "@/lib/practitioner-compliance";
+
 import { adminApp, adminDb } from "./firebase-admin";
 
 /**
@@ -19,7 +22,8 @@ import { adminApp, adminDb } from "./firebase-admin";
  * Practitioners Act expects a listing to show anyway.
  */
 export type Lister =
-  | { kind: "agent"; name: string; agency: string | null }
+  /** `slug`: their page in the agent directory, while their certificate is current. */
+  | { kind: "agent"; name: string; agency: string | null; slug: string | null }
   | { kind: "private" }
   /** Could not be read (no admin credentials, or Firestore failed): say nothing either way. */
   | { kind: "unknown" };
@@ -34,7 +38,8 @@ export const listerOf = cache(async (ownerId: string | undefined): Promise<Liste
     const name = typeof data.fullName === "string" && data.fullName.trim() ? data.fullName.trim() : null;
     if (!name) return { kind: "private" };
     const agency = typeof data.agencyName === "string" && data.agencyName.trim() ? data.agencyName.trim() : null;
-    return { kind: "agent", name, agency };
+    const slug = listedInDirectory(data, sastToday()) ? agentSlug(name, ownerId) : null;
+    return { kind: "agent", name, agency, slug };
   } catch (error) {
     console.error("[listing] could not read who listed it:", error instanceof Error ? error.message : error);
     return { kind: "unknown" };

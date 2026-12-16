@@ -1,220 +1,136 @@
-"use client";
-
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useState } from "react";
-import { createPortal } from "react-dom";
+
+import { AgentEnquiry } from "@/components/agent-enquiry";
 import { PageHeading } from "@/components/dashboard-ui";
-import {
-  CheckIcon,
-  LocationPinIcon,
-  TagIcon,
-  XMarkIcon,
-} from "@/components/icons";
-import { verifiedPractitioners as agentsList, type AgentProfile as AgentRecord } from "@/lib/agents-data";
-import { auth } from "@/lib/firebase";
-import { createPropertyInquiry } from "@/lib/inquiries";
-import { useAuthHref } from "@/lib/use-return-path";
+import { CheckIcon, LocationPinIcon } from "@/components/icons";
+import type { DirectoryAgent } from "@/lib/agent-directory";
+import { countOf } from "@/lib/formatters";
+import { listDirectoryAgents } from "@/lib/server/agent-directory";
 
-export default function AgentsPage() {
-  // Sign-in returns to this page (S1-7).
-  const signInHref = useAuthHref();
-  const [selectedAgent, setSelectedAgent] = useState<AgentRecord | null>(null);
-  const [contactMessage, setContactMessage] = useState("");
-  const [sentNotice, setSentNotice] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+// Read on each visit: an agent appears once verified and leaves when their
+// certificate lapses, without a deploy.
+export const dynamic = "force-dynamic";
 
-  // This used to flip to "notified via email and SMS" without storing or
-  // sending anything. It now files a message enquiry in `inquiries` (the
-  // collection the agent dashboard reads), tagged with the practitioner. No
-  // email or SMS is sent: there is no outbound messaging service.
-  async function handleSendMessage(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedAgent) return;
-    const user = auth?.currentUser;
-    if (!user) {
-      setSendError("Sign in to send a message to an agent.");
-      return;
-    }
-    setSending(true);
-    setSendError(null);
-    try {
-      await createPropertyInquiry({
-        userId: user.uid,
-        userEmail: user.email,
-        propertyId: `agent:${selectedAgent.id}`,
-        propertyTitle: `Message for ${selectedAgent.name} (${selectedAgent.agency})`,
-        kind: "message",
-        notes: contactMessage.trim(),
-      });
-      setSentNotice(true);
-      setContactMessage("");
-    } catch {
-      setSendError("Your message could not be saved. Please try again.");
-    } finally {
-      setSending(false);
-    }
-  }
+export const metadata: Metadata = {
+  title: "Estate agents",
+  description: "Find an estate agent by area and see the homes they have listed on Dynasty Estates.",
+};
 
-  function closeContact() {
-    setSelectedAgent(null);
-    setSentNotice(false);
-    setSendError(null);
+/**
+ * The agent directory (tracker 2.2). It used to show four made-up agents with
+ * invented certificate numbers, phone numbers and e-mail addresses. It now
+ * lists only practitioners Dynasty has verified whose certificate is current.
+ */
+export default async function AgentsPage() {
+  let agents: DirectoryAgent[] | null;
+  try {
+    agents = await listDirectoryAgents();
+  } catch (error) {
+    console.error("[agents] directory not loaded:", error);
+    agents = null;
   }
 
   return (
     <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-slate-900 md:px-8 dark:text-white">
       <div className="mx-auto max-w-6xl">
         <PageHeading title="Estate agents" description="Find an agent by area and see the homes they have listed." />
+        <p className="-mt-2 mb-6 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
+          Every agent here has a Fidelity Fund Certificate that Dynasty has checked and that is valid today.
+        </p>
 
-        {/* Directory Cards */}
-        <div className="grid gap-6 md:grid-cols-3">
-          {agentsList.map((agent) => (
-            <article
-              key={agent.id}
-              className="overflow-hidden rounded-panel border border-white/80 bg-white/60 p-5 shadow-sm backdrop-blur-xl flex flex-col justify-between dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]"
-            >
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="relative h-16 w-16 rounded-2xl overflow-hidden shadow-md shrink-0 ring-1 ring-black/5 dark:ring-white/15">
-                    <Image
-                      src={agent.image}
-                      alt={agent.name}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-950 dark:text-white">
-                      <Link href={`/agents/${agent.slug}`} className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-                        {agent.name}
-                      </Link>
-                    </h2>
-                    <p className="text-xs text-slate-600 font-medium dark:text-slate-400">{agent.agency}</p>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border dark:border-emerald-500/30 dark:shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-                      <CheckIcon className="h-3 w-3" />
-                      <span>{agent.ffcNumber}</span>
-                    </span>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-xs leading-relaxed text-slate-600 line-clamp-3 dark:text-slate-300">{agent.bio}</p>
-
-                <div className="mt-4 space-y-2 border-t border-slate-200/80 pt-3 text-xs text-slate-700 dark:border-white/10 dark:text-slate-300">
-                  <p className="flex items-center gap-1.5">
-                    <LocationPinIcon className="h-3.5 w-3.5 text-slate-600 shrink-0 dark:text-emerald-400" />
-                    <span><strong className="text-slate-900 dark:text-white">Territory:</strong> {agent.location}</span>
-                  </p>
-                  <p className="flex items-center gap-1.5">
-                    <TagIcon className="h-3.5 w-3.5 text-slate-600 shrink-0 dark:text-emerald-400" />
-                    <span><strong className="text-slate-900 dark:text-white">Focus:</strong> {agent.specialty}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-col gap-2 pt-3 border-t border-slate-200/60 dark:border-white/10">
-                <Link
-                  href={`/agents/${agent.slug}`}
-                  className="w-full rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-center text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
-                >
-                  View agent profile
-                </Link>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAgent(agent)}
-                    className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
-                  >
-                    Quick Enquiry
-                  </button>
-                  <Link
-                    href={`/search?q=${encodeURIComponent(agent.location.split("&")[0].trim())}`}
-                    className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:bg-surface-ink/60 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
-                  >
-                    Homes in their area
-                  </Link>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {/* Contact Modal */}
-        {selectedAgent && createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-            onClick={closeContact}
-          >
-            <div
-              className="w-full max-w-md rounded-3xl border border-white/80 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl text-slate-900 dark:bg-surface-panel dark:border-white/10 dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)] dark:text-white"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between border-b border-slate-200 pb-3 dark:border-white/10">
-                <div>
-                  <span className="text-xs uppercase font-bold text-emerald-800 tracking-wider dark:text-emerald-400">Direct Message</span>
-                  <h3 className="text-base font-bold text-slate-950 dark:text-white">{selectedAgent.name}</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">{selectedAgent.agency}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeContact}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 hover:bg-slate-200 cursor-pointer dark:bg-surface-ink/80 dark:border dark:border-white/10 dark:text-slate-300 dark:hover:bg-surface-panel dark:hover:text-white"
-                >
-                  <XMarkIcon className="h-4 w-4" />
-                </button>
-              </div>
-
-              {sentNotice ? (
-                <div className="py-6 text-center">
-                  <CheckIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
-                  <h4 className="text-sm font-bold text-emerald-800 dark:text-emerald-400 mt-2">Message saved</h4>
-                  <p className="text-xs text-slate-600 mt-1 dark:text-slate-300">
-                    It is in {selectedAgent.name}&apos;s enquiries. You can follow it under My Enquiries.
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSendMessage} className="mt-4 space-y-3 text-xs">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 dark:text-slate-400">
-                      Your message
-                    </label>
-                    <textarea
-                      rows={3}
-                      required
-                      maxLength={2000}
-                      value={contactMessage}
-                      onChange={(e) => setContactMessage(e.target.value)}
-                      placeholder={`Hello ${selectedAgent.name}, I am interested in property in ${selectedAgent.location}...`}
-                      className="w-full rounded-xl border border-slate-300 bg-white p-3 font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-white/10 dark:bg-surface-ink/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
-                    />
-                  </div>
-                  {sendError && (
-                    <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-2.5 font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300">
-                      {sendError}{" "}
-                      {!auth?.currentUser && (
-                        <Link href={signInHref} className="font-bold underline">Sign in</Link>
-                      )}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    className="w-full disabled:opacity-60 rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-xs font-bold text-white shadow-md hover:bg-[var(--brand-teal-hover)] cursor-pointer dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:text-white dark:shadow-[0_0_15px_rgba(16,185,129,0.35)]"
-                  >
-                    {sending ? "Sending…" : "Send message"}
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>,
-          document.body,
+        {agents === null ? (
+          <p role="alert" className="rounded-panel border border-amber-300/70 bg-amber-50/80 p-6 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-200">
+            The list of agents couldn&rsquo;t be loaded. Try again in a moment.
+          </p>
+        ) : agents.length === 0 ? (
+          <div className="rounded-panel border border-white/80 bg-white/60 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel/80">
+            <p className="font-semibold text-slate-900 dark:text-white">No agents are listed yet.</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Agents appear here once Dynasty has checked their Fidelity Fund Certificate.
+            </p>
+            <Link href="/join/agent" className="pill mt-4 inline-flex bg-[var(--brand-teal-deep)] font-semibold text-white hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700">
+              Are you an agent? Join Dynasty
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-3">
+            {agents.map((agent) => (
+              <AgentCard key={agent.uid} agent={agent} />
+            ))}
+          </div>
         )}
       </div>
     </main>
   );
 }
 
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+function AgentCard({ agent }: { agent: DirectoryAgent }) {
+  return (
+    <article className="flex flex-col justify-between overflow-hidden rounded-panel border border-white/80 bg-white/60 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-surface-panel/80 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
+      <div>
+        <div className="flex items-center gap-3">
+          <div aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-teal-deep)] text-lg font-semibold text-white dark:border dark:border-emerald-500/40 dark:bg-emerald-600/30 dark:text-emerald-300">
+            {initials(agent.name)}
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-950 dark:text-white">
+              <Link href={`/agents/${agent.slug}`} className="transition-colors hover:text-emerald-700 dark:hover:text-emerald-400">
+                {agent.name}
+              </Link>
+            </h2>
+            {agent.agency ? <p className="text-xs font-medium text-slate-600 dark:text-slate-400">{agent.agency}</p> : null}
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:border dark:border-emerald-500/30 dark:bg-emerald-950/70 dark:text-emerald-300">
+              <CheckIcon className="h-3 w-3" />
+              Certificate checked
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2 border-t border-slate-200/80 pt-3 text-sm text-slate-700 dark:border-white/10 dark:text-slate-300">
+          <p className="flex items-center gap-1.5">
+            <LocationPinIcon className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-emerald-400" />
+            <span>{agent.areas.length ? `Homes in ${agent.areas.join(", ")}` : "No homes listed yet"}</span>
+          </p>
+          {agent.liveListings ? <p>{countOf(agent.liveListings, "home")} for sale or to rent</p> : null}
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-col gap-2 border-t border-slate-200/60 pt-3 dark:border-white/10">
+        <Link
+          href={`/agents/${agent.slug}`}
+          className="w-full rounded-full bg-[var(--brand-teal-deep)] py-2.5 text-center text-sm font-semibold text-white shadow-md transition-all hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
+        >
+          View agent profile
+        </Link>
+        <div className={`grid gap-2 ${agent.areas.length ? "grid-cols-2" : ""}`}>
+          <AgentEnquiry
+            slug={agent.slug}
+            name={agent.name}
+            agency={agent.agency}
+            area={agent.areas[0]}
+            className="pill w-full cursor-pointer border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10"
+          />
+          {agent.areas.length ? (
+            <Link
+              href={`/search?q=${encodeURIComponent(agent.areas[0])}`}
+              className="pill w-full border border-slate-300/80 bg-white/60 font-semibold text-slate-700 hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              Homes in {agent.areas[0]}
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}

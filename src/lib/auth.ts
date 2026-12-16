@@ -23,78 +23,6 @@ import { requestVerificationEmail } from "./email-verification-client";
 import { clearRecentlyViewed } from "./recently-viewed";
 import { setActiveUserRole, setDeveloperAccount, type UserRole as PersonaRole } from "./use-user-role";
 
-import { useSyncExternalStore } from "react";
-
-export const DEMO_SESSION_KEY = "dynasty_demo_session";
-export const DEMO_AUTH_EVENT = "dynasty_demo_auth_change";
-
-export type DemoSessionUser = {
-  uid: string;
-  email: string;
-  displayName: string;
-  role: PersonaRole;
-};
-
-export function getDemoSession(): DemoSessionUser | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(DEMO_SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function setDemoSession(user: DemoSessionUser | null): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (user) {
-      localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(DEMO_SESSION_KEY);
-    }
-  } catch {
-    // Continue if storage restricted
-  }
-  window.dispatchEvent(new CustomEvent(DEMO_AUTH_EVENT, { detail: user }));
-  window.dispatchEvent(new Event("storage"));
-}
-
-function subscribeDemoSession(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(DEMO_AUTH_EVENT, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(DEMO_AUTH_EVENT, callback);
-    window.removeEventListener("storage", callback);
-  };
-}
-
-let cachedDemoSnapshot: DemoSessionUser | null = null;
-let cachedRaw: string | null = null;
-
-function getDemoSessionSnapshot(): DemoSessionUser | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(DEMO_SESSION_KEY);
-    if (raw !== cachedRaw) {
-      cachedRaw = raw;
-      cachedDemoSnapshot = raw ? JSON.parse(raw) : null;
-    }
-    return cachedDemoSnapshot;
-  } catch {
-    return null;
-  }
-}
-
-function getServerDemoSnapshot(): DemoSessionUser | null {
-  return null;
-}
-
-export function useDemoSession(): DemoSessionUser | null {
-  return useSyncExternalStore(subscribeDemoSession, getDemoSessionSnapshot, getServerDemoSnapshot);
-}
-
 export type UserRole =
   | "buyer"
   | "renter"
@@ -335,7 +263,6 @@ async function afterEmailSignIn(user: User) {
 }
 
 export async function signOutUser(): Promise<void> {
-  setDemoSession(null);
   // The spotlight's "Recently viewed" is kept in this browser; on a shared
   // device the next person to sign in should not see what this one looked at.
   clearRecentlyViewed();

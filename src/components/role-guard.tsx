@@ -35,8 +35,8 @@ export default function RoleGuard({
   // Sign-in returns to this page (S1-7).
   const signInHref = useAuthHref();
   const { role, isMounted } = useUserRole();
-  const { user, demoUser } = useAuth();
-  const signedIn = Boolean(user || demoUser);
+  const { user } = useAuth();
+  const signedIn = Boolean(user);
 
   // If role matches, render immediately
   if (allowedRoles.includes(role)) {
@@ -70,7 +70,7 @@ export default function RoleGuard({
     );
   }
 
-  const isSignedIn = Boolean(user || demoUser);
+  const isSignedIn = Boolean(user);
 
   return (
     <main className="min-h-screen bg-[var(--background)] px-4 py-12 text-slate-900 flex items-center justify-center dark:text-white">
