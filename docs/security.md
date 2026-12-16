@@ -16,4 +16,4 @@ The threat model, checked against what is built, is in [THREAT_MODEL_SECURITY.md
 - `developer`: the developer console; can switch role for testing.
 
 ## Reporting a vulnerability
-Until `/.well-known/security.txt` is published (tracker 3.12), report to info@dynastyestates.co.za with "Security" in the subject and the steps to reproduce. Please do not test against other people's accounts or data.
+Report to info@dynastyestates.co.za with "Security" in the subject and the steps to reproduce. The same address is published in `/.well-known/security.txt` (tracker 3.12). Please do not test against other people's accounts or data.
