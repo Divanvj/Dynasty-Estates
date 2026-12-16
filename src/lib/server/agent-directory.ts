@@ -7,8 +7,23 @@ import { FieldValue } from "firebase-admin/firestore";
 import { agentAreas, agentSlug, listedInDirectory, sortDirectory, type DirectoryAgent } from "@/lib/agent-directory";
 import { sastToday } from "@/lib/practitioner-compliance";
 
-import { adminDb } from "./firebase-admin";
+import { isDeveloperAccount } from "./claims";
+import { adminAuth, adminDb } from "./firebase-admin";
 import { notifyEnquiry, NotifyError, type Caller } from "./notify";
+
+/**
+ * Developer accounts are the builders' test logins (CLAUDE.md). A verified
+ * practitioner record on one is test data, so it is never shown in the public
+ * directory or linked from a listing.
+ */
+export async function testAccountIds(uids: string[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (let i = 0; i < uids.length; i += 100) {
+    const { users } = await adminAuth().getUsers(uids.slice(i, i + 100).map((uid) => ({ uid })));
+    for (const user of users) if (isDeveloperAccount(user.customClaims)) found.add(user.uid);
+  }
+  return found;
+}
 
 /**
  * The public agent directory (tracker 2.2): verified practitioners with a
@@ -27,12 +42,16 @@ export async function listDirectoryAgents(now = new Date()): Promise<DirectoryAg
   for (const doc of live.docs) {
     const ownerId = doc.get("ownerId");
     if (typeof ownerId !== "string" || !ownerId) continue;
+    // Dynasty's example homes are not the agent's own, whoever's account holds them.
+    if (doc.get("example") === true) continue;
     const mine = byOwner.get(ownerId) ?? [];
     mine.push({ city: doc.get("city"), status: doc.get("status") });
     byOwner.set(ownerId, mine);
   }
-  const agents = practitioners.docs
-    .filter((doc) => listedInDirectory(doc.data(), today))
+  const listed = practitioners.docs.filter((doc) => listedInDirectory(doc.data(), today));
+  const tests = await testAccountIds(listed.map((doc) => doc.id));
+  const agents = listed
+    .filter((doc) => !tests.has(doc.id))
     .map((doc): DirectoryAgent => {
       const name = String(doc.get("fullName")).trim();
       const agency = typeof doc.get("agencyName") === "string" ? String(doc.get("agencyName")).trim() : "";
