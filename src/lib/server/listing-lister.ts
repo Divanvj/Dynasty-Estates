@@ -7,6 +7,7 @@ import { cache } from "react";
 import { agentSlug, listedInDirectory } from "@/lib/agent-directory";
 import { sastToday } from "@/lib/practitioner-compliance";
 
+import { testAccountIds } from "./agent-directory";
 import { adminApp, adminDb } from "./firebase-admin";
 
 /**
@@ -38,7 +39,9 @@ export const listerOf = cache(async (ownerId: string | undefined): Promise<Liste
     const name = typeof data.fullName === "string" && data.fullName.trim() ? data.fullName.trim() : null;
     if (!name) return { kind: "private" };
     const agency = typeof data.agencyName === "string" && data.agencyName.trim() ? data.agencyName.trim() : null;
-    const slug = listedInDirectory(data, sastToday()) ? agentSlug(name, ownerId) : null;
+    // A test account has no directory page to link to.
+    const slug =
+      listedInDirectory(data, sastToday()) && !(await testAccountIds([ownerId])).has(ownerId) ? agentSlug(name, ownerId) : null;
     return { kind: "agent", name, agency, slug };
   } catch (error) {
     console.error("[listing] could not read who listed it:", error instanceof Error ? error.message : error);

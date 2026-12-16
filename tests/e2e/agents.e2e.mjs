@@ -17,6 +17,7 @@ const { adminAuth, adminDb } = await import("../../src/lib/server/firebase-admin
 const D = await import("../../src/lib/server/agent-directory.ts");
 const { agentSlug } = await import("../../src/lib/agent-directory.ts");
 const { POST } = await import("../../src/app/api/agents/enquiry/route.ts");
+const { listerOf } = await import("../../src/lib/server/listing-lister.ts");
 const auth = adminAuth();
 const db = adminDb();
 const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -57,6 +58,13 @@ await listing("A2", { ownerId: "agentA", status: "Published", city: "Pretoria" }
 await listing("A3", { ownerId: "agentA", status: "Published", city: "Cape Town" });
 await listing("A4", { ownerId: "agentA", status: "Draft", city: "Durban" });
 await listing("B1", { ownerId: "agentB", status: "Published", city: "Pretoria" });
+// Dynasty's example homes are not an agent's own, whoever's account holds them.
+await listing("A5", { ownerId: "agentA", status: "Published", city: "Durban", example: true });
+// A developer account (a builder's test login) with a verified record is test data.
+await auth.createUser({ uid: "devAgent", email: "devagent@example.test", password: PW });
+await auth.setCustomUserClaims("devAgent", { role: "agent", developer: true });
+await db.doc("practitioners/devAgent").set(practitioner("TEST Desktop Agent", { agencyName: "TEST agency (delete me)" }));
+await listing("T1", { ownerId: "devAgent", status: "Published", city: "Johannesburg" });
 
 // --- Who is listed, in which order, and what is shown.
 const agents = await D.listDirectoryAgents();
@@ -72,6 +80,9 @@ assert.equal(anna.liveListings, 0);
 assert.equal((await D.findDirectoryAgent(thandi.slug))?.uid, "agentA");
 assert.equal(await D.findDirectoryAgent(agentSlug("Expired Agent", "agentB")), null, "an expired certificate isn't listed");
 assert.equal(await D.findDirectoryAgent("sherry-gallagher"), null, "the old sample agents are gone");
+assert.equal(await D.findDirectoryAgent(agentSlug("TEST Desktop Agent", "devAgent")), null, "a test account has no public profile");
+assert.equal((await listerOf("devAgent")).slug, null, "a test account's listing does not link to a profile");
+assert.equal((await listerOf("agentA")).slug, thandi.slug, "a real agent's listing links to their profile");
 
 // --- A message from the directory reaches the agent.
 const buyerToken = await signIn("buyer1@example.test");
