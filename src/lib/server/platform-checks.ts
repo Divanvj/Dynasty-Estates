@@ -221,6 +221,7 @@ export const KNOWN_COLLECTIONS = [
   "photo_fingerprints",
   "listing_stats",
   "practitioners",
+  "agent_contact",
   "agencies",
   "agency_members",
   "agency_invites",

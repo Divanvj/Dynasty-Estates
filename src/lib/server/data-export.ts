@@ -60,6 +60,7 @@ export async function exportAccountData(uid: string) {
     agentRecord,
     agency,
     agencyMemberships,
+    phoneForBuyers,
   ] = await Promise.all([
     one(`users/${uid}`),
     sub(`users/${uid}/savedProperties`),
@@ -73,6 +74,7 @@ export async function exportAccountData(uid: string) {
     one(`practitioners/${uid}`),
     one(`agencies/${uid}`),
     where("agency_members", "memberUid", uid),
+    one(`agent_contact/${uid}`),
   ]);
 
   return {
@@ -101,5 +103,7 @@ export async function exportAccountData(uid: string) {
     agentRecord,
     agency,
     agencyMemberships,
+    /** The phone an agent chose to show buyers, and whether it is on (tracker 2.2). */
+    phoneForBuyers,
   };
 }

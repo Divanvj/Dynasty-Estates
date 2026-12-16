@@ -158,7 +158,8 @@ async function runDeletion(user: UserRecord, by: { caller: ConsoleCaller | null 
       db().doc(`agencies/${uid}`),
     );
   }
-  for (const c of ["email_prefs", "agent_plans", "email_verification", "password_resets", "compliance_reminders", "notify_quota"]) {
+  // agent_contact: the phone an agent chose to show buyers (tracker 2.2).
+  for (const c of ["email_prefs", "agent_plans", "agent_contact", "email_verification", "password_resets", "compliance_reminders", "notify_quota"]) {
     doomed.push(db().doc(`${c}/${uid}`));
   }
   await inChunks(doomed, (batch, ref) => batch.delete(ref));

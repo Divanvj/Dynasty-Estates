@@ -20,6 +20,7 @@ const { GET, PUT } = await import("../../src/app/api/account/phone/route.ts");
 const { POST: track } = await import("../../src/app/api/track/route.ts");
 const { listerOf } = await import("../../src/lib/server/listing-lister.ts");
 const { shownPhoneFor } = await import("../../src/lib/server/agent-phone.ts");
+const { exportAccountData } = await import("../../src/lib/server/data-export.ts");
 const { getListingContact } = await import("../../src/lib/listing-contact.ts");
 const { sastDay, statsDocId } = await import("../../src/lib/listing-stats.ts");
 const auth = adminAuth();
@@ -135,6 +136,11 @@ assert.equal(r.body.visible, false);
 assert.equal(await shownPhoneFor("agentA"), null);
 assert.equal((await db.doc("agent_contact/agentA").get()).get("phone"), "+27821234567", "kept, not shown");
 assert.equal((await read(thandi)).body.phone, "082 123 4567");
+
+// --- The agent's own data export (POPIA) includes it.
+const exported = await exportAccountData("agentA");
+assert.equal(exported.phoneForBuyers?.phone, "+27821234567");
+assert.equal(exported.phoneForBuyers?.showPhone, false);
 
 // --- A landline: Call only.
 const lindiwe = await signIn("agentl@example.test");
