@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 import {
   EVENT_FIELD,
+  isBotVisitor,
   LISTING_EVENTS,
   MAX_IMPRESSION_BATCH,
   parseTrackBody,
@@ -83,5 +84,21 @@ assert.equal(sast.enquiries, 1);
 
 assert.equal(listingFunnel([], [], { since: "2026-12-16" }).openRate, null, "nothing shown: no rate");
 assert.equal(listingFunnel([day("2026-12-16", { impressions: 3, clicks: 1 })], [], { since: "2026-12-16" }).openRate, 33);
+
+// Bots (one rule for the server and the browser). On live, App Hosting's front
+// end hands the server its own user agent, so the browser checks too: crawlers
+// that run the page (Googlebot renders it) must not count as visitors.
+const GOOGLEBOT_RENDERER = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/131.0.0.0 Safari/537.36";
+const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+assert.equal(isBotVisitor({ userAgent: GOOGLEBOT_RENDERER }), true, "Googlebot's renderer");
+assert.equal(isBotVisitor({ userAgent: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" }), true);
+assert.equal(isBotVisitor({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36" }), true);
+assert.equal(isBotVisitor({ userAgent: "WhatsApp/2.23.20.0" }), true, "link previews");
+assert.equal(isBotVisitor({ userAgent: "" }), true, "no user agent");
+assert.equal(isBotVisitor({ userAgent: CHROME, webdriver: true }), true, "a browser driven by automation");
+assert.equal(isBotVisitor({ userAgent: CHROME }), false);
+assert.equal(isBotVisitor({ userAgent: CHROME, webdriver: false }), false);
+assert.equal(isBotVisitor({ userAgent: IPHONE, webdriver: false }), false);
 
 console.log("listing funnel: all passed");
