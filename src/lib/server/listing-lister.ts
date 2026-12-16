@@ -5,6 +5,7 @@ import "server-only";
 import { cache } from "react";
 
 import { agentSlug, listedInDirectory } from "@/lib/agent-directory";
+import { shownPhone } from "@/lib/agent-phone";
 import { sastToday } from "@/lib/practitioner-compliance";
 
 import { testAccountIds } from "./agent-directory";
@@ -20,11 +21,16 @@ import { adminApp, adminDb } from "./firebase-admin";
  * Read with the Admin SDK because `practitioners/{uid}` is private to its
  * owner and admins (it holds the certificate number and phone). Only the
  * practitioner's name and agency leave this function, which the Property
- * Practitioners Act expects a listing to show anyway.
+ * Practitioners Act expects a listing to show anyway, and (tracker 2.2) the
+ * phone the agent chose to show buyers in `agent_contact/{uid}`, never the
+ * certificate record's.
  */
 export type Lister =
-  /** `slug`: their page in the agent directory, while their certificate is current. */
-  | { kind: "agent"; name: string; agency: string | null; slug: string | null }
+  /**
+   * `slug`: their page in the agent directory, while their certificate is current.
+   * `phone`: +27…, only when they turned it on and have a directory page.
+   */
+  | { kind: "agent"; name: string; agency: string | null; slug: string | null; phone: string | null }
   | { kind: "private" }
   /** Could not be read (no admin credentials, or Firestore failed): say nothing either way. */
   | { kind: "unknown" };
@@ -33,7 +39,10 @@ export const listerOf = cache(async (ownerId: string | undefined): Promise<Liste
   if (!ownerId) return { kind: "unknown" };
   if (!adminApp()) return { kind: "unknown" };
   try {
-    const snap = await adminDb().doc(`practitioners/${ownerId}`).get();
+    const [snap, contact] = await Promise.all([
+      adminDb().doc(`practitioners/${ownerId}`).get(),
+      adminDb().doc(`agent_contact/${ownerId}`).get(),
+    ]);
     const data = snap.data();
     if (!snap.exists || data?.status !== "verified") return { kind: "private" };
     const name = typeof data.fullName === "string" && data.fullName.trim() ? data.fullName.trim() : null;
@@ -42,7 +51,8 @@ export const listerOf = cache(async (ownerId: string | undefined): Promise<Liste
     // A test account has no directory page to link to.
     const slug =
       listedInDirectory(data, sastToday()) && !(await testAccountIds([ownerId])).has(ownerId) ? agentSlug(name, ownerId) : null;
-    return { kind: "agent", name, agency, slug };
+    // Call and WhatsApp follow the same test as the profile link.
+    return { kind: "agent", name, agency, slug, phone: slug ? shownPhone(contact.data()) : null };
   } catch (error) {
     console.error("[listing] could not read who listed it:", error instanceof Error ? error.message : error);
     return { kind: "unknown" };

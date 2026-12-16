@@ -3,17 +3,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AgentEnquiry } from "@/components/agent-enquiry";
-import { ShieldCheckIcon } from "@/components/icons";
+import { PhoneIcon, ShieldCheckIcon, WhatsAppIcon } from "@/components/icons";
 import PropertyGridCard from "@/components/property-grid-card";
 import type { DirectoryAgent } from "@/lib/agent-directory";
+import { formatSaPhone, telHref, whatsappHref } from "@/lib/agent-phone";
 import { jsonLd } from "@/lib/json-ld";
 import { getPropertyList } from "@/lib/property-data";
 import { findDirectoryAgent } from "@/lib/server/agent-directory";
+import { shownPhoneFor } from "@/lib/server/agent-phone";
 import { absoluteUrl } from "@/lib/site-url";
 
 // Read on each visit: a profile goes when the agent's certificate lapses,
 // and their homes change without a deploy.
 export const dynamic = "force-dynamic";
+
+const contactButtonClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white/80 px-5 py-2.5 text-sm font-semibold text-slate-800 transition-all hover:bg-white dark:border-white/10 dark:bg-surface-ink/60 dark:text-slate-200 dark:hover:bg-white/10";
 
 function describe(agent: DirectoryAgent): string {
   return `${agent.name}${agent.agency ? ` of ${agent.agency}` : ""}, an estate agent on Dynasty Estates${
@@ -41,14 +46,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  * An agent's page (tracker 2.2): who they are, the homes they have listed and a
  * way to message them. Only practitioners Dynasty has verified, with a current
  * certificate, have one; the made-up sample agents' pages are gone (404).
+ * Their phone shows only when they chose to show it in their profile.
  */
 export default async function AgentProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const agent = await findDirectoryAgent(slug);
   if (!agent) notFound();
 
-  const homes = (await getPropertyList()).filter((p) => p.ownerId === agent.uid);
+  const [allHomes, phone] = await Promise.all([
+    getPropertyList(),
+    // A failed read hides the number; the page and the message button still work.
+    shownPhoneFor(agent.uid).catch((error) => {
+      console.error("[agents] could not read the agent's phone setting:", error instanceof Error ? error.message : error);
+      return null;
+    }),
+  ]);
+  const homes = allHomes.filter((p) => p.ownerId === agent.uid);
   const firstName = agent.name.split(" ")[0];
+  const profileUrl = absoluteUrl(`/agents/${agent.slug}`);
+  const whatsapp = phone ? whatsappHref(phone, `Hi ${firstName}, I found you on Dynasty Estates. ${profileUrl}`) : null;
 
   const personSchema = {
     "@context": "https://schema.org",
@@ -56,7 +72,8 @@ export default async function AgentProfilePage({ params }: { params: Promise<{ s
     name: agent.name,
     jobTitle: "Estate agent",
     ...(agent.agency ? { worksFor: { "@type": "RealEstateAgent", name: agent.agency } } : {}),
-    url: absoluteUrl(`/agents/${agent.slug}`),
+    url: profileUrl,
+    ...(phone ? { telephone: phone } : {}),
     ...(agent.areas.length ? { areaServed: agent.areas } : {}),
   };
   const breadcrumbSchema = {
@@ -110,14 +127,28 @@ export default async function AgentProfilePage({ params }: { params: Promise<{ s
                 Dynasty has checked {firstName}&rsquo;s Fidelity Fund Certificate, and it is valid today.
                 {agent.areas.length ? ` Homes listed in ${agent.areas.join(", ")}.` : ""}
               </p>
-              <div className="mt-6">
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
                 <AgentEnquiry
                   slug={agent.slug}
                   name={agent.name}
                   agency={agent.agency}
                   area={agent.areas[0]}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--brand-teal-deep)] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[var(--brand-teal-deep)] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[var(--brand-teal-hover)] dark:bg-emerald-700 dark:hover:bg-emerald-800"
                 />
+                {/* Only when the agent chose to show a number (tracker 2.2). */}
+                {whatsapp ? (
+                  <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
+                    <WhatsAppIcon className="h-4 w-4 text-[#128C7E] dark:text-[#25D366]" />
+                    WhatsApp<span className="sr-only"> {firstName} (opens WhatsApp)</span>
+                  </a>
+                ) : null}
+                {phone ? (
+                  <a href={telHref(phone)} className={`${contactButtonClass} tabular-nums`}>
+                    <PhoneIcon className="h-4 w-4" />
+                    <span className="sr-only">Call {firstName} on </span>
+                    {formatSaPhone(phone)}
+                  </a>
+                ) : null}
               </div>
             </div>
           </div>

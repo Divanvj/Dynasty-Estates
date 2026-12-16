@@ -534,6 +534,26 @@ await check("verified practitioner edits to stay verified", false, () => updateD
 await check("someone reads another practitioner's FFC record", false, () => getDoc(doc(agentB, "practitioners/agentA")));
 await check("admin reads a practitioner record", true, () => getDoc(doc(admin, "practitioners/agentA")));
 
+// ================================================================= agent's public phone (tracker 2.2)
+// The number buyers may call or WhatsApp, and whether the agent shows it. Only
+// the server writes it (PUT /api/account/phone checks the number and that the
+// agent is verified); the agent and admins may read it. Buyers see it only
+// through the server, and only when it is turned on.
+
+await seed("agent_contact/agentA", { phone: "+27821234567", showPhone: true, updatedAt: new Date() });
+await check("agent reads their own phone setting", true, () => getDoc(doc(agent, "agent_contact/agentA")));
+await check("admin reads an agent's phone setting", true, () => getDoc(doc(admin, "agent_contact/agentA")));
+await check("another agent reads someone's phone setting", false, () => getDoc(doc(agentB, "agent_contact/agentA")));
+await check("buyer reads an agent's phone setting", false, () => getDoc(doc(buyer, "agent_contact/agentA")));
+await check("signed-out visitor reads an agent's phone setting", false, () => getDoc(doc(stranger, "agent_contact/agentA")));
+await check("buyer lists every agent's phone setting", false, () => getDocs(collection(buyer, "agent_contact")));
+await check("agent turns their phone on from the browser (server only)", false, () => setDoc(doc(agent, "agent_contact/agentA"), { phone: "+27821234567", showPhone: true, updatedAt: now() }));
+await check("agent turns their phone off from the browser (server only)", false, () => updateDoc(doc(agent, "agent_contact/agentA"), { showPhone: false, updatedAt: now() }));
+await check("unverified agent shows a phone from the browser", false, () => setDoc(doc(agentB, "agent_contact/agentB"), { phone: "+27821234567", showPhone: true, updatedAt: now() }));
+await check("someone sets another agent's phone", false, () => setDoc(doc(agentB, "agent_contact/agentA"), { phone: "+27831234567", showPhone: true, updatedAt: now() }));
+await check("admin client writes an agent's phone (server only)", false, () => setDoc(doc(admin, "agent_contact/agentA"), { phone: "+27831234567", showPhone: true, updatedAt: now() }));
+await check("agent deletes their phone setting from the browser", false, () => deleteDoc(doc(agent, "agent_contact/agentA")));
+
 // ================================================================= photos, collections, support, stats, audit
 
 await check("owner files a fingerprint with their new listing (batch)", true, async () => {
