@@ -245,6 +245,10 @@ export default function HomeSpotlight({
             <Link
               href={`/property/${active.slug}`}
               className="card-link"
+              // Counted when shown and opened (tracker 2.19); the attribute
+              // changes as the showcase turns, and each home counts once.
+              data-listing-id={active.id}
+              data-listing-owner={active.ownerId}
               aria-label={`${active.title}, ${active.location}, ${active.price}`}
             >
               <span className="sr-only">View home</span>

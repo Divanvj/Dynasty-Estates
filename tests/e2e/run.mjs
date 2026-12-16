@@ -4,8 +4,8 @@
 // dev emulators' temp folder: with `npm run dev:emulators` running, recreate
 // %TEMP%\firebase\storage\blobs afterwards. Each test gets an empty
 // emulator (data cleared before it starts), real emulator ID tokens and a
-// throwaway admin key, so nothing touches the live project. Not part of CI
-// (CI has no emulators); run it before merging server changes.
+// throwaway admin key, so nothing touches the live project. CI runs it on
+// every pull request (tracker 2.13); run it before merging server changes.
 //
 // One file (bash): E2E_ONLY=console-part4d npm run test:e2e
 // One file (PowerShell): $env:E2E_ONLY="console-part4d"; npm run test:e2e

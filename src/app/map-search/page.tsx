@@ -268,7 +268,7 @@ export default function MapSearchPage() {
                     </li>
                   )}
                   {panelHomes.map((home) => (
-                    <li key={home.id}>
+                    <li key={home.id} data-listing-id={home.id} data-listing-owner={home.ownerId}>
                       <Link
                         href={`/property/${home.slug || home.id}`}
                         className="flex gap-3 px-3 py-2.5 transition-colors hover:bg-slate-50 dark:hover:bg-white/5"

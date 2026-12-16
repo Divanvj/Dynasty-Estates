@@ -128,7 +128,7 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
           );
           const hasBorehole = prop.features?.some((f) => f.includes("water") || f.includes("borehole"));
           return (
-            <li key={prop.id} className="p-4">
+            <li key={prop.id} data-listing-id={prop.id} data-listing-owner={prop.ownerId} className="p-4">
               <div className="flex gap-3">
                 <Link
                   href={`/property/${prop.slug || prop.id}`}
@@ -275,6 +275,8 @@ export default function PropertyCompactTable({ properties }: PropertyCompactTabl
               return (
                 <tr
                   key={prop.id}
+                  data-listing-id={prop.id}
+                  data-listing-owner={prop.ownerId}
                   className="hover:bg-slate-50/80 dark:hover:bg-surface-panel/60 transition-colors group"
                 >
                   {/* Property Info + Thumbnail */}

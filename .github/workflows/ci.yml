@@ -59,6 +59,9 @@ jobs:
       - name: Run security header tests (enforced CSP, HSTS, no Vercel hosts)
         run: node tests/security-headers.test.mjs
 
+      - name: Run listing funnel tests (impressions, clicks, batches, the dashboard funnel)
+        run: node tests/listing-funnel.test.mjs
+
       - name: Run automated duplicate detection test suite
         run: node tests/duplicate-detector.test.mjs
 
@@ -149,5 +152,12 @@ jobs:
       # listing and deletes against the local Storage emulator.
       - name: Run Storage security-rule tests
         run: npm run test:storage-rules
+
+      # Server code end to end (tracker 2.13): route handlers and server
+      # functions in tests/e2e/ against the Auth, Firestore and Storage
+      # emulators, with real emulator ID tokens and a throwaway key. No
+      # secrets: the demo- project keeps every call on the runner.
+      - name: Run end-to-end tests (server code on the emulators)
+        run: npm run test:e2e
 
 

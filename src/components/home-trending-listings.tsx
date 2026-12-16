@@ -164,6 +164,8 @@ export default function HomeTrendingListings({ properties }: { properties: Prope
               {featured.map((card) => (
                 <article
                   key={card.id}
+                  data-listing-id={card.id}
+                  data-listing-owner={card.ownerId}
                   className="group overflow-hidden rounded-card border border-white/70 bg-white/55 dark:border-white/10 dark:bg-surface-panel/75 shadow-[0_16px_35px_rgba(15,23,42,0.06)] dark:shadow-[0_16px_35px_rgba(0,0,0,0.4)] backdrop-blur-md transition-all hover:-translate-y-1 hover:shadow-xl"
                 >
                   <div className="relative h-60 overflow-hidden bg-slate-200 dark:bg-surface-ink">
