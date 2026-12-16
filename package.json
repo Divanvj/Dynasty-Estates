@@ -12,6 +12,8 @@
     "build": "next build",
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint",
+    "test": "node tests/run-unit.mjs",
+    "test:all": "npm test && npm run test:rules && npm run test:storage-rules && npm run test:e2e",
     "test:rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-dynasty-rules \"node tests/firestore-rules.test.mjs\"",
     "test:e2e": "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-dynasty-rules \"node tests/e2e/run.mjs\"",
     "test:storage-rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only storage --project demo-dynasty-rules \"node tests/storage-rules.test.mjs\"",
