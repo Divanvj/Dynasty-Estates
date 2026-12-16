@@ -25,6 +25,10 @@
 - #66 Security headers (1.2, 3.12), merged on the owner's OK (live `7111cf9`):
   - the CSP is enforced, HSTS is on (`max-age=31536000`), the Vercel hosts are gone and `/.well-known/security.txt` is published;
   - checked on live, signed out: home, for-sale, map (tiles load), a listing page (photos, Street View) and the sign-in page (Google's scripts and sign-in frame load). Nothing was blocked.
+- #73 Agents can show a phone number (2.2), merged on the owner's OK (live `ca66da7`):
+  - a verified agent sets a South African number under "Phone for buyers" on `/agent/profile` and turns it on;
+  - their listings and `/agents/<name>` page then show Call, plus WhatsApp for a mobile; each tap counts as a contact;
+  - the number lives in `agent_contact/{uid}`, written only by the server; its rules are deployed (378 of 378 rule checks).
 - **The 2.7 listing rules are deployed** (16 Dec, from `main` `7111cf9`, on the owner's OK). The rule tests passed 366 of 366 just before. Afterwards the map, search and listing pages still read listings on live.
 
 **For the owner to check, signed in on live:**
@@ -44,7 +48,6 @@
 **Local development:** a `npm run dev:emulators` server started before #67 shows a 500 (`connected.has is not a function`) once it reloads the new `src/lib/firebase.ts`. Restart it.
 
 **Follow-ups:**
-- Agents choose whether to show a phone number, so Call and WhatsApp can come back on their listings (2.2).
 - Developer test accounts off the live project (2.1, owner's OK). One has a verified agent record.
 - Dependabot alerts and security updates (3.12, Divan).
 - Payments: the gateway starts in the last week of December (owner).
