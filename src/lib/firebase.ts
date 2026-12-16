@@ -60,13 +60,18 @@ export const storage = app ? getStorage(app) : null;
  * Local development on the Firebase emulators (tracker 2.1, decision 4):
  * `npm run dev:emulators` sets NEXT_PUBLIC_USE_EMULATORS=1 and a demo- project,
  * so the site talks to Auth, Firestore and Storage on this machine and never
- * to the live project. Connected once per page load (hot reload re-runs this
- * module with the same, already connected, instances).
+ * to the live project. Each Firestore instance is connected once: hot reload
+ * re-runs this module with the same, already connected, instances, and a
+ * production build has several server bundles, each with its own instance
+ * (one flag for all of them left the others on the live service).
  */
-const emulated = globalThis as typeof globalThis & { __dynastyEmulators?: boolean };
-if (process.env.NEXT_PUBLIC_USE_EMULATORS === "1" && auth && db && storage && !emulated.__dynastyEmulators) {
-  emulated.__dynastyEmulators = true;
-  connectToEmulators(auth, db, storage);
+const emulated = globalThis as typeof globalThis & { __dynastyEmulators?: WeakSet<object> };
+if (process.env.NEXT_PUBLIC_USE_EMULATORS === "1" && auth && db && storage) {
+  const connected = (emulated.__dynastyEmulators ??= new WeakSet<object>());
+  if (!connected.has(db)) {
+    connected.add(db);
+    connectToEmulators(auth, db, storage);
+  }
 }
 
 function connectToEmulators(a: Auth, d: Firestore, s: FirebaseStorage) {
