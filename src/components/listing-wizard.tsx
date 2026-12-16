@@ -606,6 +606,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                   </label>
                   <input
                     id={titleId}
+                    maxLength={200}
                     value={formData.title}
                     onChange={(e) => updateField("title", e.target.value)}
                     placeholder={
@@ -982,6 +983,7 @@ export default function ListingWizard({ edit, doneHref = "/seller/portal" }: { e
                   <textarea
                     id={descId}
                     rows={6}
+                    maxLength={20000}
                     value={formData.description}
                     onChange={(e) => updateField("description", e.target.value)}
                     placeholder="Detail the indoor/outdoor flow, entertaining patio, security features, and location appeal..."

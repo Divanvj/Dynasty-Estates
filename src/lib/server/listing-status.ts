@@ -6,6 +6,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { putBackRefusal } from "@/lib/agent-plans";
 import { asPausedBy } from "@/lib/listing-labels";
+import { listingScore, scoreInputFromDoc } from "@/lib/listing-score";
 import { isOwnerMove, missingEssentials, planOwnerMove, type OwnerListingState, type OwnerMove } from "@/lib/listing-status";
 import type { ListingLifecycleStatus } from "@/lib/types/domain";
 
@@ -147,7 +148,10 @@ async function applyMove(
       ...plan.set,
       ...Object.fromEntries(plan.clear.map((field) => [field, FieldValue.delete()])),
       // A fresh submission is reviewed on its own merits, not against old notes.
-      ...(move === "submit" ? { moderationFeedback: FieldValue.delete() } : {}),
+      // Its score is worked out here: the browser may not write it (item 2.7).
+      ...(move === "submit"
+        ? { moderationFeedback: FieldValue.delete(), qualityScore: listingScore(scoreInputFromDoc(data ?? {}, new Date(now))).score }
+        : {}),
       updatedAt: FieldValue.serverTimestamp(),
     });
     tx.create(db.collection("audit_logs").doc(), {

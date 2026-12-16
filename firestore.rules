@@ -44,18 +44,62 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/agencies/$(request.auth.uid));
     }
 
+    // Field shapes for listings and their property records (item 2.7).
+    function textUpTo(v, max) {
+      return v is string && v.size() <= max;
+    }
+    // A count of rooms or garages; null is "not answered yet" on a draft.
+    function countOrNull(v) {
+      return v == null || (v is number && v >= 0 && v <= 100);
+    }
+    // A size in square metres (a farm's erf included); 0 or null is unknown.
+    function areaOrNull(v) {
+      return v == null || (v is number && v >= 0 && v <= 1000000000);
+    }
+    // A Firebase Storage download address of a file in one of these accounts'
+    // own folders (lib/photo-intake.ts: listing-photos/<uid>/<id>.jpg and
+    // floor-plans/<uid>/<id>.<ext>), on Firebase or on the local emulators.
+    // Without the alternation's brackets around the uids, "a|b" would split
+    // the whole pattern.
+    function ownFilePattern(folder, uidA, uidB) {
+      return '(https://firebasestorage[.]googleapis[.]com|http://(127[.]0[.]0[.]1|localhost):[0-9]+)/v0/b/[A-Za-z0-9._-]+/o/'
+        + folder + '%2F(' + uidA + '|' + uidB + ')%2F[A-Za-z0-9._-]+[?]alt=media(&token=[A-Za-z0-9-]+)?';
+    }
+
     // The physical entity behind a listing (size, rooms, location). A listing in
     // /properties references one of these, so it must be world-readable for the
     // public catalogue. Only its creator, their agency principal or an admin
     // may change it (item 1.3: any agent used to be able to change any home).
+    // Only the fields the wizard writes (lib/seller-listings.ts), with the same
+    // shapes as on the listing (item 2.7); a record saved before still saves.
     match /physical_properties/{physicalPropertyId} {
+      function recordKeys() {
+        return ['ownerId', 'erfSizeSqm', 'floorSizeSqm', 'bedrooms', 'bathrooms', 'parkingSpaces',
+                'propertyType', 'location', 'city', 'province', 'createdAt'];
+      }
+      function recordValid(d, keys) {
+        return (!keys.hasAny(['erfSizeSqm']) || areaOrNull(d.erfSizeSqm))
+          && (!keys.hasAny(['floorSizeSqm']) || areaOrNull(d.floorSizeSqm))
+          && (!keys.hasAny(['bedrooms']) || countOrNull(d.bedrooms))
+          && (!keys.hasAny(['bathrooms']) || countOrNull(d.bathrooms))
+          && (!keys.hasAny(['parkingSpaces']) || countOrNull(d.parkingSpaces))
+          && (!keys.hasAny(['propertyType']) || textUpTo(d.propertyType, 60))
+          && (!keys.hasAny(['location']) || textUpTo(d.location, 300))
+          && (!keys.hasAny(['city']) || textUpTo(d.city, 100))
+          && (!keys.hasAny(['province']) || textUpTo(d.province, 100))
+          && (!keys.hasAny(['createdAt']) || d.createdAt is timestamp);
+      }
       allow read: if true;
-      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly(recordKeys())
+        && recordValid(request.resource.data, request.resource.data.keys());
       allow update: if isAdmin()
         || (signedIn()
             && (resource.data.ownerId == request.auth.uid
                 || (resource.data.get('ownerId', null) is string && principalOf(resource.data.ownerId)))
-            && request.resource.data.ownerId == resource.data.ownerId);
+            && request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(recordKeys())
+            && recordValid(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()));
       allow delete: if isAdmin()
         || (signedIn() && resource.data.ownerId == request.auth.uid);
     }
@@ -93,12 +137,9 @@ service cloud.firestore {
       // and which listing a copy came from (/api/listings/[id]/copy), which
       // moderators see. When it was sent for review and what an approved
       // listing waits for (payment or room on the plan) are the server's too
-      // (PUT /api/listings/[id]/status, lister console A3).
-      function ownerProtectedFields() {
-        return ['example', 'sale', 'agentId',
-                'pausedBy', 'pausedAt', 'pausedFrom', 'archivedReason', 'withdrawnAt', 'copiedFrom',
-                'waitingFor', 'submittedAt'];
-      }
+      // (PUT /api/listings/[id]/status, lister console A3). None of them is in
+      // listingEditKeys, so an edit cannot touch them; a new listing may carry
+      // only agentId, set to its owner.
       // Any signed-in account may build drafts (owner, 15 Dec 2026); going live
       // is the server's decision, once a moderator has approved the listing and
       // a plan or package covers it (lister console A3, decision 14 moved).
@@ -108,10 +149,95 @@ service cloud.firestore {
       // A listing never carries its owner's e-mail address (audit item 1.5):
       // once published, anyone can read it. Buyers reach the owner through
       // enquiries, which the server e-mails. Listings filed before then may
-      // still have one, so an edit may remove it but never add or change it.
-      function ownerEmailOnlyRemoved() {
-        return !('ownerEmail' in request.resource.data)
-          || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerEmail']);
+      // still have one, so an edit may remove it but never add or change it
+      // (updateAllowed below).
+      // The fields the browser may write (item 2.7): exactly what the wizard
+      // saves (lib/seller-listings.ts editableListingFields, createSellerListing).
+      // Everything else is the server's: the listing score, the star rating
+      // that orders the home page's picks, moderation notes, cover, payment and
+      // sale fields, and any field the app does not know. `tag` (the card's
+      // label) may only be cleared. Photos and the floor plan come from the
+      // lister's own folder in Storage (or, for a principal's edit, from the
+      // principal's), so a listing cannot show a picture that never passed the
+      // upload checks. Only the fields a write changes are checked, so a
+      // listing saved before these rules still saves.
+      function listingEditKeys() {
+        return ['title', 'slug', 'location', 'city', 'province', 'price', 'listingType', 'leaseTerm',
+                'depositRequired', 'furnishedStatus', 'monthlyLevy', 'ratesAndTaxes', 'type', 'beds', 'baths',
+                'parking', 'erfSizeSqm', 'floorSizeSqm', 'features', 'description', 'image', 'gallery',
+                'floorPlanUrl', 'virtualTourUrl', 'onShow', 'photoChecks', 'category', 'tag', 'area',
+                'status', 'updatedAt', 'ownerEmail'];
+      }
+      function listingCreateKeys() {
+        return listingEditKeys().concat(['propertyId', 'ownerId', 'agentId', 'createdAt']);
+      }
+      // Firestore allows 1,000 expressions per request and a full save checks
+      // every field, so the checks are kept lean. The short text fields are
+      // checked together: each must be text, and their combined length stays
+      // short. They are checked on the whole document, which is safe because
+      // the wizard writes every one of them on each save. Fields it does not
+      // always rewrite (the web address, the physical record, when it was
+      // filed) and the photos, floor plan and tour are checked only when they
+      // change, so a listing whose older photos are elsewhere still saves.
+      function shortTextsValid(d) {
+        return d.get('city', '') is string && d.get('province', '') is string && d.get('price', '') is string
+          && d.get('leaseTerm', '') is string && d.get('depositRequired', '') is string
+          && d.get('furnishedStatus', '') is string && d.get('monthlyLevy', '') is string
+          && d.get('ratesAndTaxes', '') is string && d.get('type', '') is string
+          && d.get('category', '') is string && d.get('area', '') is string
+          && [d.get('city', ''), d.get('province', ''), d.get('price', ''), d.get('leaseTerm', ''),
+                d.get('depositRequired', ''), d.get('furnishedStatus', ''), d.get('monthlyLevy', ''),
+                d.get('ratesAndTaxes', ''), d.get('type', ''), d.get('category', ''), d.get('area', '')]
+          .join('').size() <= 800;
+      }
+      function showDayValid(s) {
+        return s == null
+          || (s is map
+              && s.keys().hasOnly(['isoDate', 'time', 'directionsNote'])
+              && s.isoDate is string && s.isoDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+              && (s.get('time', null) == null || textUpTo(s.time, 20))
+              && (s.get('directionsNote', null) == null || textUpTo(s.directionsNote, 500)));
+      }
+      // `keys`: the fields to check (all of them on create, the changed ones
+      // on an edit). `ownerUid`: the listing's owner, whose folder the photos
+      // may also come from.
+      function listingTextValid(d, keys) {
+        return shortTextsValid(d)
+          && textUpTo(d.get('title', ''), 200)
+          && textUpTo(d.get('location', ''), 300)
+          && textUpTo(d.get('description', ''), 20000)
+          && (!('slug' in keys) || (d.slug is string && d.slug.matches('[a-z0-9-]{0,200}')))
+          && d.get('listingType', 'sale') in ['sale', 'rent']
+          && d.get('tag', '') == ''
+          && countOrNull(d.get('beds', null))
+          && countOrNull(d.get('baths', null))
+          && countOrNull(d.get('parking', null))
+          && areaOrNull(d.get('erfSizeSqm', null))
+          && areaOrNull(d.get('floorSizeSqm', null))
+          && (!('propertyId' in keys) || textUpTo(d.propertyId, 128))
+          && (!('createdAt' in keys) || d.createdAt == request.time)
+          && (!('updatedAt' in keys) || d.updatedAt == request.time);
+      }
+      function listingMediaValid(d, keys, ownerUid) {
+        let photo = ownFilePattern('listing-photos', request.auth.uid, ownerUid);
+        return (!('image' in keys) || d.image == '' || (d.image is string && d.image.matches(photo)))
+          && (!('gallery' in keys)
+              || (d.gallery is list && d.gallery.size() <= 30
+                  && (d.gallery.size() == 0 || d.gallery.join(' ').matches(photo + '( ' + photo + ')*'))))
+          && (!('floorPlanUrl' in keys)
+              || d.floorPlanUrl == ''
+              || (d.floorPlanUrl is string && d.floorPlanUrl.matches(ownFilePattern('floor-plans', request.auth.uid, ownerUid))))
+          && (!('virtualTourUrl' in keys)
+              || d.virtualTourUrl == ''
+              || (textUpTo(d.virtualTourUrl, 500) && d.virtualTourUrl.matches('https://[^ ]+')))
+          && (!('onShow' in keys) || showDayValid(d.onShow))
+          && (!('photoChecks' in keys) || (d.photoChecks is list && d.photoChecks.size() <= 30))
+          && (!('features' in keys)
+              || (d.features is list && d.features.size() <= 100
+                  && (d.features.size() == 0 || d.features.join(',').size() <= 4000)));
+      }
+      function listingFieldsValid(d, keys, ownerUid) {
+        return listingTextValid(d, keys) && listingMediaValid(d, keys, ownerUid);
       }
       allow create: if signedIn()
         && mayStartListing()
@@ -125,7 +251,9 @@ service cloud.firestore {
                 && !request.resource.data.keys().hasAny(['example', 'sale', 'pausedBy', 'pausedAt', 'pausedFrom',
                                                           'archivedReason', 'withdrawnAt', 'copiedFrom',
                                                           'waitingFor', 'submittedAt'])
-                && request.resource.data.get('agentId', request.auth.uid) == request.auth.uid));
+                && request.resource.data.get('agentId', request.auth.uid) == request.auth.uid
+                && request.resource.data.keys().hasOnly(listingCreateKeys())
+                && listingFieldsValid(request.resource.data, request.resource.data.keys().toSet(), request.auth.uid)));
       // Who may change a listing (decision 1, owner 25 Nov 2026): its owner and
       // the principal of the agency the owner belongs to. Any agent used to be
       // able to edit or delete every listing on the platform (item 1.3).
@@ -150,20 +278,35 @@ service cloud.firestore {
               && resource.data.status != 'Paused');
       }
       // A withdrawn or rejected listing (Archived) stays as it is: it comes back
-      // only as a copy (/api/listings/[id]/copy) or through a moderator.
-      // The agent's mandate (seller-listings.ts setListingMandate) is a record
-      // kept whatever the listing's status, a paused or withdrawn one included.
-      function mandateOnly() {
-        return request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['mandateType', 'disclosureSignedOn', 'updatedAt']);
+      // only as a copy (/api/listings/[id]/copy) or through a moderator. A sold
+      // or let home stays sold or let (item 2.7): the browser used to be able
+      // to move it back to draft, undoing the sale; only staff may now.
+      function closedStatuses() {
+        return ['Archived', 'Sold', 'Rented'];
       }
-      allow update: if ownerEmailOnlyRemoved() && (isAdmin()
-        || (mayEditListing() && mandateOnly())
-        || (mayEditListing()
-            && resource.data.status != 'Archived'
-            && request.resource.data.ownerId == resource.data.ownerId
-            && ownerStatusAllowed()
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(ownerProtectedFields())));
+      // The agent's mandate (seller-listings.ts setListingMandate) is a record
+      // kept whatever the listing's status, a closed one included.
+      function mandateOnly(changed) {
+        return changed.hasOnly(['mandateType', 'disclosureSignedOn', 'updatedAt'])
+          && textUpTo(request.resource.data.get('mandateType', ''), 40)
+          && textUpTo(request.resource.data.get('disclosureSignedOn', ''), 10);
+      }
+      // `changed`: the fields the edit changes, worked out once, as each step
+      // costs part of the budget of 1,000 expressions. The owner's or
+      // principal's edit keeps the owner, moves the status only as allowed, and
+      // changes only fields the wizard writes, each the right shape.
+      function updateAllowed(changed) {
+        return (!('ownerEmail' in request.resource.data) || !changed.hasAny(['ownerEmail']))
+          && (isAdmin()
+              || (mayEditListing()
+                  && (mandateOnly(changed)
+                      || (!(resource.data.status in closedStatuses())
+                          && request.resource.data.ownerId == resource.data.ownerId
+                          && ownerStatusAllowed()
+                          && changed.hasOnly(listingEditKeys())
+                          && listingFieldsValid(request.resource.data, changed, resource.data.ownerId)))));
+      }
+      allow update: if updateAllowed(request.resource.data.diff(resource.data).affectedKeys());
       // Only the owner (or an admin) deletes; a principal may edit a member's
       // listing but not remove it.
       allow delete: if isAdmin()

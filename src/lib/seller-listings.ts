@@ -251,7 +251,8 @@ function editableListingFields(formData: ListingFormData, status: ListingLifecyc
   const photos = formData.photos ?? [];
   const image = photos[0]?.url ?? formData.image;
   const gallery = photos.length > 0 ? photos.map((photo) => photo.url) : formData.gallery ?? (image ? [image] : []);
-  const { score: qualityScore } = formScore(formData);
+  // Only fields firestore.rules lets the browser write (item 2.7): not the
+  // score or the star rating, which are the server's.
   return {
     title: formData.title,
     slug: slugify(formData.title),
@@ -295,7 +296,6 @@ function editableListingFields(formData: ListingFormData, status: ListingLifecyc
     // once the home was approved, so buyers saw it on live homes.
     tag: "",
     area: formData.floorSizeSqm ? `${formData.floorSizeSqm} m²` : "",
-    qualityScore,
     status,
   };
 }
@@ -351,7 +351,6 @@ export async function createSellerListing(formData: ListingFormData): Promise<{ 
     // shows no phone number rather than someone else's.
     agentId: formData.ownerId,
     ...editableListingFields(formData, status),
-    rating: 5.0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

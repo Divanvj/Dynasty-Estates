@@ -337,6 +337,85 @@ await check("an agent edits someone's physical property", false, () => updateDoc
 await check("an agent deletes someone's physical property", false, () => deleteDoc(doc(agent, "physical_properties/phys1")));
 await check("owner edits their physical property", true, () => updateDoc(doc(seller, "physical_properties/phys1"), { bedrooms: 4 }));
 
+// ---- item 2.7: the listing's fields in the rules. The browser writes only
+// what the wizard writes, each the right type and size; scores, the star
+// rating, moderation, cover and sale fields are the server's; photos come
+// from the lister's own folder; a sold or let home stays sold or let.
+const TOKEN = "0b1c2d3e-aaaa-bbbb-cccc-1234567890ab";
+const photoUrl = (uid, id = "p1") => `https://firebasestorage.googleapis.com/v0/b/dynasty-estates.firebasestorage.app/o/listing-photos%2F${uid}%2F${id}.jpg?alt=media&token=${TOKEN}`;
+const localPhotoUrl = (uid, id = "p1") => `http://127.0.0.1:9199/v0/b/demo-dynasty-dev.appspot.com/o/listing-photos%2F${uid}%2F${id}.jpg?alt=media&token=${TOKEN}`;
+const planUrl = (uid) => `https://firebasestorage.googleapis.com/v0/b/dynasty-estates.firebasestorage.app/o/floor-plans%2F${uid}%2Fplan.pdf?alt=media&token=${TOKEN}`;
+// What lib/seller-listings.ts editableListingFields writes on every save.
+const wizardFields = (uid) => ({
+  title: "Garden house in Brooklyn", slug: "garden-house-in-brooklyn", location: "12 Main Rd, Brooklyn, Pretoria, Gauteng",
+  city: "Pretoria", province: "Gauteng", price: "2600000", listingType: "sale", leaseTerm: "", depositRequired: "",
+  furnishedStatus: "", monthlyLevy: "1200", ratesAndTaxes: "900", type: "House", beds: 3, baths: 2, parking: null,
+  erfSizeSqm: 600, floorSizeSqm: 260, features: ["solar_system", "pool"], description: "A garden house close to the park.",
+  image: photoUrl(uid), gallery: [photoUrl(uid), photoUrl(uid, "p2")], floorPlanUrl: planUrl(uid),
+  virtualTourUrl: "https://my.matterport.com/show/?m=abc123", onShow: { isoDate: "2026-12-20", time: "10:00", directionsNote: "Gate code at the door" },
+  photoChecks: [{ url: photoUrl(uid), width: 1600, height: 1200, sharpness: 0.8 }], category: "House listing", tag: "",
+  area: "260 m²", status: "Draft", updatedAt: now(),
+});
+const wizardCreate = (uid) => ({ propertyId: "physWizard", ownerId: uid, agentId: uid, ...wizardFields(uid), createdAt: now() });
+await seed("properties/schemaDraft", { ownerId: "seller1", status: "Draft", title: "Schema draft" });
+await seed("properties/memberDraft", { ownerId: "member1", status: "Draft", title: "Member draft", gallery: [photoUrl("member1")] });
+// A listing as old ones are stored: many fields the server wrote over time.
+await seed("properties/memberHeavy", { ownerId: "member1", agentId: "member1", status: "Needs changes", title: "Older listing", propertyId: "physOld", rating: 4.8, qualityScore: 70, moderationFeedback: "Add a floor plan", submittedAt: "2026-12-01T10:00:00.000Z", copiedFrom: "pub1", example: false, mandateType: "sole", disclosureSignedOn: "2026-11-01", gallery: [photoUrl("member1")], image: photoUrl("member1"), pausedFrom: "Published", archivedReason: "none", slug: "Older_Listing", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: new Date("2026-01-01T00:00:00Z"), legacy1: "a", legacy2: "b", legacy3: "c", legacy4: "d", legacy5: "e", legacy6: "f", legacy7: "g", legacy8: "h" });
+await seed("properties/sellerSold", { ownerId: "seller1", status: "Sold", title: "Sold home", sale: { soldOn: "2026-12-01" } });
+await seed("properties/agentRented", { ownerId: "agentA", status: "Rented", title: "Let flat" });
+await check("seller files a listing as the wizard sends it", true, () => setDoc(doc(devSeller, "properties/wizard1"), wizardCreate("seller1")));
+await check("seller saves an edit as the wizard sends it", true, () => updateDoc(doc(seller, "properties/schemaDraft"), { ...wizardFields("seller1"), ownerEmail: deleteField() }));
+await check("seller files a listing with photos on the local emulators", true, () => setDoc(doc(devSeller, "properties/wizardLocal"), { ...wizardCreate("seller1"), image: localPhotoUrl("seller1"), gallery: [localPhotoUrl("seller1")] }));
+await check("seller files a draft with no photos yet", true, () => setDoc(doc(devSeller, "properties/wizardBare"), { ...wizardCreate("seller1"), image: "", gallery: [], floorPlanUrl: "", virtualTourUrl: "", onShow: null, photoChecks: [] }));
+await check("principal adds their own photo to a member's listing", true, () => updateDoc(doc(principal, "properties/memberDraft"), { gallery: [photoUrl("member1"), photoUrl("principal1")] }));
+// The costliest save the rules check: every field changed, by an agency
+// principal (one more lookup), with a full gallery.
+await check("principal saves a full edit of a member's older listing", true, () => updateDoc(doc(principal, "properties/memberHeavy"), { ...wizardFields("member1"), description: "x".repeat(20000), image: photoUrl("principal1", "p0"), gallery: Array.from({ length: 30 }, (_, i) => photoUrl(i % 2 ? "member1" : "principal1", `p${i}`)), floorPlanUrl: planUrl("principal1"), photoChecks: Array.from({ length: 30 }, () => ({ width: 1600, height: 1200 })), features: Array.from({ length: 100 }, (_, i) => `feature_${i}`), ownerEmail: deleteField() }));
+await check("seller files a listing with a quality score", false, () => setDoc(doc(devSeller, "properties/forgeScore1"), { ...wizardCreate("seller1"), qualityScore: 100 }));
+await check("seller writes a quality score on their draft", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { qualityScore: 100 }));
+await check("seller files a listing with a star rating", false, () => setDoc(doc(devSeller, "properties/forgeRating1"), { ...wizardCreate("seller1"), rating: 5 }));
+await check("seller raises their listing's star rating", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { rating: 99 }));
+await check("seller writes moderation notes on their listing", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { moderationFeedback: "Looks good" }));
+await check("seller adds a field the app never writes", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { featured: true }));
+await check("seller files a listing with a field the app never writes", false, () => setDoc(doc(devSeller, "properties/forgeField1"), { ...wizardCreate("seller1"), boosted: true }));
+await check("seller puts a label on their listing's card", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { tag: "Featured" }));
+await check("seller points their listing at another physical record", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { propertyId: "phys1" }));
+await check("seller's cover photo is from another website", false, () => setDoc(doc(devSeller, "properties/forgePhoto1"), { ...wizardCreate("seller1"), image: "https://example.com/house.jpg" }));
+await check("seller's cover photo is from another account's folder", false, () => setDoc(doc(devSeller, "properties/forgePhoto2"), { ...wizardCreate("seller1"), image: photoUrl("seller2") }));
+await check("seller adds another account's photo to the gallery", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { gallery: [photoUrl("seller1"), photoUrl("seller2")] }));
+await check("seller adds a photo from another website to the gallery", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { gallery: [photoUrl("seller1"), "https://example.com/a.jpg"] }));
+await check("seller's gallery holds more than 30 photos", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { gallery: Array.from({ length: 31 }, (_, i) => photoUrl("seller1", `p${i}`)) }));
+await check("seller links another account's floor plan", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { floorPlanUrl: planUrl("seller2") }));
+await check("seller's tour link is not a web address", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { virtualTourUrl: "javascript:alert(1)" }));
+await check("seller's title is over 200 characters", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { title: "x".repeat(201) }));
+await check("seller's description is over 20,000 characters", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { description: "x".repeat(20001) }));
+await check("seller back-dates a new listing", false, () => setDoc(doc(devSeller, "properties/forgeDate1"), { ...wizardCreate("seller1"), createdAt: past }));
+await check("seller's levy is a number, not text", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { monthlyLevy: 1200 }));
+await check("seller's price is not text", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { price: { amount: 1 } }));
+await check("seller sets a negative number of bedrooms", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { beds: -1 }));
+await check("seller sets the bedrooms as words", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { beds: "three" }));
+await check("seller sets a floor size beyond any home", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { floorSizeSqm: 2e9 }));
+await check("seller sets an unknown listing type", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { listingType: "auction" }));
+await check("seller's web address holds more than letters, digits and dashes", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { slug: "../admin" }));
+await check("seller's show day carries an extra field", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { onShow: { isoDate: "2026-12-20", time: "10:00", directionsNote: "", featured: true } }));
+await check("seller's features list is not a list of words", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { features: [{ id: "pool" }] }));
+await check("seller's photo checks list is longer than the photos allowed", false, () => updateDoc(doc(seller, "properties/schemaDraft"), { photoChecks: Array.from({ length: 31 }, () => ({})) }));
+await check("seller moves a sold listing back to draft", false, () => updateDoc(doc(seller, "properties/sellerSold"), { status: "Draft" }));
+await check("seller edits a sold listing's price", false, () => updateDoc(doc(seller, "properties/sellerSold"), { price: "1" }));
+await check("seller removes the sale from a sold listing", false, () => updateDoc(doc(seller, "properties/sellerSold"), { sale: deleteField(), status: "Draft" }));
+await check("agent edits a let listing and keeps it let", false, () => updateDoc(doc(agent, "properties/agentRented"), { title: "Let flat, renamed" }));
+await check("agent moves a let listing back to draft", false, () => updateDoc(doc(agent, "properties/agentRented"), { status: "Draft" }));
+await check("agent saves the mandate on a let listing", true, () => updateDoc(doc(agent, "properties/agentRented"), mandate));
+await check("agent's mandate type is not text", false, () => updateDoc(doc(agent, "properties/agentRented"), { ...mandate, mandateType: 7 }));
+await check("admin may still change a sold listing", true, () => updateDoc(doc(admin, "properties/sellerSold"), { status: "Published" }));
+// The physical record behind a listing: the same fields the wizard writes.
+const physicalRecord = { ownerId: "seller1", erfSizeSqm: 600, floorSizeSqm: 260, bedrooms: 3, bathrooms: 2, parkingSpaces: null, propertyType: "House", location: "12 Main Rd, Brooklyn, Pretoria, Gauteng", city: "Pretoria", province: "Gauteng", createdAt: now() };
+await check("owner files a property record as the wizard does", true, () => setDoc(doc(devSeller, "physical_properties/physWizard"), physicalRecord));
+await check("owner files a property record with a field the app never writes", false, () => setDoc(doc(devSeller, "physical_properties/physForged"), { ...physicalRecord, verified: true }));
+await check("owner sets 500 bedrooms on a property record", false, () => updateDoc(doc(seller, "physical_properties/phys1"), { bedrooms: 500 }));
+await check("owner's property record location is over 300 characters", false, () => updateDoc(doc(seller, "physical_properties/phys1"), { location: "x".repeat(301) }));
+await check("owner adds a field the app never writes to a property record", false, () => updateDoc(doc(seller, "physical_properties/phys1"), { valuation: 1 }));
+
 // ================================================================= accounts
 
 await check("person reads their own account doc", true, () => getDoc(doc(buyer, "users/buyer1")));

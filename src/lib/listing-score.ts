@@ -1,8 +1,9 @@
 /**
  * The one listing score, out of 100 (lister console design 6.7). The wizard,
  * the console lists, the listing page and moderation all use it, so a lister
- * sees the same number everywhere. It is stored on the listing as
- * `qualityScore` on every save.
+ * sees the same number everywhere. Each of them works it out afresh; the
+ * server also stores it as `qualityScore` when a listing is sent for review
+ * (lib/server/listing-status.ts). The browser may not write it (item 2.7).
  *
  * Pure on purpose: no imports, so `tests/listing-score.test.mjs` runs it
  * with plain node.
