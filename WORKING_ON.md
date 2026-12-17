@@ -11,6 +11,7 @@ lines keep its own merges trivial.
 | ------- | ------ | ------------ | ----- |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 | DESKTOP-1794DH9 | `DESKTOP-1794DH9/lister-console-*` | Lister console upgrade (design in `docs/superpowers/specs/2026-12-15-lister-console-design.md`): `/agent/*`, `/seller/*`, `/agency`, `dashboard-ui.tsx`, `seller-listings.ts`, `listing-insights.ts` | 2026-12-15 |
+| DESKTOP-1R37EBU | `DESKTOP-1R37EBU/theme-switch` | Light/Dark/Auto switch: `theme-toggle.tsx`, `theme-provider.tsx`, pre-paint theme script in `app/layout.tsx`, Appearance row in `account-actions.tsx` | 2026-12-17 |
 
 ## Recently merged
 
