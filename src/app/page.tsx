@@ -53,7 +53,8 @@ export default async function Home() {
         >
           <div className="relative isolate flex h-[clamp(440px,64svh,560px)] flex-col justify-end sm:h-[clamp(500px,66vh,620px)] lg:h-[clamp(600px,78vh,800px)]">
             <HomeHeroPhoto />
-            <div className="mx-auto w-full max-w-[1440px] px-3 pb-20 sm:px-6 sm:pb-24 md:px-8 lg:px-10 lg:pb-36">
+            {/* hero-rise: the switch and search rise in once as the page opens. */}
+            <div className="hero-rise mx-auto w-full max-w-[1440px] px-3 pb-20 sm:px-6 sm:pb-24 md:px-8 lg:px-10 lg:pb-36">
               <h1 className="sr-only">Property for sale and to rent in South Africa</h1>
 
               {/* Interactive Search Component */}

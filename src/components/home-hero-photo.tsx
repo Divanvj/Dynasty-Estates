@@ -71,6 +71,8 @@ export default function HomeHeroPhoto() {
       {/* Dark mode: the pictures are already evening light, so only a touch dimmer. */}
       <div className="absolute inset-0 dark:bg-[rgba(4,10,12,0.18)]" />
       <div className="home-hero-cine absolute inset-0" />
+      {/* A faint film grain over photo and shades (owner, 17 Dec 2026). */}
+      <div className="hero-grain absolute inset-0" />
     </HomeHeroSlideshow>
   );
 }

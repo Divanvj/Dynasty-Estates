@@ -1918,13 +1918,16 @@ html, body { overflow-x: clip; }
     );
 }
 
-/* Home hero slideshow (owner, 15 Dec 2026; HomeHeroSlideshow).
+/* Home hero slideshow (owner, 15 and 17 Dec 2026; HomeHeroSlideshow).
    The incoming picture dissolves in ON TOP of the outgoing one, which stays
    fully visible underneath until it is unmounted: a true cross-dissolve with
-   no dip to black. Each picture zooms very slowly for its two minutes (and the
-   dissolve), each from its own anchor, so the four drift different ways. The
-   outgoing picture keeps the same animation while it is covered, so it never
-   jumps back to its starting size mid-dissolve. */
+   no dip to black. The dissolve eases in and out (sine), so the next picture
+   melts in rather than arriving. Each picture zooms slowly from the start of
+   its fade-in to the end of its fade-out, each from its own anchor, so the four
+   drift different ways. The outgoing picture keeps the same animation while it
+   is covered, so it never jumps back to its starting size mid-dissolve.
+   Durations come from src/lib/hero-timing.ts through --hero-fade-ms and
+   --hero-zoom-ms (set on .hero-slides); tests/hero-timing.test.mjs checks it. */
 .hero-slide {
   opacity: 0;
   z-index: 0;
@@ -1941,10 +1944,12 @@ html, body { overflow-x: clip; }
 /* Only while another picture is underneath: the first picture is there when
    the page opens, with no fade in from black. */
 .hero-slide[data-state="entering"] {
-  animation: hero-dissolve 2600ms cubic-bezier(0.45, 0, 0.25, 1) both;
+  animation: hero-dissolve var(--hero-fade-ms, 3200ms) cubic-bezier(0.37, 0, 0.63, 1) both;
 }
+/* Gentler than a strong ease-out on purpose: a picture that has stopped moving
+   by the time it dissolves under a moving one reads as a jump. */
 .hero-slide:not([data-state="idle"]) .hero-slide__img {
-  animation: hero-drift 125s linear both;
+  animation: hero-drift var(--hero-zoom-ms, 14400ms) cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   will-change: transform;
 }
 .hero-slides[data-paused="true"] .hero-slide__img {
@@ -1954,13 +1959,77 @@ html, body { overflow-x: clip; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/* From the picture as framed (scale 1) to 5% closer over the two minutes: the
-   owner found the live hero "completely zoomed" (15 Dec 2026). Most of that was
-   the phone crop drawn on desktops (HomeHeroPhoto), but the old 1.02 to 1.12
-   also ended each picture noticeably tighter than the designed banner. */
+/* From the picture as framed (scale 1) to 6% closer over about 14 s, the pace
+   the owner liked on ecrentals.co.za (17 Dec 2026). On 15 Dec the owner found
+   the live hero "completely zoomed"; most of that was the phone crop drawn on
+   desktops (HomeHeroPhoto), and 1.06 still ends close to the designed banner. */
 @keyframes hero-drift {
   from { transform: scale(1); }
-  to { transform: scale(1.05); }
+  to { transform: scale(1.06); }
+}
+
+/* Depth (owner, 17 Dec 2026). Only the pictures move; the shades and the
+   search stay put, so the photo reads as further away.
+   Scroll parallax: the pictures scroll at about two-thirds of the page's speed
+   (they slide down a third of the distance scrolled). The gap this opens is at
+   the hero's top edge, which is always further off screen than the gap is
+   tall. Browsers without scroll timelines simply scroll normally. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-parallax {
+      animation: hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+@keyframes hero-parallax {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 33vh, 0); }
+}
+/* Film grain: a faint texture over the photo and its shades. */
+.hero-grain {
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+/* Entrance: the switch and the search rise into place once, as the page
+   opens. Fill `backwards` only, so no transform is left on an ancestor of the
+   search once it has played. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rise {
+    animation: hero-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms backwards;
+  }
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+/* Lifted search: a wide, soft shadow where the bar would meet the photo, so
+   it floats above it. */
+.hero-lift::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 6%;
+  right: 6%;
+  bottom: -26px;
+  height: 56px;
+  pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(3 9 11 / 0.5) 0%, rgb(3 9 11 / 0.22) 55%, rgb(3 9 11 / 0) 100%);
+}
+/* Progress dot: the active dot fills over the picture's time on screen. */
+.hero-progress {
+  transform-origin: left center;
+  animation: hero-progress var(--hero-dwell-ms, 8000ms) linear both;
+}
+.hero-progress[data-paused="true"] {
+  animation-play-state: paused;
+}
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-slide:not([data-state="idle"]) .hero-slide__img {
@@ -1969,13 +2038,30 @@ html, body { overflow-x: clip; }
   }
 }
 
-/* Over the pictures: a little darker under the header and behind the search,
-   a soft vignette, and the last strip fading into the page colour so the hero
-   meets the sections below without a hard edge. */
+/* Over the pictures, top layer first: a faded shadow in the bottom-left corner
+   and along the left edge (owner, 17 Dec 2026, after ecrentals.co.za; lighter
+   than theirs because our search sits in the middle), the last strip fading
+   into the page colour so the hero meets the sections below without a hard
+   edge, a little darker behind the search and under the header, and a soft
+   vignette. */
 .home-hero-cine {
   background:
+    radial-gradient(90% 100% at 0% 100%, rgb(3 9 11 / 0.7) 0%, rgb(3 9 11 / 0.36) 38%, rgb(3 9 11 / 0) 70%),
+    linear-gradient(90deg, rgb(3 9 11 / 0.5) 0%, rgb(3 9 11 / 0.2) 30%, rgb(3 9 11 / 0) 55%),
     linear-gradient(to top, var(--background) 0%, transparent 11%),
     linear-gradient(to top, rgb(3 9 11 / 0.62) 0%, rgb(3 9 11 / 0.3) 34%, rgb(3 9 11 / 0) 58%),
     linear-gradient(to bottom, rgb(3 9 11 / 0.42) 0%, rgb(3 9 11 / 0) 24%),
     radial-gradient(130% 100% at 50% 42%, rgb(0 0 0 / 0) 58%, rgb(0 0 0 / 0.32) 100%);
+}
+/* Phones: the tall crop is narrow, so a lighter left edge. */
+@media (max-width: 767px) {
+  .home-hero-cine {
+    background:
+      radial-gradient(90% 100% at 0% 100%, rgb(3 9 11 / 0.6) 0%, rgb(3 9 11 / 0.3) 38%, rgb(3 9 11 / 0) 70%),
+      linear-gradient(90deg, rgb(3 9 11 / 0.35) 0%, rgb(3 9 11 / 0) 40%),
+      linear-gradient(to top, var(--background) 0%, transparent 11%),
+      linear-gradient(to top, rgb(3 9 11 / 0.62) 0%, rgb(3 9 11 / 0.3) 34%, rgb(3 9 11 / 0) 58%),
+      linear-gradient(to bottom, rgb(3 9 11 / 0.42) 0%, rgb(3 9 11 / 0) 24%),
+      radial-gradient(130% 100% at 50% 42%, rgb(0 0 0 / 0) 58%, rgb(0 0 0 / 0.32) 100%);
+  }
 }
