@@ -130,11 +130,12 @@ export default function RootLayout({
               try {
                 var stored = localStorage.getItem("dynasty_theme");
                 var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-                // No stored preference means light, not "follow the OS" — see
+                // No stored preference means Auto: follow the device. See
                 // DEFAULT_THEME in src/components/theme-provider.tsx, which must
-                // agree with this line or the page paints twice. Someone who has
-                // explicitly chosen "system" still follows the OS.
-                var isDark = stored === "dark" || (stored === "system" && prefersDark);
+                // agree with this line or the page paints twice. Only an explicit
+                // "light" or "dark" overrides the device.
+                var followDevice = stored !== "light" && stored !== "dark";
+                var isDark = stored === "dark" || (followDevice && prefersDark);
                 if (isDark) {
                   document.documentElement.classList.add("dark");
                 } else {
