@@ -71,5 +71,16 @@ It is the same code from `main`, built with `NEXT_PUBLIC_SITE_MODE=showcase` aga
    npm run firebase:deploy:storage -- --project showcase
    ```
 
+8. Create your developer account **in the showcase project**. Live accounts don't exist there, and until a
+   developer account exists, every page stays closed. Use a service-account key of `dynasty-showcase`
+   (Project settings > Service accounts > Generate new private key; keep it out of the repository):
+   ```bash
+   node scripts/create-dev-account.mjs you@example.com "Your Name" --key ./dynasty-showcase-key.json
+   ```
+   The script makes the account in the key's own project and prints its password once. Sign in at
+   `https://showcase.dynastyestates.co.za/auth/login`. The console then asks you to set up two-step sign-in,
+   as it does on live. After that, turn Showcase Mode on at `/console/showcase` when the cast should be able
+   to sign in. The cast itself comes in part 2.
+
 **From then on: deploy every rules or index change to both projects** (`… -- --project showcase` after the live
 deploy). The showcase rebuilds from `main` by itself, and its `/console/showcase` page shows whether it matches live.
