@@ -18,6 +18,7 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { useUserRole, type UserRole } from "@/lib/use-user-role";
+import { useAuthHref } from "@/lib/use-return-path";
 
 type NavItem = {
   href: string;
@@ -87,7 +88,11 @@ export default function MobileNav() {
   const pathname = usePathname();
   // The top bar's name pill is gone on phones (18 Nov), so the Account tab
   // carries the signed-in cue: the account's initial instead of the icon.
-  const { user: account, profile } = useAuth();
+  const { user: account, profile, loading: authLoading } = useAuth();
+  // Signed out, the Account tab goes straight to sign-in, as the desktop
+  // header's "Sign in" does (owner, 18 Dec); the menu opens only when signed
+  // in. Sign-in returns to this page.
+  const signInHref = useAuthHref();
   const accountName = profile?.displayName || account?.displayName || account?.email?.split("@")[0] || "";
   const initial = isMounted && account ? accountName.charAt(0).toUpperCase() : "";
 
@@ -125,6 +130,25 @@ export default function MobileNav() {
       <ul className="mx-auto flex h-full w-full max-w-lg items-stretch justify-around px-1">
         {items.map((item) => {
           const Icon = item.icon;
+          if (item.action === "account" && !account && !authLoading) {
+            // While auth is still loading this stays the menu button below, so
+            // a signed-in visitor tapping early is not sent to sign in.
+            return (
+              <li key={item.href} className="min-w-0 flex-1">
+                <Link
+                  href={signInHref}
+                  className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                >
+                  <span className="flex h-7 w-10 items-center justify-center rounded-full">
+                    <Icon className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="max-w-full truncate text-xs font-semibold leading-none tracking-tight">
+                    Sign in
+                  </span>
+                </Link>
+              </li>
+            );
+          }
           if (item.action === "account") {
             return (
               <li key={item.href} className="min-w-0 flex-1">
