@@ -52,19 +52,20 @@ function subscribeStoredTheme(onChange: () => void) {
 let sessionTheme: Theme | null = null;
 
 /**
- * Light is the default for anyone who has not chosen, per the Improvement
- * Notes. "system" stays a selectable option — it simply stops being what you
- * get by saying nothing, which previously handed every dark-OS visitor a dark
- * site on their first view.
+ * Auto ("system", follow the device) is the default for anyone who has not
+ * chosen (owner, 2026-12-17, with the Light · Dark · Auto switch). It replaces
+ * the earlier light default from the Improvement Notes, which dated from when
+ * the switch could not offer Auto at all.
  *
- * Only the no-preference case changed: a stored "dark" or "system" is returned
- * untouched, so nobody's saved choice is overwritten by this default moving.
+ * Only the no-preference case changed: a stored "light", "dark" or "system" is
+ * returned untouched, so nobody's saved choice is overwritten by this default
+ * moving.
  *
  * Keep in step with the pre-paint script in src/app/layout.tsx. The two decide
  * the same thing at different moments, and if they disagree the page paints one
  * theme and then flips to the other.
  */
-const DEFAULT_THEME: Theme = "light";
+const DEFAULT_THEME: Theme = "system";
 
 function getStoredTheme(): Theme {
   if (sessionTheme) return sessionTheme;

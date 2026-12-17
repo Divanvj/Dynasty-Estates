@@ -32,6 +32,24 @@ const ROLE_BADGES: Record<UserRole, { label: string; icon: typeof UserIcon; tone
   Developer: { label: "Platform Developer", icon: ShieldIcon, tone: "text-sky-700" },
 };
 
+/* h-11 (44px) is deliberate: one step above the 40px `pill` tier, so Profile
+   reads as slightly more prominent than the actions beside it rather than the
+   accidental 46px its avatar used to produce. The 32px avatar plus p-1.5 comes
+   to 44 exactly, and box-sizing absorbs the border. Not the `pill-lg` class,
+   because that carries 24px of inline padding, which is wrong for a control
+   fronted by an avatar. Shared by the signed-out link and the menu button;
+   each adds its own right padding. */
+const TRIGGER_CLASS =
+  "group relative flex h-11 items-center gap-1.5 sm:gap-2 rounded-full border border-slate-300/80 bg-white/70 dark:border-white/10 dark:bg-surface-ink/80 p-1 sm:p-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-surface-panel hover:border-emerald-500/50 dark:hover:border-emerald-400/50 transition-all cursor-pointer shadow-xs";
+
+function TriggerAvatar() {
+  return (
+    <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 group-hover:bg-emerald-500/10 dark:group-hover:bg-emerald-500/20 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
+      <UserIcon className="h-4 w-4" />
+    </div>
+  );
+}
+
 /** Dispatched on `window` by the phone tab bar's Account tab. */
 export const OPEN_ACCOUNT_MENU_EVENT = "dynasty:open-account-menu";
 
@@ -50,7 +68,7 @@ export default function AccountActions({
 } = {}) {
   // Sign-in returns to this page (S1-7).
   const signInHref = useAuthHref();
-  const { user: firebaseUser, profile, signOut } = useAuth();
+  const { user: firebaseUser, profile, signOut, loading: authLoading } = useAuth();
   const user = firebaseUser;
   const { role: activeRole } = useUserRole();
   const developerAccount = useIsDeveloperAccount();
@@ -258,27 +276,33 @@ export default function AccountActions({
           into application mode, where these entries stop being announced as the
           links they are.
         */}
-        {!hideTrigger && (
+        {!hideTrigger && !user && !authLoading ? (
+          /*
+            Signed out, the trigger is a plain link to the sign-in page (owner,
+            17 Dec): the menu only opens for a signed-in account. No chevron,
+            since nothing drops down. Sign-in still returns to this page.
+            While auth is still loading it stays the menu button below, so a
+            signed-in visitor clicking early is not sent to the sign-in page.
+          */
+          <Link
+            href={signInHref}
+            className={`${TRIGGER_CLASS} pr-3 sm:pr-4`}
+          >
+            <TriggerAvatar />
+            <span className="whitespace-nowrap">Sign in</span>
+          </Link>
+        ) : !hideTrigger ? (
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           onKeyDown={handleTriggerKeyDown}
-          /* h-11 (44px) is deliberate: one step above the 40px `pill` tier, so
-             Profile reads as slightly more prominent than the actions beside it
-             rather than the accidental 46px its avatar used to produce. The
-             32px avatar plus p-1.5 comes to 44 exactly, and box-sizing absorbs
-             the border. Not the `pill-lg` class, because that carries 24px of
-             inline padding, which is wrong for a control fronted by an avatar. */
-          className="group relative flex h-11 items-center gap-1.5 sm:gap-2 rounded-full border border-slate-300/80 bg-white/70 dark:border-white/10 dark:bg-surface-ink/80 p-1 sm:p-1.5 pr-2.5 sm:pr-3 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-surface-panel hover:border-emerald-500/50 dark:hover:border-emerald-400/50 transition-all cursor-pointer shadow-xs"
+          className={`${TRIGGER_CLASS} pr-2.5 sm:pr-3`}
           aria-expanded={isOpen}
           aria-controls="account-menu-panel"
           title="Account menu"
         >
-          {/* Avatar Icon */}
-          <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 group-hover:bg-emerald-500/10 dark:group-hover:bg-emerald-500/20 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
-            <UserIcon className="h-4 w-4" />
-          </div>
+          <TriggerAvatar />
 
           {/* Reveal Text Hover Animation: Smoothly expands on hover */}
           <span className="inline-block max-w-[55px] sm:max-w-[80px] lg:max-w-[70px] lg:group-hover:max-w-[120px] overflow-hidden text-ellipsis whitespace-nowrap transition-all duration-300 ease-out">
@@ -291,7 +315,7 @@ export default function AccountActions({
             }`}
           />
         </button>
-        )}
+        ) : null}
 
         {/* 2. Consolidated Profile Dropdown Menu */}
         {isOpen && (
@@ -347,12 +371,14 @@ export default function AccountActions({
               </div>
             </div>
 
-            {/* Appearance — the theme switch, relocated from the header row. */}
-            <div className="flex items-center justify-between gap-3 py-2.5 border-b border-slate-200/80 dark:border-white/10">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-500">
+            {/* Appearance — Light · Dark · Auto. Stacked under its label like
+                Account Type above it: three labelled options need the full
+                width of the panel. */}
+            <div className="py-2.5 border-b border-slate-200/80 dark:border-white/10">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-500 mb-1.5">
                 Appearance
               </p>
-              <ThemeToggle size="sm" />
+              <ThemeToggle />
             </div>
 
             {/* Menu Links */}
