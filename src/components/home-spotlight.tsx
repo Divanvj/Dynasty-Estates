@@ -131,7 +131,9 @@ export default function HomeSpotlight({
 
   return (
     <section
-      className={`relative mx-auto max-w-[1440px] ${overlapHero ? "z-[41] -mt-10 sm:-mt-14 lg:-mt-24" : "z-10 mt-6"}`}
+      // spotlight-rise (owner, 17 Dec 2026): the page opens with the card
+      // lower, clear of the hero, and it rises to this overlap as you scroll.
+      className={`relative mx-auto max-w-[1440px] ${overlapHero ? "spotlight-rise z-[41] -mt-10 sm:-mt-14 lg:-mt-24" : "z-10 mt-6"}`}
     >
       <div className="rounded-panel border border-white/70 bg-white/45 p-4 shadow-[0_20px_45px_rgba(36,48,50,0.08)] backdrop-blur-xl md:p-5 dark:border-white/10 dark:bg-surface-panel/65 dark:shadow-[0_20px_45px_rgba(0,0,0,0.5)]">
         <div className="group relative overflow-hidden rounded-card border border-white/60 bg-[#dbe8f0] shadow-sm dark:border-white/10 dark:bg-[#071113]">

@@ -20,7 +20,8 @@ export default function HomeHeroSearch() {
       {/* The one way to search from this page. "buy" (For Sale) is the
           default per the Improvement Notes: the platform leads with sales; after
           that it is whatever the visitor last chose (lib/search-intent.ts). */}
-      <div className="relative z-50">
+      {/* hero-lift: a soft shadow under the bar, so it floats above the photo. */}
+      <div className="hero-lift relative z-50">
         {/* aiSearchToggle (owner, 15 Dec 2026): "AI Search" in place of
             Filters turns this bar into a prompt field. Filters are still one
             click away: clicking the bar opens the panel with all of them. */}
