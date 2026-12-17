@@ -2060,17 +2060,17 @@ html, body { overflow-x: clip; }
   }
 }
 
-/* Over the pictures, top layer first: a faded shadow in the bottom-left corner
-   and along the left edge (owner, 17 Dec 2026, after ecrentals.co.za; lighter
-   than theirs because our search sits in the middle), the last strip fading
-   into the page colour so the hero meets the sections below without a hard
-   edge, a little darker behind the search and under the header, and a soft
-   vignette. */
+/* Over the pictures, top layer first: the last strip fading into the page
+   colour, so the hero meets the sections below without a hard edge (on top of
+   every shade, so none darkens it: owner, 17 Dec 2026); a faded shadow in the
+   bottom-left corner and along the left edge (after ecrentals.co.za; lighter
+   than theirs because our search sits in the middle); a little darker behind
+   the search and under the header; and a soft vignette. */
 .home-hero-cine {
   background:
+    linear-gradient(to top, var(--background) 0%, transparent 11%),
     radial-gradient(90% 100% at 0% 100%, rgb(3 9 11 / 0.7) 0%, rgb(3 9 11 / 0.36) 38%, rgb(3 9 11 / 0) 70%),
     linear-gradient(90deg, rgb(3 9 11 / 0.5) 0%, rgb(3 9 11 / 0.2) 30%, rgb(3 9 11 / 0) 55%),
-    linear-gradient(to top, var(--background) 0%, transparent 11%),
     linear-gradient(to top, rgb(3 9 11 / 0.62) 0%, rgb(3 9 11 / 0.3) 34%, rgb(3 9 11 / 0) 58%),
     linear-gradient(to bottom, rgb(3 9 11 / 0.42) 0%, rgb(3 9 11 / 0) 24%),
     radial-gradient(130% 100% at 50% 42%, rgb(0 0 0 / 0) 58%, rgb(0 0 0 / 0.32) 100%);
@@ -2079,9 +2079,9 @@ html, body { overflow-x: clip; }
 @media (max-width: 767px) {
   .home-hero-cine {
     background:
+      linear-gradient(to top, var(--background) 0%, transparent 11%),
       radial-gradient(90% 100% at 0% 100%, rgb(3 9 11 / 0.6) 0%, rgb(3 9 11 / 0.3) 38%, rgb(3 9 11 / 0) 70%),
       linear-gradient(90deg, rgb(3 9 11 / 0.35) 0%, rgb(3 9 11 / 0) 40%),
-      linear-gradient(to top, var(--background) 0%, transparent 11%),
       linear-gradient(to top, rgb(3 9 11 / 0.62) 0%, rgb(3 9 11 / 0.3) 34%, rgb(3 9 11 / 0) 58%),
       linear-gradient(to bottom, rgb(3 9 11 / 0.42) 0%, rgb(3 9 11 / 0) 24%),
       radial-gradient(130% 100% at 50% 42%, rgb(0 0 0 / 0) 58%, rgb(0 0 0 / 0.32) 100%);
