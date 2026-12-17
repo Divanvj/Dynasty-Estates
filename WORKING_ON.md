@@ -11,6 +11,7 @@ lines keep its own merges trivial.
 | ------- | ------ | ------------ | ----- |
 | ALET-ELIZE | `ALET-ELIZE/dark-hero-text` | `globals.css` hero headline block (`.hh-*`) — dark-mode hero text | 2026-11-20 |
 | DESKTOP-1794DH9 | `DESKTOP-1794DH9/lister-console-*` | Lister console upgrade (design in `docs/superpowers/specs/2026-12-15-lister-console-design.md`): `/agent/*`, `/seller/*`, `/agency`, `dashboard-ui.tsx`, `seller-listings.ts`, `listing-insights.ts` | 2026-12-15 |
+| LEADEPC346 | `LEADEPC346/showcase-part1` | Showcase part 1 (design `docs/superpowers/specs/2026-12-17-showcase-design.md`): `site-mode.ts`, `showcase-gate.ts`, `proxy.ts`, `/api/showcase/*`, `/console/showcase`, showcase switches in robots/sitemap/headers/mail, `apphosting.showcase.yaml` | 2026-12-17 |
 
 ## Recently merged
 
