@@ -55,7 +55,8 @@ for (const p of [
   "/icon.png",
   "/robots.txt",
   "/hero/one.webp",
-  "/fonts/geist.woff2",
+  "/dynasty-logo.png",
+  "/auth/login-photo.jpg",
 ]) {
   assert.equal(at(p, undefined), "pass", p);
 }
@@ -71,6 +72,15 @@ for (const p of [
   "/property/a-home",
   "/authors",
   "/showcase",
+  // A page address whose last part merely looks like a file name is still a
+  // page (the area pages turn "cape.town" into Cape Town): review finding 2.
+  "/to-rent/western-cape/cape.town",
+  "/for-sale/eastern-cape/east.london",
+  "/property/a.b",
+  "/property/house.png",
+  "/cape.town",
+  "/hero/notes.town",
+  "/agents/someone.webp/listings",
 ]) {
   assert.equal(at(p, undefined), "closed", p);
 }

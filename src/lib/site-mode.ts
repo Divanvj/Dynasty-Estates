@@ -57,3 +57,16 @@ export function assertSiteMode(env: Env): void {
 export function showcaseMailSkipReason(mode: SiteMode): string | null {
   return mode === "showcase" ? "Showcase: e-mail is never sent." : null;
 }
+
+/**
+ * The Cache-Control for anything behind the showcase's wall. App Hosting puts a
+ * CDN in front of the server, and its cache ignores the pass cookie: a page
+ * cached for one pass holder could be handed to the next visitor without one.
+ * So in the showcase nothing gated may be kept by a shared cache. Live keeps
+ * the header it would have sent.
+ */
+export const SHOWCASE_NO_STORE = "private, no-store";
+
+export function cacheControlFor(mode: SiteMode, liveValue: string): string {
+  return mode === "showcase" ? SHOWCASE_NO_STORE : liveValue;
+}

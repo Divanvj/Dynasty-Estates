@@ -41,20 +41,23 @@ export function verifyGate(value: string | undefined, now: number, secret: strin
 
 const OPEN_EXACT = new Set(["/favicon.ico", "/icon.png", "/robots.txt", "/api/showcase/gate", "/api/platform/build", "/api/platform/status"]);
 const OPEN_TREES = ["/showcase/closed", "/auth", "/api/cron", "/api/telemetry", "/_next"];
+const ASSET = /\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|map|webmanifest|txt)$/i;
 
 /**
  * Paths that stay open without a pass: what the closed page and sign-in need
  * to load (the maintenance banner's /api/platform/status included), the build
- * check, and the scheduler's nightly call (which carries
- * its own CRON_SECRET). Files in public/ (any last segment with an extension)
- * are open too, except the sitemap, which is a route and stays closed.
+ * check, and the scheduler's nightly call (which carries its own CRON_SECRET).
+ * Files from public/ are open too, but only real ones: a file at the top of
+ * public/, or under public/hero/, with an image, font or script extension. A
+ * page address whose last part merely looks like a file ("/to-rent/western-cape/cape.town",
+ * which the area pages read as Cape Town) stays closed.
  */
 export function gatePathIsOpen(pathname: string): boolean {
   if (OPEN_EXACT.has(pathname)) return true;
   if (OPEN_TREES.some((root) => pathname === root || pathname.startsWith(`${root}/`))) return true;
-  if (pathname === "/sitemap.xml") return false;
-  const last = pathname.slice(pathname.lastIndexOf("/") + 1);
-  return /\.[a-z0-9]+$/i.test(last);
+  if (!ASSET.test(pathname)) return false;
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.length === 1 || (segments.length === 2 && segments[0] === "hero");
 }
 
 export function gateDecision(input: {

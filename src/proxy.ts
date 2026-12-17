@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { GATE_COOKIE, gateDecision } from "@/lib/showcase-gate";
-import { siteModeOf } from "@/lib/site-mode";
+import { GATE_COOKIE, gateDecision, gatePathIsOpen } from "@/lib/showcase-gate";
+import { SHOWCASE_NO_STORE, siteModeOf } from "@/lib/site-mode";
 
 /**
  * The private showcase's wall (spec docs/superpowers/specs/2026-12-17-showcase-design.md,
@@ -23,7 +23,16 @@ export function proxy(request: NextRequest) {
     now: Date.now(),
     secret: process.env.SHOWCASE_GATE_SECRET ?? "",
   });
-  if (decision === "pass") return NextResponse.next();
+  if (decision === "pass") {
+    if (gatePathIsOpen(pathname)) return NextResponse.next();
+    // Let through to a pass holder: private, so the CDN in front of App
+    // Hosting (whose cache ignores the cookie) never hands this page to the
+    // next visitor without one. Next keeps a Cache-Control already set here
+    // rather than adding its own ISR header (send-payload.js).
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", SHOWCASE_NO_STORE);
+    return response;
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Showcase is private." }, { status: 401, headers: { "X-Robots-Tag": "noindex, nofollow" } });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { adminApp } from "@/lib/server/firebase-admin";
 import { salesSummary } from "@/lib/server/sales";
+import { cacheControlFor, isShowcase } from "@/lib/site-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,8 @@ export const dynamic = "force-dynamic";
  * and asking the same question again and again cannot show the moment one
  * more sale lands in an area. Errors are not cached.
  */
-const CACHE = "public, s-maxage=21600, stale-while-revalidate=86400";
+// In the private showcase nothing gated may be cached by the CDN (lib/site-mode.ts).
+const CACHE = cacheControlFor(isShowcase() ? "showcase" : "live", "public, s-maxage=21600, stale-while-revalidate=86400");
 
 export async function GET(request: Request) {
   if (!adminApp()) return NextResponse.json({ error: "Sales figures aren't available right now." }, { status: 503 });

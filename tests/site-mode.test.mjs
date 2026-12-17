@@ -4,7 +4,7 @@
 // showcase project).
 import assert from "node:assert/strict";
 
-import { assertSiteMode, showcaseMailSkipReason, siteModeOf, siteModeProblem } from "../src/lib/site-mode.ts";
+import { assertSiteMode, cacheControlFor, showcaseMailSkipReason, siteModeOf, siteModeProblem, SHOWCASE_NO_STORE } from "../src/lib/site-mode.ts";
 
 const live = { NEXT_PUBLIC_FIREBASE_PROJECT_ID: "dynasty-estates" };
 const show = { NEXT_PUBLIC_SITE_MODE: "showcase", NEXT_PUBLIC_FIREBASE_PROJECT_ID: "dynasty-showcase" };
@@ -30,5 +30,12 @@ assert.doesNotThrow(() => assertSiteMode(live));
 // Mail: the showcase never sends.
 assert.equal(showcaseMailSkipReason("live"), null);
 assert.equal(showcaseMailSkipReason("showcase"), "Showcase: e-mail is never sent.");
+
+// Caching: nothing behind the showcase's wall may be kept by a shared cache
+// (the CDN in front of App Hosting ignores the pass cookie), so showcase
+// responses are private; live keeps its own header.
+assert.equal(SHOWCASE_NO_STORE, "private, no-store");
+assert.equal(cacheControlFor("showcase", "public, s-maxage=21600"), "private, no-store");
+assert.equal(cacheControlFor("live", "public, s-maxage=21600"), "public, s-maxage=21600");
 
 console.log("site-mode: all assertions passed");
