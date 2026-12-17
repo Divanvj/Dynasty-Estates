@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import RememberIntent from "@/components/remember-intent";
-import PropertyGridCard from "@/components/property-grid-card";
+import AreaListings from "@/components/area-listings";
 import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
@@ -113,11 +113,7 @@ export default async function ForSaleLocationPage({
 
         {/* Listings Grid */}
         {properties.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {properties.map((prop) => (
-              <PropertyGridCard key={prop.id} property={prop} headingLevel="h2" />
-            ))}
-          </div>
+          <AreaListings properties={properties} intent="buy" province={provName} city={cityName} headingLevel="h2" />
         ) : (
           <div className="rounded-3xl border border-white/80 bg-white/60 p-12 text-center backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">No homes for sale in {cityName} at the moment</h3>
