@@ -2060,15 +2060,32 @@ html, body { overflow-x: clip; }
   }
 }
 
-/* Over the pictures, top layer first: the last strip fading into the page
-   colour, so the hero meets the sections below without a hard edge (on top of
-   every shade, so none darkens it: owner, 17 Dec 2026); a faded shadow in the
+/* Over the pictures, top layer first: the bottom fading into the page colour,
+   so the hero meets the sections below without an edge (on top of every
+   shade, so none darkens it: owner, 17 Dec 2026); a faded shadow in the
    bottom-left corner and along the left edge (after ecrentals.co.za; lighter
    than theirs because our search sits in the middle); a little darker behind
-   the search and under the header; and a soft vignette. */
+   the search and under the header; and a soft vignette.
+   The fade into the page is eased (slow start, slow finish) over the last 27%:
+   a straight 11% fade over the dark photo drew a pale line where it began
+   (owner, 17 Dec 2026). With the dark shade underneath, the photo now passes
+   through grey into the page colour. */
 .home-hero-cine {
+  --hero-page-fade: linear-gradient(
+    to top,
+    var(--background) 0%,
+    color-mix(in srgb, var(--background) 97%, transparent) 3%,
+    color-mix(in srgb, var(--background) 90%, transparent) 6%,
+    color-mix(in srgb, var(--background) 78%, transparent) 9%,
+    color-mix(in srgb, var(--background) 62%, transparent) 12%,
+    color-mix(in srgb, var(--background) 45%, transparent) 15%,
+    color-mix(in srgb, var(--background) 29%, transparent) 18%,
+    color-mix(in srgb, var(--background) 15%, transparent) 21%,
+    color-mix(in srgb, var(--background) 5%, transparent) 24%,
+    transparent 27%
+  );
   background:
-    linear-gradient(to top, var(--background) 0%, transparent 11%),
+    var(--hero-page-fade),
     radial-gradient(90% 100% at 0% 100%, rgb(3 9 11 / 0.7) 0%, rgb(3 9 11 / 0.36) 38%, rgb(3 9 11 / 0) 70%),
     linear-gradient(90deg, rgb(3 9 11 / 0.5) 0%, rgb(3 9 11 / 0.2) 30%, rgb(3 9 11 / 0) 55%),
     linear-gradient(to top, rgb(3 9 11 / 0.62) 0%, rgb(3 9 11 / 0.3) 34%, rgb(3 9 11 / 0) 58%),
@@ -2079,7 +2096,7 @@ html, body { overflow-x: clip; }
 @media (max-width: 767px) {
   .home-hero-cine {
     background:
-      linear-gradient(to top, var(--background) 0%, transparent 11%),
+      var(--hero-page-fade),
       radial-gradient(90% 100% at 0% 100%, rgb(3 9 11 / 0.6) 0%, rgb(3 9 11 / 0.3) 38%, rgb(3 9 11 / 0) 70%),
       linear-gradient(90deg, rgb(3 9 11 / 0.35) 0%, rgb(3 9 11 / 0) 40%),
       linear-gradient(to top, rgb(3 9 11 / 0.62) 0%, rgb(3 9 11 / 0.3) 34%, rgb(3 9 11 / 0) 58%),
