@@ -46,6 +46,7 @@ for (const p of [
   "/auth/login",
   "/api/showcase/gate",
   "/api/platform/build",
+  "/api/platform/status",
   "/api/cron/nightly",
   "/api/telemetry/error",
   "/_next/static/chunks/a.js",

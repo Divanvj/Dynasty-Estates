@@ -39,12 +39,13 @@ export function verifyGate(value: string | undefined, now: number, secret: strin
   return { uid, kind };
 }
 
-const OPEN_EXACT = new Set(["/favicon.ico", "/icon.png", "/robots.txt", "/api/showcase/gate", "/api/platform/build"]);
+const OPEN_EXACT = new Set(["/favicon.ico", "/icon.png", "/robots.txt", "/api/showcase/gate", "/api/platform/build", "/api/platform/status"]);
 const OPEN_TREES = ["/showcase/closed", "/auth", "/api/cron", "/api/telemetry", "/_next"];
 
 /**
  * Paths that stay open without a pass: what the closed page and sign-in need
- * to load, the build check, and the scheduler's nightly call (which carries
+ * to load (the maintenance banner's /api/platform/status included), the build
+ * check, and the scheduler's nightly call (which carries
  * its own CRON_SECRET). Files in public/ (any last segment with an extension)
  * are open too, except the sitemap, which is a route and stays closed.
  */
