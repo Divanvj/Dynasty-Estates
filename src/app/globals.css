@@ -2019,6 +2019,40 @@ html, body { overflow-x: clip; }
   pointer-events: none;
   background: radial-gradient(50% 50% at 50% 50%, rgb(3 9 11 / 0.5) 0%, rgb(3 9 11 / 0.22) 55%, rgb(3 9 11 / 0) 100%);
 }
+/* Spotlight rise (HomeSpotlight overlapHero; owner, 17 Dec 2026). The page
+   opens with the card pushed down, clear of the hero, and it rises into its
+   overlap over the first stretch of scrolling: tied to the scroll with no
+   easing, so it moves a little faster than the page and slides over the
+   pictures (which move slower: .hero-parallax). Its layout is unchanged, so
+   once risen the spacing below it is exactly as before. Without scroll
+   timelines, or with reduced motion, it simply sits in its overlap. Ends on
+   `none`, so no transform is left on it afterwards. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .spotlight-rise {
+      --spotlight-rise: 60px;
+      animation: spotlight-rise linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 200px;
+    }
+    @media (min-width: 640px) {
+      .spotlight-rise {
+        --spotlight-rise: 100px;
+        animation-range: 0px 260px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .spotlight-rise {
+        --spotlight-rise: 140px;
+        animation-range: 0px 300px;
+      }
+    }
+  }
+}
+@keyframes spotlight-rise {
+  from { translate: 0 var(--spotlight-rise); }
+  to { translate: none; }
+}
 /* Progress dot: the active dot fills over the picture's time on screen. */
 .hero-progress {
   transform-origin: left center;
