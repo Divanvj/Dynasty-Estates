@@ -1,6 +1,6 @@
 # Showcase Mode: design
 
-**Brainstormed with the owner on 17 Dec 2026.** "Owner" marks what the owner decided. "Claude's call" marks what Claude proposed; those calls are listed again in section 12 for checking. "Open" marks what the owner still has to answer.
+**Brainstormed with the owner on 17 Dec 2026.** "Owner" marks what the owner decided. "Claude's call" marks what Claude proposed; those calls are listed again in section 12 for checking. Q1–Q3 (section 11) were answered by the owner on 17 Dec: Claude's suggestions were accepted, and Claude picked the names.
 
 Paths are relative to the repository root.
 
@@ -100,7 +100,13 @@ Real Auth accounts in `dynasty-showcase`, each with a custom claim `showcase: tr
 | **Private seller** | The seller portal, `/seller/*`, with a package shown as paid |
 | **Buyer** | Saved homes, collections, alerts and the enquiries they made |
 
-- **The agency name, agent names and the private seller's name (Open, Q1)** must be fictional.
+- **Names (Q1, picked by Claude at the owner's request).** The agency is **Kestrelvale Properties**. On 17 Dec a web search found no South African agency by that name (only a place, Kestrel Estate in North Riding). Re-check before launch.
+  - Principal: **Thandiwe Maseko**
+  - Agents: **Ayesha Patel** (the top performer, and the demo agent the bar opens), **Sipho Dlamini**, **Megan van der Merwe**, **Lerato Khumalo**, and **Ruan Botha** (the slow replier, so the reply-time views have something to flag)
+  - Private seller: **Pieter Steyn**
+  - Buyer: **Zanele Ndlovu**
+
+  The names are deliberately ordinary South African names, so no single real person is suggested. None is linked to a real practitioner.
 - **Faces:** generated portraits (not real people) or initials-only avatars. Never stock photos of identifiable real people without a licence (Claude's call).
 - **Practitioner records:** `status: "verified"`, with certificate numbers in an obviously fake format such as `SHOWCASE-0001`. The directory never shows the number anyway.
 
@@ -111,7 +117,13 @@ Real Auth accounts in `dynasty-showcase`, each with a custom claim `showcase: tr
   - is assigned to one of the showcase agents or the private seller;
   - becomes `Published`.
 - **New homes:** the owner lists them by hand through the normal listing wizard, signed in as an agent or as the private seller (owner). They go through review as usual. The owner's developer account approves them in `/admin`. Since showcase accounts' plans are set to paid, they go live on approval.
-- **How many, and where (Open, Q2):** the consoles compare each listing with "similar homes nearby" and show area figures. Each area shown needs at least about 8–10 listings, and the showcase about 40–60 in all, so those comparisons look real.
+- **How many, and where (Q2, owner accepted the suggestion):** the consoles compare each listing with "similar homes nearby" and show area figures, so each area needs enough homes for that to look real. The target is about **48 listings, about 12 per area**, across four areas:
+  - **Pretoria East**
+  - **Centurion**
+  - **Sandton**
+  - **Cape Town Atlantic Seaboard**
+
+  About 44 belong to Kestrelvale's agents and about 4 to the private seller, with a spread of sale and rental, houses, flats and townhouses, and price bands. Today's example homes are the starting stock, and the owner lists the rest by hand.
 - Copying the example homes never changes live. Removing them from live before launch is separate work.
 
 ### 7.6 The activity generator
@@ -130,7 +142,7 @@ Code that lives in the repository and runs only in showcase mode. It writes made
   - a listing's first weeks are busier;
   - numbers are never round.
   - Re-running produces the same history (seeded), so a demo looks the same twice.
-- **The level to show (Open, Q3):** a profile sets the scale. For example, "a busy agent at a mature portal" might mean 1,500–4,000 views a month per listing and 15–40 enquiries a month per agent. The owner picks the level. It is one setting in `/console/showcase`, so it can be changed later.
+- **The level to show (Q3, owner accepted the suggestion):** "a busy agent at a mature portal": about 1,500–4,000 views a month per listing and 15–40 enquiries a month per agent. It is one setting in `/console/showcase` (for example Modest, Busy, Market leader), so it can be changed later. The default is Busy.
 - **Always current:**
   - the showcase's own Cloud Scheduler job runs the generator each night and adds the past day;
   - a newly approved listing gets a back-filled history (its `publishedAt` is moved back 3–8 weeks, Claude's call), so it is never empty in a demo.
@@ -166,7 +178,7 @@ The showcase is the same responsive site, so a demo on a phone works as soon as 
 2. Divan (repo admin): connect the repository to the new App Hosting backend.
 3. GoDaddy: add the DNS record for `showcase.dynastyestates.co.za`.
 4. Add the showcase domain to the Google Maps key's allowed referrers.
-5. Answer Q1–Q3.
+5. ~~Answer Q1–Q3.~~ Done 17 Dec.
 6. Create (or let Claude create) the owner's developer account in the showcase project.
 
 ## 9. Build order
@@ -187,9 +199,10 @@ Each step is its own branch and PR, under the normal `WORKING_ON.md` claim.
 
 ## 11. Open questions for the owner
 
-- **Q1.** The name of the showcase agency, and the names of its principal, agents and private seller.
-- **Q2.** Which areas the showcase covers, and roughly how many listings.
-- **Q3.** The level of activity to show.
+All three were answered on 17 Dec:
+- **Q1. Names:** Claude picked them (section 7.4).
+- **Q2. Areas and listings:** four areas, about 48 listings (section 7.5).
+- **Q3. Activity level:** Busy, adjustable later (section 7.6).
 
 ## 12. Claude's calls, for checking
 
@@ -204,3 +217,5 @@ Each step is its own branch and PR, under the normal `WORKING_ON.md` claim.
 9. Persona bar at the top right on desktop, at the bottom on phones and collapsible.
 10. Mail off in showcase mode in code, as well as no Brevo key.
 11. The live example homes are copied, not moved. Removing them from live is separate.
+12. The Developer pill is never shown to a persona.
+13. The names in 7.4, and Kestrelvale Properties as the agency.
