@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { GATE_COOKIE, GATE_TTL_MS, signGate } from "@/lib/showcase-gate";
+import { GATE_COOKIE, GATE_SECRET_MIN, GATE_TTL_MS, signGate } from "@/lib/showcase-gate";
 import { isShowcase } from "@/lib/site-mode";
 import { adminAuth } from "@/lib/server/firebase-admin";
 import { gateFor, readShowcaseSwitch } from "@/lib/server/showcase";
@@ -38,8 +38,13 @@ export async function POST(request: Request) {
   if (!kind) return NextResponse.json({ error: "This account can't open the showcase." }, { status: 403 });
 
   const secret = process.env.SHOWCASE_GATE_SECRET ?? "";
-  const response = NextResponse.json({ ok: true, kind });
-  response.cookies.set(GATE_COOKIE, signGate({ uid: decoded.uid, kind, expiresAt: Date.now() + GATE_TTL_MS }, secret), {
+  // A pass signed without a usable secret could never be accepted: say what is missing instead.
+  if (secret.length < GATE_SECRET_MIN) {
+    return NextResponse.json({ error: "The showcase has no SHOWCASE_GATE_SECRET (32 characters or more) set." }, { status: 503 });
+  }
+  const expiresAt = Date.now() + GATE_TTL_MS;
+  const response = NextResponse.json({ ok: true, kind, expiresAt });
+  response.cookies.set(GATE_COOKIE, signGate({ uid: decoded.uid, kind, expiresAt }, secret), {
     ...cookieBase(request),
     maxAge: GATE_TTL_MS / 1000,
   });

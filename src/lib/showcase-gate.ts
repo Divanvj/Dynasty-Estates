@@ -14,7 +14,8 @@ import type { SiteMode } from "./site-mode";
  */
 export const GATE_COOKIE = "dyn_showcase";
 export const GATE_TTL_MS = 8 * 60 * 60 * 1000;
-const MIN_SECRET = 32;
+/** Shortest SHOWCASE_GATE_SECRET accepted; anything shorter keeps the showcase closed. */
+export const GATE_SECRET_MIN = 32;
 
 /** Who the pass was issued to: a developer account, or one of the showcase cast. */
 export type GateKind = "developer" | "persona";
@@ -27,7 +28,7 @@ export function signGate(p: { uid: string; kind: GateKind; expiresAt: number }, 
 }
 
 export function verifyGate(value: string | undefined, now: number, secret: string): { uid: string; kind: GateKind } | null {
-  if (!value || secret.length < MIN_SECRET) return null;
+  if (!value || secret.length < GATE_SECRET_MIN) return null;
   const parts = value.split(".");
   if (parts.length !== 4) return null;
   const [uid, kind, expires, signature] = parts;

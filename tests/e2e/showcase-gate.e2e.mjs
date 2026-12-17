@@ -73,7 +73,11 @@ assert.equal((await gate("not-a-token")).status, 401, "bad token");
 
 let res = await gate(dev.token);
 assert.equal(res.status, 200, "a developer always gets in");
-assert.deepEqual(await res.json(), { ok: true, kind: "developer" });
+const devBody = await res.json();
+assert.equal(devBody.ok, true);
+assert.equal(devBody.kind, "developer");
+// The browser learns when the pass runs out, to renew it on a long demo day.
+assert.ok(Math.abs(devBody.expiresAt - (Date.now() + 8 * 60 * 60 * 1000)) < 60_000, "expires in 8 hours");
 const devPass = cookieOf(res);
 assert.deepEqual(verifyGate(devPass, Date.now(), process.env.SHOWCASE_GATE_SECRET), { uid: dev.uid, kind: "developer" });
 assert.match(res.headers.get("set-cookie"), /HttpOnly/i);
@@ -103,6 +107,16 @@ res = await POST(new Request("https://showcase.dynastyestates.co.za/api/showcase
   method: "POST", headers: { Authorization: `Bearer ${dev.token}` },
 }));
 assert.match(res.headers.get("set-cookie"), /Secure/i);
+
+// Without a usable secret no pass is handed out: it could never be accepted,
+// and the answer says what is missing.
+const realSecret = process.env.SHOWCASE_GATE_SECRET;
+process.env.SHOWCASE_GATE_SECRET = "short";
+res = await gate(dev.token);
+assert.equal(res.status, 503);
+assert.match((await res.json()).error, /SHOWCASE_GATE_SECRET/);
+assert.equal(cookieOf(res), null);
+process.env.SHOWCASE_GATE_SECRET = realSecret;
 
 // Live has no such route.
 process.env.NEXT_PUBLIC_SITE_MODE = "";
