@@ -7,6 +7,7 @@ import { adminApp, adminDb } from "./firebase-admin";
 import { oneClickUnsubscribeUrl, readEmailPrefs } from "./email-prefs";
 import type { EmailPref } from "@/lib/email-prefs";
 import { MAIL_RETRY_DAYS, mayResend } from "@/lib/mail-retry";
+import { showcaseMailSkipReason, siteModeOf } from "@/lib/site-mode";
 import type { FeatureFlag } from "@/lib/platform-config";
 
 /**
@@ -281,6 +282,10 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
     result = { status: "skipped", reason: `Turned off by the recipient (${message.optOut!.pref}).` };
   } else if (onEmulators()) {
     result = { status: "skipped", reason: "Running on the local emulators: e-mail is never sent." };
+  } else if (showcaseMailSkipReason(siteModeOf(process.env))) {
+    // The private showcase writes made-up enquiries and people: nothing may
+    // reach a real inbox (spec 2026-12-17-showcase-design.md, 7.6).
+    result = { status: "skipped", reason: showcaseMailSkipReason(siteModeOf(process.env))! };
   } else if (!p) {
     result = { status: "skipped", reason: "No e-mail provider key is set (BREVO_API_KEY or RESEND_API_KEY)." };
   } else if (!fromEmail) {

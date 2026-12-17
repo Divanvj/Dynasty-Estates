@@ -11,10 +11,12 @@ import SiteHeader from "@/components/site-header";
 import VerifyEmailBanner from "@/components/verify-email-banner";
 import ListingImpressions from "@/components/listing-impressions";
 import TelemetryReporter from "@/components/telemetry-reporter";
+import ShowcaseGateSync from "@/components/showcase-gate-sync";
 import TestRoleDock from "@/components/test-role-switcher";
 import { ChevronDownIcon } from "@/components/icons";
 import { ThemeProvider } from "@/components/theme-provider";
 import { jsonLd } from "@/lib/json-ld";
+import { isShowcase } from "@/lib/site-mode";
 import { SITE_URL } from "@/lib/site-url";
 
 const geistSans = Geist({
@@ -172,6 +174,9 @@ export default function RootLayout({
                 Below `lg` only. From `lg` up, SiteHeader is the one header
                 on every page (UX Phase 3). */}
             <TelemetryReporter />
+            {/* The private showcase only: keeps its entry pass in step with
+                the sign-in (src/proxy.ts closes every page without one). */}
+            {isShowcase() ? <ShowcaseGateSync /> : null}
             <ListingImpressions />
             <MaintenanceBanner />
             {/* Signed-in accounts that haven't confirmed their e-mail (S1-6). */}

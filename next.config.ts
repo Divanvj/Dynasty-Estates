@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 
 import { buildCommitSha, buildEnvName } from "./src/lib/hosting-env";
 import { securityHeaders } from "./src/lib/security-headers";
+import { assertSiteMode, siteModeOf } from "./src/lib/site-mode";
+
+// Showcase Mode must never run against live data, and the showcase project
+// never as an open live site: stops `next build` and `next start` (spec
+// 2026-12-17-showcase-design.md, 7.1).
+assertSiteMode(process.env);
 
 /**
  * Which commit this build is, for the developer console's Deploys page. Vercel
@@ -78,6 +84,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({
           production: process.env.NODE_ENV === "production",
           emulators: process.env.NEXT_PUBLIC_USE_EMULATORS === "1",
+          showcase: siteModeOf(process.env) === "showcase",
           authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "dynasty-estates.firebaseapp.com",
         }),
       },

@@ -6,6 +6,8 @@
  *
  * Usage:
  *   node scripts/create-dev-account.mjs <email> "<display name>" --key ./service-account.json
+ *   (the account is made in the key's own project: live's key for live, the
+ *   dynasty-showcase key for the showcase)
  *   # or with FIREBASE_SERVICE_ACCOUNT_PATH / GOOGLE_APPLICATION_CREDENTIALS exported
  *
  * A random password is generated and printed once. Put it in TEST_ACCOUNTS.md
@@ -28,9 +30,14 @@ if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !displayName) {
 
 const keyIndex = process.argv.indexOf("--key");
 const keyPath = keyIndex !== -1 ? process.argv[keyIndex + 1] : process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
-const credential = keyPath ? cert(JSON.parse(readFileSync(keyPath, "utf8"))) : applicationDefault();
+const key = keyPath ? JSON.parse(readFileSync(keyPath, "utf8")) : null;
+const credential = key ? cert(key) : applicationDefault();
 
-initializeApp({ credential, projectId: "dynasty-estates" });
+// The project the key belongs to: live's key makes a live account, the
+// showcase's key (`dynasty-showcase`) a showcase one (DEPLOYMENT.md, "The showcase").
+const projectId = key?.project_id ?? "dynasty-estates";
+console.log(`Project: ${projectId}`);
+initializeApp({ credential, projectId });
 const auth = getAuth();
 const db = getFirestore();
 

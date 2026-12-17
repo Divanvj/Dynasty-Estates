@@ -61,6 +61,12 @@ jobs:
 
       - name: Run security header tests (enforced CSP, HSTS, no Vercel hosts)
         run: node tests/security-headers.test.mjs
+      - name: Site mode and showcase guard
+        run: node tests/site-mode.test.mjs
+      - name: Showcase gate (signed pass, open paths)
+        run: node tests/showcase-gate.test.mjs
+      - name: Showcase entry in the console sidebar
+        run: node tests/showcase-console.test.mjs
 
       - name: Run listing funnel tests (impressions, clicks, batches, the dashboard funnel)
         run: node tests/listing-funnel.test.mjs
