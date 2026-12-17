@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 
 import { contentSecurityPolicy, securityHeaders } from "../src/lib/security-headers.ts";
 
-const live = { production: true, emulators: false, authDomain: "dynasty-estates.firebaseapp.com" };
-const local = { production: false, emulators: true, authDomain: "demo-dynasty-dev.firebaseapp.com" };
+const live = { production: true, emulators: false, showcase: false, authDomain: "dynasty-estates.firebaseapp.com" };
+const local = { production: false, emulators: true, showcase: false, authDomain: "demo-dynasty-dev.firebaseapp.com" };
 
 const header = (env, key) => securityHeaders(env).find((h) => h.key === key)?.value;
 const directive = (policy, name) => {
@@ -20,6 +20,11 @@ assert.equal(header(live, "Content-Security-Policy-Report-Only"), undefined, "no
 // HTTPS only on the live site, for a year; not sent in local development.
 assert.equal(header(live, "Strict-Transport-Security"), "max-age=31536000");
 assert.equal(header(local, "Strict-Transport-Security"), undefined);
+
+// Showcase Mode (spec 2026-12-17, 7.2): the private showcase tells search
+// engines to stay out on every response; live never sends the header.
+assert.equal(header(live, "X-Robots-Tag"), undefined, "live stays indexable");
+assert.equal(header({ ...live, showcase: true }, "X-Robots-Tag"), "noindex, nofollow");
 
 // The headers that were already there stay.
 assert.equal(header(live, "Cross-Origin-Opener-Policy"), "same-origin-allow-popups", "Google's sign-in pop-up still reports back");

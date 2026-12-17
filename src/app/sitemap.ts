@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { listDirectoryAgents } from "@/lib/server/agent-directory";
 import { pathSlug } from "@/lib/area-pages";
 import { getPropertyList, matchProvinceName } from "@/lib/property-data";
+import { isShowcase } from "@/lib/site-mode";
 import { SITE_URL } from "@/lib/site-url";
 
 // The catalogue changes without a deploy (listings published, sold, removed),
@@ -11,6 +12,8 @@ import { SITE_URL } from "@/lib/site-url";
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // The private showcase lists nothing (spec 2026-12-17-showcase-design.md, 7.2).
+  if (isShowcase()) return [];
   const baseUrl = SITE_URL;
   const now = new Date().toISOString();
 

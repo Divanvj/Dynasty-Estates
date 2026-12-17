@@ -1,8 +1,12 @@
 import { MetadataRoute } from "next";
 
+import { isShowcase } from "@/lib/site-mode";
 import { SITE_URL } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
+  // The private showcase is closed to every crawler and lists no sitemap
+  // (spec 2026-12-17-showcase-design.md, 7.2).
+  if (isShowcase()) return { rules: [{ userAgent: "*", disallow: "/" }] };
   return {
     rules: [
       {

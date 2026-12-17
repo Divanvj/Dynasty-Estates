@@ -7,6 +7,8 @@ export type HeaderEnv = {
   production: boolean;
   /** `npm run dev:emulators`: the browser talks to Firebase on 127.0.0.1. */
   emulators: boolean;
+  /** The private showcase deployment (lib/site-mode.ts): never indexed. */
+  showcase: boolean;
   /** Firebase Auth's domain (sign-in pop-up and its iframe). */
   authDomain: string;
 };
@@ -32,6 +34,9 @@ export function securityHeaders(env: HeaderEnv): Array<{ key: string; value: str
     // Google's sign-in pop-up report back (Firebase's documented setting for
     // signInWithPopup).
     { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+    // The showcase is private (spec 2026-12-17-showcase-design.md, 7.2):
+    // every response tells search engines to stay out. Never on live.
+    ...(env.showcase ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
   ];
 }
 
