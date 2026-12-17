@@ -947,7 +947,16 @@ export default function ExpandableSearchPanel({
           </div>
 
           {/* Filters Toggle Button & Primary Search CTA */}
-          <div className="flex items-center gap-1.5 sm:gap-2 pr-0.5 sm:pr-1 shrink-0">
+          {/* In AI mode the gap closes and the AI pill, folded down to its
+              sparkle, slides into the Search button: one dark pill reading
+              "✦ | Search →". The radii are exact (half the button height)
+              rather than rounded-full, so the corners on the seam ease square
+              instead of snapping at the end of the move. */}
+          <div
+            className={`flex items-center pr-0.5 sm:pr-1 shrink-0 transition-[gap] duration-300 ease-out motion-reduce:transition-none ${
+              aiMode ? "gap-0" : "gap-1.5 sm:gap-2"
+            }`}
+          >
             {aiSearchAvailable ? (
               <button
                 type="button"
@@ -958,16 +967,33 @@ export default function ExpandableSearchPanel({
                 aria-pressed={aiMode}
                 aria-label="AI Search"
                 title={aiMode ? "Back to searching by suburb" : "Describe the home you want in your own words"}
-                className={`relative tap-44 flex h-10 w-10 sm:h-12 sm:w-auto items-center justify-center sm:gap-1.5 rounded-full border px-0 sm:px-4.5 text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+                className={`group/ai relative tap-44 flex h-10 w-10 sm:h-12 sm:w-auto items-center justify-center border px-0 text-xs sm:text-sm font-bold cursor-pointer shrink-0 rounded-l-[20px] sm:rounded-l-[24px] transition-[background-color,border-color,border-radius,padding,box-shadow,color] duration-300 ease-out motion-reduce:transition-none ${
                   aiMode
-                    ? "border-emerald-600 bg-[#0b4d4e] text-white shadow-xs dark:border-emerald-500/50 dark:bg-emerald-700 dark:shadow-[0_0_12px_rgba(16,185,129,0.35)]"
-                    : "border-emerald-600/45 bg-white text-[#0b4d4e] shadow-2xs hover:border-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/40 dark:bg-surface-ink/60 dark:text-emerald-300 dark:hover:bg-surface-panel"
+                    ? "rounded-r-none border-r-0 sm:pl-4 sm:pr-2 border-emerald-400/30 bg-[#0b4d4e] text-white shadow-md shadow-emerald-950/20 dark:border-emerald-400/50 dark:bg-emerald-700"
+                    : "rounded-r-[20px] sm:rounded-r-[24px] sm:px-4.5 border-emerald-600/45 bg-white text-[#0b4d4e] shadow-2xs hover:border-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/40 dark:bg-surface-ink/60 dark:text-emerald-300 dark:hover:bg-surface-panel"
                 }`}
               >
-                <SparklesIcon className={`h-4 w-4 ${aiMode ? "text-emerald-200" : "text-emerald-600 dark:text-emerald-400"}`} />
-                <span className="hidden sm:inline">AI Search</span>
-                {/* Shows that pressing it again goes back to the suburb search. */}
-                {aiMode ? <XMarkIcon className="hidden h-3.5 w-3.5 text-emerald-200 sm:block" /> : null}
+                {/* Merged, the sparkle is the way back out: it turns into an ✕
+                    on hover or keyboard focus. */}
+                <span className="relative h-4 w-4 shrink-0">
+                  <SparklesIcon
+                    className={`absolute inset-0 h-4 w-4 transition-[opacity,color] duration-200 ${
+                      aiMode
+                        ? "text-emerald-200 group-hover/ai:opacity-0 group-focus-visible/ai:opacity-0"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  />
+                  {aiMode ? (
+                    <XMarkIcon className="absolute inset-0 h-4 w-4 text-white opacity-0 transition-opacity duration-200 group-hover/ai:opacity-100 group-focus-visible/ai:opacity-100" />
+                  ) : null}
+                </span>
+                <span
+                  className={`hidden sm:inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-out motion-reduce:transition-none ${
+                    aiMode ? "max-w-0 opacity-0 ml-0" : "max-w-[6rem] opacity-100 ml-1.5"
+                  }`}
+                >
+                  AI Search
+                </span>
               </button>
             ) : (
             /* Filters Toggle Button */
@@ -1015,12 +1041,16 @@ export default function ExpandableSearchPanel({
                 if (aiMode) handleAiSearch();
                 else handleExecuteSearch();
               }}
-              className="relative tap-44 flex h-10 w-10 sm:h-12 sm:w-auto items-center justify-center sm:gap-1.5 rounded-full bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 hover:from-[#0d595b] hover:to-[#094344] dark:hover:from-emerald-800 dark:hover:to-emerald-900 px-0 sm:px-7 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-950/20 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-emerald-400/30 dark:border-emerald-400/50 hover:border-emerald-400 transition-all hover:scale-102 cursor-pointer shrink-0"
+              className={`relative tap-44 flex h-10 w-10 sm:h-12 sm:w-auto items-center justify-center sm:gap-1.5 rounded-r-[20px] sm:rounded-r-[24px] bg-gradient-to-r from-[#0b4d4e] to-[#07393a] dark:from-emerald-700 dark:to-emerald-800 hover:from-[#0d595b] hover:to-[#094344] dark:hover:from-emerald-800 dark:hover:to-emerald-900 px-0 sm:px-7 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-950/20 dark:shadow-[0_0_20px_rgba(16,185,129,0.35)] border border-emerald-400/30 dark:border-emerald-400/50 hover:border-emerald-400 transition-all duration-300 ease-out motion-reduce:transition-none cursor-pointer shrink-0 ${
+                aiMode
+                  ? "rounded-l-none border-l-white/15 dark:border-l-white/15 sm:pl-5"
+                  : "rounded-l-[20px] sm:rounded-l-[24px] hover:scale-102"
+              }`}
               /* Below `sm` this button is an icon alone. `title` was the only
                  name it had, and a title is not announced reliably and never
                  appears on touch at all. */
-              aria-label="Search"
-              title="Search"
+              aria-label={aiMode ? "Search with AI" : "Search"}
+              title={aiMode ? "Search with AI" : "Search"}
             >
               <SearchIcon className="h-4 w-4 sm:hidden text-emerald-300" />
               <span className="hidden sm:inline">Search</span>
