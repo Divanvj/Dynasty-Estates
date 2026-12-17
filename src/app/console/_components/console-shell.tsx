@@ -10,7 +10,9 @@ import { useAuth } from "@/components/auth-provider";
 import { TwoStepSetup } from "@/components/two-step-setup";
 import { TEST_ROLE_OPTIONS, useTestRoleSwitch } from "@/components/test-role-switcher";
 import { summarise, type HealthItem } from "@/lib/health-strip";
+import { SHOWCASE_ORIGIN, isShowcase } from "@/lib/site-mode";
 
+import { showcaseNavItem } from "../_lib/showcase-nav";
 import type { IssueSummary } from "../_lib/types";
 
 import {
@@ -44,6 +46,7 @@ import {
   ScanIcon,
   ShieldCheckIcon,
   SlidersIcon,
+  ToggleIcon,
   UsersGearIcon,
 } from "./console-icons";
 import { cx, ErrorNotice, Skeleton } from "./ui";
@@ -55,7 +58,11 @@ import { cx, ErrorNotice, Skeleton } from "./ui";
   every call (/api/console/me); this only mirrors the answer.
 */
 
-type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode };
+type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode; external?: boolean };
+
+// Showcase Mode (spec 2026-12-17-showcase-design.md, 7.3): the switch page in
+// the private showcase, a link out to it on live.
+const SHOWCASE_NAV: NavItem = { ...showcaseNavItem(isShowcase() ? "showcase" : "live", SHOWCASE_ORIGIN), icon: ToggleIcon };
 
 const NAV: Array<{ group: string; items: NavItem[] }> = [
   {
@@ -91,6 +98,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: "/console/deploys", label: "Deploys", icon: GitIcon },
       { href: "/console/firebase", label: "Firebase", icon: DatabaseIcon },
       { href: "/console/integrity", label: "Data integrity", icon: ScanIcon },
+      SHOWCASE_NAV,
     ],
   },
   { group: "Account", items: [{ href: "/console/security", label: "Two-step sign-in", icon: KeyIcon }] },
@@ -202,18 +210,32 @@ function Sidebar({ caller, onNavigate, onRoleSwitched }: { caller: ConsoleCaller
                 return (
                   <li key={item.href} className="relative">
                     {active ? <span aria-hidden className="aurora-grad-fill absolute -left-4 top-2 bottom-2 w-[3px] rounded-full shadow-[0_0_12px_var(--aurora-glow)]" /> : null}
-                    <Link
-                      href={item.href}
-                      onClick={onNavigate}
-                      aria-current={active ? "page" : undefined}
-                      className={cx(
-                        "flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brand)]",
-                        active ? "bg-[var(--brand-quiet)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]",
-                      )}
-                    >
-                      <Icon className={cx("h-[17px] w-[17px] shrink-0", active ? "text-[var(--brand)]" : "text-[var(--ink-subtle)]")} />
-                      {item.label}
-                    </Link>
+                    {item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener"
+                        onClick={onNavigate}
+                        className="flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium text-[var(--ink-muted)] transition-colors duration-150 hover:bg-white/[0.05] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brand)]"
+                      >
+                        <Icon className="h-[17px] w-[17px] shrink-0 text-[var(--ink-subtle)]" />
+                        {item.label}
+                        <ExternalIcon className="ml-auto h-3.5 w-3.5 text-[var(--ink-subtle)]" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        className={cx(
+                          "flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brand)]",
+                          active ? "bg-[var(--brand-quiet)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-[var(--ink)]",
+                        )}
+                      >
+                        <Icon className={cx("h-[17px] w-[17px] shrink-0", active ? "text-[var(--brand)]" : "text-[var(--ink-subtle)]")} />
+                        {item.label}
+                      </Link>
+                    )}
                   </li>
                 );
               })}
