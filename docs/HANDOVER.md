@@ -1,3 +1,53 @@
+# Handover — 17 Dec 2026 (LEADEPC346)
+
+**Showcase Mode: decided, part 1 merged and live** (#77, live `9a6afd3`, on the owner's OK).
+
+The owner wants a private **Showcase** of Dynasty to pitch to estate agencies, demoed in person (tracker decision 19).
+- Design: `docs/superpowers/specs/2026-12-17-showcase-design.md`.
+- Part 1 plan: `docs/superpowers/plans/2026-12-17-showcase-part1.md`.
+
+The showcase is its own deployment, `showcase.dynastyestates.co.za`, on a separate Firebase project, `dynasty-showcase`. It runs the same code from `main` with `NEXT_PUBLIC_SITE_MODE=showcase`, so no made-up listing or figure can reach the public site.
+
+**What part 1 does:**
+- **Live:** unchanged, apart from an "Open showcase" link in the console sidebar. No Firebase rules changed. Checked on live after the merge:
+  - home, for-sale, search and agents load;
+  - `robots.txt` and the cache headers are as before;
+  - `/showcase/closed`, `/api/showcase/gate` and `/api/console/showcase` return 404.
+- **In the showcase:** `src/proxy.ts` closes every page behind a signed `dyn_showcase` cookie.
+  - Developer accounts always get in. Accounts with the `showcase: true` claim get in only while the switch at `/console/showcase` is on.
+  - Pages let through are `Cache-Control: private, no-store`, because App Hosting's CDN ignores the cookie.
+  - Robots, the sitemap and mail are off.
+  - `next.config.ts` refuses to build if the mode and the Firebase project disagree.
+- **For everyone working in the repo:**
+  - A route that sets a public `Cache-Control` uses `cacheControlFor()` from `lib/site-mode.ts`.
+  - Deploy every rules or index change to both projects (`npm run firebase:deploy:rules -- --project showcase`) once the showcase project exists.
+  - `create-dev-account.mjs` now makes the account in the key's own project.
+
+**Next:**
+1. **The owner schedules one session:** the showcase set-up walkthrough together with UI refinements and UX optimisation improvements (tracker step 36).
+   - The set-up is the 8 steps in `DEPLOYMENT.md` → "The showcase": project on Blaze, `apphosting.showcase.yaml` TODOs, secrets, backend with Environment name `showcase` (Divan approves the GitHub app), GoDaddy record, Maps referrer, rules, and the owner's developer account in the showcase.
+   - The UI and UX brief comes in that session.
+2. **Showcase parts 2–4** (tracker step 37), each with its own plan once the project exists:
+   - the Kestrelvale Properties cast and listings;
+   - the activity generator at the "Busy" level;
+   - the one-tap persona bar and a phone pass.
+
+**Deferred from part 1's review, for part 2:**
+- Cast accounts need user IDs without dots: the pass format splits on ".".
+- The gate route reads the switch before the developer check, so a Firestore error is a 500 for developers too.
+- The closed page doesn't explain a refusal to a signed-in account (for example, the cast while the switch is off).
+- Comments say the guard stops `next start`. App Hosting's standalone server never loads `next.config.ts`, so there it runs at build only, which is enough.
+- `mail.ts` reads the mode at runtime rather than through `isShowcase()`.
+
+**Local testing note:** `next dev` allows one server per folder. When another session's server holds this checkout:
+- test from a separate `git worktree` with a `node_modules` junction, with `turbopack: { root: "C:/Users/Quintus Coetzee" }` added in that copy only;
+- run the e2e tests on spare emulator ports with a temporary `--config`;
+- remove the junction with `[System.IO.Directory]::Delete(path, $false)`. Never use `Remove-Item`: Windows PowerShell 5.1 waits at a hidden "remove contents?" prompt.
+
+`listing-demand.e2e` crashes at process exit on Windows after its assertions pass. It does the same on `main` and passes in CI.
+
+---
+
 # Handover — 16 Dec 2026 (DESKTOP-1794DH9)
 
 **Merged and live.** Each change had its checks run locally and passed CI before it merged.
