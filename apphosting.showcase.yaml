@@ -1,0 +1,87 @@
+# Firebase App Hosting settings for the private SHOWCASE (Showcase Mode,
+# docs/superpowers/specs/2026-12-17-showcase-design.md, 7.1).
+#
+# Used only by the App Hosting backend in the separate `dynasty-showcase`
+# project, whose Environment name is set to `showcase` (Firebase console >
+# App Hosting > backend > Settings > Environment). App Hosting merges this file
+# over apphosting.yaml at build time: a variable named here replaces the one in
+# apphosting.yaml, and everything not named here is kept. Live's backend has no
+# environment name, so it never reads this file.
+#
+# The showcase project must also hold the secrets apphosting.yaml names, or a
+# rollout fails (set each with `firebase apphosting:secrets:set <NAME>
+# --project dynasty-showcase`): CRON_SECRET, MAIL_LINK_SECRET, BREVO_API_KEY,
+# MAIL_FROM_EMAIL, MAIL_ALERTS_TO, plus SHOWCASE_GATE_SECRET below. Give them
+# their own values, never live's. BREVO_API_KEY holds a single "-": the
+# showcase never sends e-mail (lib/server/mail.ts skips it in showcase mode),
+# and Firebase does not document replacing a secret with a plain value here.
+#
+# The code refuses to build or start if NEXT_PUBLIC_SITE_MODE=showcase meets
+# the live project, or the showcase project runs without it (lib/site-mode.ts).
+
+runConfig:
+  # One instance always warm, so the first page of a demo doesn't wait on a
+  # cold start (spec 7.1, Claude's call: a few hundred rand a month; 0 saves it).
+  minInstances: 1
+  maxInstances: 2
+
+env:
+  - variable: NEXT_PUBLIC_SITE_MODE
+    value: showcase
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://showcase.dynastyestates.co.za
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # The dynasty-showcase web app's settings. TODO(owner step 1): once the project
+  # and its web app exist, fill these from
+  #   npx firebase-tools apps:sdkconfig WEB --project dynasty-showcase
+  # (plain values, as in apphosting.yaml: a web API key identifies the project,
+  # it is not a secret).
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: TODO-showcase-api-key
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: dynasty-showcase.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: dynasty-showcase
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: dynasty-showcase.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "TODO-showcase-sender-id"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "TODO-showcase-app-id"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: MAIL_FROM_NAME
+    value: Dynasty Showcase
+    availability:
+      - RUNTIME
+
+  # Signs the showcase's entry pass (lib/showcase-gate.ts). At least 32
+  # characters; without it every page stays closed.
+  - variable: SHOWCASE_GATE_SECRET
+    secret: SHOWCASE_GATE_SECRET
+    availability:
+      - RUNTIME
