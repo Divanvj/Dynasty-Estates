@@ -323,7 +323,12 @@ export default function AccountActions({
             id="account-menu-panel"
             ref={panelRef}
             onKeyDown={handlePanelKeyDown}
-            className="absolute right-0 top-full mt-2 w-76 sm:w-80 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#071315] p-3 shadow-2xl z-50 animate-in fade-in-0 zoom-in-95 duration-150"
+            /* Capped to the screen and scrollable, so a long menu (a developer
+               account has the most entries) scrolls instead of running off the
+               bottom of a short laptop screen (owner, 18 Dec). 7rem is the
+               header above the panel plus a margin; on phones the bottom tab
+               bar also covers the foot, so its height is taken off too. */
+            className="absolute right-0 top-full mt-2 w-76 sm:w-80 max-h-[calc(100dvh-var(--dyn-mobile-nav-h)-env(safe-area-inset-bottom)-6rem)] lg:max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#071315] p-3 shadow-2xl z-50 animate-in fade-in-0 zoom-in-95 duration-150"
           >
             {/* User Identity Header */}
             <div className="flex items-center gap-3 pb-3 border-b border-slate-200/80 dark:border-white/10">
@@ -337,43 +342,27 @@ export default function AccountActions({
                 <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
                   {userEmail}
                 </p>
+                {/*
+                  The account type, read-only. There was also a separate
+                  "Account Type" block below repeating it; the owner removed it
+                  (18 Dec) because the menu ran off the bottom of the screen.
+                  This pill now carries the fuller label that block showed
+                  ("Buyer / Renter", "Property Practitioner"…).
+
+                  It is deliberately not a picker. Under the Property
+                  Practitioners Act "Agent" is a verified status, so a role is a
+                  claim set server-side and read back by resolveUserRole, not a
+                  button.
+                */}
                 <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <RoleBadgeIcon className={`h-3 w-3 ${roleBadge.tone}`} />
-                  <span>{activeRole}</span>
+                  <span>{roleBadge.label}</span>
                 </div>
               </div>
             </div>
 
-            {/*
-              This was a Buyer / Seller / Agent picker, which let anyone — including
-              a signed-out visitor — award themselves a role by clicking it.
-
-              Roles are not preferences. Under the Property Practitioners Act a
-              person may not act as a property practitioner in South Africa without
-              a valid Fidelity Fund Certificate, so "Agent" is a verified status.
-              Both SA portals reflect that: Property24 and Private Property put
-              agents behind a separate admin subdomain reached by application,
-              with no switcher anywhere in the consumer site.
-
-              So the account states what it is, and the menu below follows from it.
-              Changing it is an auth-layer concern — a claim set server-side and
-              read back by resolveUserRole — not a button.
-            */}
-            <div className="py-2.5 border-b border-slate-200/80 dark:border-white/10">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-500 mb-1.5">
-                Account Type
-              </p>
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-100 px-2.5 py-2 dark:border-white/10 dark:bg-[#040e10]">
-                <RoleBadgeIcon className={`h-3.5 w-3.5 shrink-0 ${roleBadge.tone}`} />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  {roleBadge.label}
-                </span>
-              </div>
-            </div>
-
-            {/* Appearance — Light · Dark · Auto. Stacked under its label like
-                Account Type above it: three labelled options need the full
-                width of the panel. */}
+            {/* Appearance — Light · Dark · Auto. Stacked under its label:
+                three labelled options need the full width of the panel. */}
             <div className="py-2.5 border-b border-slate-200/80 dark:border-white/10">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-500 mb-1.5">
                 Appearance
