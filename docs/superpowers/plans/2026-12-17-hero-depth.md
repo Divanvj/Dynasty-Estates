@@ -16,7 +16,7 @@
 
 - Branch `LEADEPC346/hero-depth`; claim the area in `WORKING_ON.md` and push the claim first (`COLLABORATION.md`).
 - No `transform` or `filter` on `section#discover` or any ancestor of the search: the search panel's full-screen dialog is `fixed` (comment in `src/app/page.tsx`).
-- Reduced motion: no zoom, no parallax; pictures still change with a plain fade. The Pause button keeps stopping clock and zoom (WCAG 2.2.2).
+- Reduced motion: no zoom, no parallax, and the first picture stays still: with no Pause button (owner, 17 Dec 2026), that is the way to stop the pictures (WCAG 2.2.2).
 - The first picture appears with the page, no fade-in from black; at most three pictures mounted at once.
 - Picture layer stays `aria-hidden` and `pointer-events-none`.
 - Do not touch the `.hh-*` hero headline styles (claimed by ALET-ELIZE).
@@ -89,7 +89,7 @@ Only the ones the owner chooses. Each is its own commit.
 - **4C Film grain:** a 3–4% opacity SVG noise overlay above the photo, below the gradients.
 - ~~**4D Pointer drift (desktop):** the picture layer shifts up to 8 px against the mouse.~~ Built, then dropped by the owner (17 Dec 2026): it clashed with the zoom and felt clunky.
 - **4E Entrance:** the For Sale / To Rent switch and search rise 12 px and fade in once on first load.
-- **4F Progress dot:** the active dot fills over the 8 s, so visitors see that the picture will change.
+- ~~**4F Progress dot:** the active dot fills over the 8 s.~~ Built, then the owner removed the dots and Pause pill altogether (17 Dec 2026).
 
 ### Task 5: Ship
 

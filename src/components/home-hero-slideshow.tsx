@@ -2,7 +2,6 @@
 
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { PauseIcon, PlayIcon } from "@/components/icons";
 import { HERO_DWELL_MS, HERO_FADE_MS, heroTimingStyle } from "@/lib/hero-timing";
 
 /** One picture, art-directed: a wide crop from `md` up, a 3:4 crop on phones. */
@@ -18,6 +17,21 @@ export type HeroSlide = {
 function subscribeToVisibility(onChange: () => void) {
   document.addEventListener("visibilitychange", onChange);
   return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** True when the visitor's device asks for less motion. */
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
 }
 
 /** False while the tab is in the background: the clock and the zoom stop. */
@@ -50,19 +64,20 @@ function usePageVisible() {
  * followed the mouse was tried and dropped by the owner the same day: it
  * clashed with the zoom.
  *
- * Reduced motion: no zoom or parallax; the pictures still change, with
- * a plain fade. The Pause button stops the clock and the zoom (WCAG 2.2.2).
+ * No dots or Pause button (owner, 17 Dec 2026): the pictures are mood, not
+ * content. Reduced motion is the way to stop them (WCAG 2.2.2): the first
+ * picture is shown still, with no zoom, parallax or changes.
  */
 export default function HomeHeroSlideshow({ slides, children }: { slides: HeroSlide[]; children?: ReactNode }) {
   const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
-  const [paused, setPaused] = useState(false);
   const [warm, setWarm] = useState(false);
   // The current picture's time is up; waiting for the next to be ready.
   const [due, setDue] = useState(false);
   const visible = usePageVisible();
   const count = slides.length;
-  const running = count > 1 && !paused && visible;
+  const reducedMotion = usePrefersReducedMotion();
+  const running = count > 1 && !reducedMotion && visible;
 
   // Time left on the current picture, kept across a pause or a hidden tab so
   // resuming does not restart the full two minutes.
@@ -189,48 +204,6 @@ export default function HomeHeroSlideshow({ slides, children }: { slides: HeroSl
         </div>
         {children}
       </div>
-
-      {count > 1 ? (
-        // Bottom right on wide screens, clear of the search; top right on
-        // phones, where the search fills the width at the bottom.
-        <div className="absolute right-3 top-3 z-20 flex items-center gap-2 rounded-full border border-white/20 bg-black/30 py-1.5 pl-3 pr-1.5 text-white shadow-lg backdrop-blur-md sm:right-5 sm:top-5 lg:bottom-36 lg:right-10 lg:top-auto">
-          <div className="flex items-center gap-1.5">
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => go(i)}
-                aria-label={`Picture ${i + 1} of ${count}`}
-                aria-current={i === active ? "true" : undefined}
-                className={`relative tap-44 h-1.5 cursor-pointer rounded-full transition-all duration-500 ${
-                  i === active ? "w-5 bg-white/35" : "w-1.5 bg-white/45 hover:bg-white/80"
-                }`}
-              >
-                {/* The active dot fills over the picture's time on screen; it
-                    restarts with each picture (the key) and holds on pause. */}
-                {i === active ? (
-                  <span
-                    key={active}
-                    aria-hidden="true"
-                    className="hero-progress absolute inset-0 rounded-full bg-white"
-                    style={{ "--hero-dwell-ms": `${HERO_DWELL_MS}ms` } as CSSProperties}
-                    data-paused={running ? undefined : "true"}
-                  />
-                ) : null}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Play the pictures" : "Pause the pictures"}
-            title={paused ? "Play" : "Pause"}
-            className="relative tap-44 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            {paused ? <PlayIcon className="h-3.5 w-3.5" /> : <PauseIcon className="h-3.5 w-3.5" />}
-          </button>
-        </div>
-      ) : null}
     </>
   );
 }

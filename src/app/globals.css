@@ -2053,18 +2053,6 @@ html, body { overflow-x: clip; }
   from { translate: 0 var(--spotlight-rise); }
   to { translate: none; }
 }
-/* Progress dot: the active dot fills over the picture's time on screen. */
-.hero-progress {
-  transform-origin: left center;
-  animation: hero-progress var(--hero-dwell-ms, 8000ms) linear both;
-}
-.hero-progress[data-paused="true"] {
-  animation-play-state: paused;
-}
-@keyframes hero-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
 @media (prefers-reduced-motion: reduce) {
   .hero-slide:not([data-state="idle"]) .hero-slide__img {
     animation: none;
