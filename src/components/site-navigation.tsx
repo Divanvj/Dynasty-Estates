@@ -182,8 +182,11 @@ export default function SiteNavigation() {
   // of them, so the condition could never be true. Dropping it also avoids
   // pulling `useSearchParams` into all seven, which would opt them into
   // client-side rendering for a highlight that pathname already decides.
-  const isBuyActive = pathname === "/for-sale";
-  const isRentActive = pathname === "/to-rent";
+  // Buy and Rent open /search on that side (owner, 18 Dec 2026), where every
+  // filter, sort and view is. The for-sale and to-rent area pages stay for
+  // visitors arriving from search engines, and still light their side up here.
+  const isBuyActive = pathname === "/for-sale" || pathname.startsWith("/for-sale/");
+  const isRentActive = pathname === "/to-rent" || pathname.startsWith("/to-rent/");
   const isAiActive = pathname === "/ai-search";
 
   return (
@@ -200,9 +203,9 @@ export default function SiteNavigation() {
         Sellers and Agents each need one.
       */}
 
-      {/* 1. Buy (Filters for Sale) */}
+      {/* 1. Buy: the search, on For Sale */}
       <Link
-        href="/for-sale"
+        href="/search?intent=buy"
         className={`px-2 py-1 rounded-full transition-colors ${
           isBuyActive
             ? "text-emerald-900 dark:text-emerald-300 font-bold"
@@ -212,9 +215,9 @@ export default function SiteNavigation() {
         Buy
       </Link>
 
-      {/* 3. Rent (Filters for Rentals) */}
+      {/* 3. Rent: the search, on To Rent */}
       <Link
-        href="/to-rent"
+        href="/search?intent=rent"
         className={`px-2 py-1 rounded-full transition-colors ${
           isRentActive
             ? "text-emerald-900 dark:text-emerald-300 font-bold"

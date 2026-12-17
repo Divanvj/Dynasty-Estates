@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import RememberIntent from "@/components/remember-intent";
-import PropertyGridCard from "@/components/property-grid-card";
+import AreaListings from "@/components/area-listings";
 import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
@@ -100,11 +100,7 @@ export default async function ToRentProvincePage({
           <div>
             {/* Home counts are hidden while the catalogue is new (owner, 29 Nov 2026); bring them back once there are enough listings. */}
             <h2 className="sr-only">Homes</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {properties.map((prop) => (
-                <PropertyGridCard key={prop.id} property={prop} headingLevel="h3" />
-              ))}
-            </div>
+            <AreaListings properties={properties} intent="rent" province={provName} />
           </div>
         ) : (
           <div className="rounded-3xl border border-white/80 bg-white/60 p-12 text-center backdrop-blur-xl dark:bg-surface-panel/80 dark:border-white/10 dark:shadow-[0_20px_45px_rgba(0,0,0,0.4)]">

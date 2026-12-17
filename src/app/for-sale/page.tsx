@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import RememberIntent from "@/components/remember-intent";
-import PropertyGridCard from "@/components/property-grid-card";
+import AreaListings from "@/components/area-listings";
 import Link from "next/link";
 
 import { PageHeading } from "@/components/dashboard-ui";
@@ -79,11 +79,7 @@ export default async function ForSaleNationalPage() {
         <div>
           {/* Home counts are hidden while the catalogue is new (owner, 29 Nov 2026); bring them back once there are enough listings. */}
           <h2 className="sr-only">Homes</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {saleProperties.map((prop) => (
-              <PropertyGridCard key={prop.id} property={prop} headingLevel="h3" />
-            ))}
-          </div>
+          <AreaListings properties={saleProperties} intent="buy" />
         </div>
         {/* Homes first (owner's mobile review, 20 Nov). The area directory and
             the related links used to sit above the listings, pushing the first
